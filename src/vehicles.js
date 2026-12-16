@@ -1,14 +1,27 @@
 import {T,V,scene,pi,tau,cos,sin,rand,range,pick,abs,hypot,max,min,floor,clamp,dark,white,Batch,shadow} from './render.js';
-import {sign,X,Z,roadW,near,collider} from './world.js';
+import {sign,solid} from './world.js';
+import {streets,along,inLake} from './streets.js';
+import {coach,fleet} from './buses.js';
 const rubber=0x14161b,trim=0x1b2227,glass=0x0b1820,chrome=0xbac4c4,red=0xff2315;
-export function wheel(r=.362,w=.284,detail=true){
+export function wheel(r=.362,w=.284,detail=true,coach=false){
  const b=new Batch();let h=w/2;
  const spin=(radius,t)=>[h+.009,radius*cos(t),radius*sin(t)];
  const axle=(r1,r2,c,m,n=detail?26:10)=>b.rod([r1,0,0],[r2,0,0],c,m,'trim',n);
  axle(-h,h,r,rubber);
  axle(h,h+.009,r*.777,0x666d72);
  axle(h+.01,h+.014,r*.709,0x141a20);
- if(detail){
+ if(coach){
+  // Recessed, pressed steel rim with ventilation slots and a bolted hub.
+  axle(h+.011,h+.018,r*.717,0x333436);
+  axle(h+.019,h+.026,r*.648,0xb5b4aa);
+  axle(h+.027,h+.039,r*.386,0x747574);
+  axle(h+.04,h+.065,r*.213,0x434548);
+  for(let j=0;j<8;j++){
+    const a=j*tau/8,y=r*cos(a),z=r*sin(a);
+    b.rod([h+.025,y*.503,z*.503],[h+.029,y*.503,z*.503],r*.089,0x23262a,'trim',6,.034);
+    b.rod([h+.039,y*.305,z*.305],[h+.057,y*.305,z*.305],.019,0xc3bfb4,'metal',6)
+  }
+ }else if(detail){
   for(let j=0;j<10;j++){
     let a=j*tau/10,P=(l,t)=>[h+.018,r*l*cos(t+a),r*l*sin(t+a)];
     b.quad(P(.13,-.217),P(.699,.01),P(.711,.126),P(.11,.264),0xb8bcc1,'metal');
@@ -84,105 +97,13 @@ function cng(b){
   b.box(i*.543,.723,1.221,.162,.189,.05,0xff442b,'glow');
  }
  b.box(0,.797,-.23,1.22,.529,.306,0x202825,'trim');
- b.box(0,1.102,-.63,.452,.411,.354,0xad946d,'trim');
- b.box(0,1.431,-.625,.222,.231,.224,0x6c4432,'trim');
+
+
  sign(b,31,0,.731,1.225,.589,.237);
  b.box(0,.34,1.192,1.499,.112,.109,chrome,'metal')
 }
-function bus(b,c){
- b.box(0,1.763,0,2.548,2.88,8.86,c,'paint');
- b.box(0,2.342,0,2.592,1.209,8.916,0x1b3037,'glass');
- b.box(0,1.256,0,2.586,.523,8.922,0xf4dec4,'trim');
- b.box(0,1.201,0,2.605,.166,8.958,0xe34c29,'trim');
- b.box(0,3.203,0,2.564,.179,8.897,0xe3dfce,'trim');
- for(let i of [-1,1]){
-  for(let j=-4;j<=4;j++)b.box(i*1.312,2.334,j*1.087,.072,1.292,.098,0x2a3130,'trim');
-  b.box(i*.918,.812,-4.456,.496,.21,.088,0xfffbd9,'glow');
-  b.box(i*1.024,.793,4.466,.33,.405,.094,0xe22417,'glow');
-  b.box(i*1.419,2.285,-4.596,.199,.54,.171,trim,'trim');
-  b.box(i*1.291,2.607,-4.592,.415,.08,.425,trim,'trim')
- }
- b.wall(0,.752,4.451,.51,.231,white,'plate');
- b.frame(0,0,pi);sign(b,32,0,2.938,4.482,2.275,.454);
- b.frame();sign(b,35,0,1.339,4.495,2.294,.578)
-}
-function makeVehicle(type,color){
- let b=new Batch();
- if(type===0)trafficCar(color,b);
- if(type===1)cng(b);
- if(type===2)bus(b,color);
- let [track,r,base,len]=[[.855,.324,1.346,4.3],[.652,.246,.774,2.63],[1.202,.467,2.895,9.35]][type];
- for(let s of [-1,1])for(let f of [-1,1]){
-  if(type===1&&f<0&&s>0)continue;
-  let x=type===1&&f<0?0:s*track;
-  for(let d of [1,-1].slice(0,x===0?2:1)){
-   let k=s*d;
-   b.rod([x-.114*k,r,base*f],[x+.132*k,r,base*f],r,rubber,'trim',12);
-   b.rod([x+.132*k,r,base*f],[x+.151*k,r,base*f],r*.61,0xaaa89f,'trim',10);
-   b.rod([x+.151*k,r,base*f],[x+.167*k,r,base*f],r*.307,0x3a4447,'trim',8);
-  }
- }
- let g=b.build(null);
- g.add(shadow(0,0,track*3.95,len*1.46,.87));
- return g;
-}
-export const traffic=[];
-export function addTraffic(){
- const pool=[0xe6ebe6,0x526773,0x982925,0xc7b9a6,0x1d2832,0xe9ece7].map(c=>makeVehicle(0,c));
- const green=makeVehicle(1),buses=[makeVehicle(2,0x139a80),makeVehicle(2,0x1976ab),makeVehicle(2,0xde3d2e)];
- for(let axis=0;axis<2;axis++){
-  for(let i=0;i<7;i++)for(let s of [-1,1]){
-   let n=i===3?7:3;
-   for(let k=0;k<n;k++){
-    let type=i===3&&k===3?2:rand()<.45?1:0;
-    let o=(type===0?pick(pool):type===1?green:pick(buses)).clone();
-    let pos=-305+(k+range(.1,.8))*615/n;
-    let lane=i===3?(type===2?6.65:pick([2.72,7.26,2.72])):3.15;
-    if(i===3&&axis===0){
-     if(s===1&&k===3){pos=4;lane=6.57}
-     if(s===-1&&k===3)pos=-81;
-     if(s===-1&&k===4){pos=3;lane=2.74;type=1;o=green.clone()}
-     if(pos>9&&pos<105)pos=111;
-    }
-    let fixed=(axis===0?X:Z)[i]+(axis===0?1:-1)*s*lane;
-    let speed=(type===2?7:type===1?5.7:8.35)+range(0,2.6);
-    let a={axis,s,i,fixed,pos,speed,vel:speed,type,o,len:type===2?9.35:type===1?2.6:4.32,width:type===2?2.62:type===1?1.48:1.94};
-    o.rotation.y=axis===0?(s>0?pi:0):-s*pi/2;
-    a.x=axis?pos:fixed;a.z=axis?fixed:pos;o.position.set(a.x,0,a.z);
-    scene.add(o);traffic.push(a)
-   }
-  }
- }
-}
-export function animateTraffic(dt,t,focus,pCar,ped,busYaw=0){
- let busX=abs(sin(busYaw))*9.2+abs(cos(busYaw))*2.66,busZ=abs(cos(busYaw))*9.2+abs(sin(busYaw))*2.66;
- let signal=floor(t/13)%2;
- for(let a of traffic){
-   const {axis,fixed,pos,s,vel,type}=a;
-   const lanes=axis?X:Z,j=near(lanes,pos);
-   const dist=(lanes[j]-pos)*s-roadW(j)-a.len*.5-1.2;
-   let want=a.speed;
-   if(signal!==axis&&dist>-.65&&dist<16)want=min(want,max(0,dist*1.28));
-   function check(otherAxis,of,op,ol,ow){
-    if(abs(of-fixed)>ow*.5+a.width*.5+.33)return;
-    let dx=(op-pos)*s;
-    if(dx>0&&dx<23)want=min(want,max(0,(dx-(a.len+ol)/2-1.65)*1.12))
-   }
-   for(let o of [pCar,ped])if(o)check(axis,axis?o.z:o.x,axis?o.x:o.z,o===ped?.66:(axis?busX:busZ),o===ped?.68:(axis?busZ:busX));
-   for(let o of traffic)if(a!==o&&axis===o.axis&&o.s===s)check(axis,o.fixed,o.pos,o.len,o.width);
-   a.vel=clamp(want,max(0,vel-dt*14),vel+dt*3.63);
-   a.pos+=dt*a.vel*s;
-   if(abs(a.pos)>330)a.pos=-329.8*s;
-   a.x=axis?a.pos:fixed;a.z=axis?fixed:a.pos;
-   a.o.visible=hypot(a.x-focus.x,a.z-focus.z)<142;
-   if(a.o.visible)a.o.position.set(a.x,0,a.z)
- }
-}
-
-export function stand(){
- for(let [x,z,yaw] of [[-9.18,17.45,-.18],[9.22,65,pi],[9.3,-71,pi],[-117.2,71,pi],[-219,-112,1.5],[101,242,.1],[110,256,-2.8],[-280,-209,pi/2]]){
-  collider(x,z,1.08,2.21,false,true);
-  let b=new Batch();b.frame(x,z,yaw);
+function rickshaw(){
+  let b=new Batch();
   let rr=0xb22c19,gold=0xffbf29;
   for(let [dx,dz] of [[-.513,.709],[.513,.709],[0,-.978]]){
     for(let j=0;j<18;j++){
@@ -213,6 +134,161 @@ export function stand(){
     b.box(i*.426,.71,1.068,.1,.309,.062,0x0b949e,'trim');
     for(let j=0;j<3;j++)b.rod([i*(.098+j*.132),1.113,1.061],[i*(.098+j*.132),1.113,1.104],.054,j%2?0xf04231:gold,'trim',7)
   }
-  let g=b.build(scene,true);let o=shadow(x,z,2.06,3.56);o.rotation.z=yaw;g.add(o)
+  let group=new T.Group(),bodyModel=b.build(group);
+  group.add(shadow(0,0,2.06,3.56));
+  return {group,bodyModel}
+}
+
+function compact(type,color){
+ const group=new T.Group(),b=new Batch(),auto=type===1;
+ if(auto)cng(b);else trafficCar(color,b);
+ const bodyModel=b.build(group),tires=[];
+ let radius=auto?.244:.327;
+ for(let i of [-1,1])for(let z of (auto?[-.87,.83]:[-1.31,1.343])){
+  if(auto&&z<0&&i===1)continue;
+  let hub=new T.Group(),o=wheel(radius,auto?.15:.224,false);
+  hub.add(o);hub.rotation.y=i<0?pi:0;hub.position.set(auto?(z<0?0:i*.663):i*.873,radius,z);bodyModel.add(hub);
+  tires.push({hub,o,i,z})
+ }
+ group.add(shadow(0,0,auto?2.75:3.52,auto?3.98:6.42));
+ let m=new Batch();
+ for(let i of [-1,1])m.box(i*(auto?.54:.643),.714,auto?1.252:2.128,auto?.16:.44,.118,.018,0xff6a47,'glow');
+ let brakes=m.build(bodyModel);brakes.visible=false;
+ // Right-hand driving position for cars, center controls for a CNG.
+ m=new Batch();
+ const seat=auto?0:.36,front=auto?-1.03:-.92;
+ m.box(0,.781,front,auto?1.29:1.86,.24,.38,0x252d31,'trim');
+ m.box(0,.888,front,auto?1.31:1.82,.043,.47,0x40474a,'trim');
+ for(let s of [-1,1]){
+  let x=auto?.688:.881;
+  m.rod([x*s,.86,front],[s*(x-.063),auto?1.64:1.471,auto?-.91:-.51],.043,0x171c22,'trim');
+  m.box(s*(x+.012),.998,front+.17,.163,.102,.09,0x9ab5c2,'glass')
+ }
+ m.box(0,auto?1.61:1.497,front+.22,1.78,.15,.62,0x131820,'trim');
+ let cab=m.build(group);cab.visible=false;
+ let r=new Batch();
+ if(auto){
+   r.rod([-.35,0,0],[.35,0,0],.02,0x1b2022,'trim');r.box(0,-.02,0,.235,.1,.087,0x273336,'trim')
+ }else {
+  const pt=j=>[.181*cos(j*tau/20),.181*sin(j*tau/20),0];
+  for(let j=0;j<20;j++)r.rod(pt(j),pt(j+1),.017,0x13191e,'trim',6,.017,false);
+  r.rod([0,0,-.011],[0,0,.014],.071,0x273237,'trim',14);
+  for(let j of [0,10,15])r.rod(pt(j),[0,0,0],.025,0x313638,'trim')
+ }
+ const steering=r.build(cab);steering.position.set(seat,auto?.996:.934,front+.396);steering.rotation.x=-.55;
+ return {group,bodyModel,brakes,cab,steering,tires,radius}
+}
+function copy(model){
+ const group=model.group.clone(),old=[],pairs=new Map();
+ model.group.traverse(o=>old.push(o));let j=0;
+ group.traverse(o=>pairs.set(old[j++],o));
+ const result={...model,group};
+ for(let k of ['cab','bodyModel','steering','brakes'])result[k]=pairs.get(model[k]);
+ result.tires=model.tires?.map(t=>({...t,o:pairs.get(t.o),hub:pairs.get(t.hub)}))||[];
+ result.doors=model.doors?.map(d=>({...d,o:pairs.get(d.o)}))||[];
+ result.hands=model.hands?.map(h=>pairs.get(h))||[];
+ return result
+}
+// One collection owns every parked or moving vehicle. Driving transfers
+// control of the exact object, including its paint, steering, and wheel pose.
+export const traffic=[],depots=[];
+const profiles=[
+ {name:'Sedan',len:4.28,width:1.97,speed:35,acc:7.45,steer:.236,eye:1.216,seat:.36,offset:-.014},
+ {name:'CNG',len:2.59,width:1.55,speed:16.8,acc:5.6,steer:.34,eye:1.303,seat:0,offset:-.023},
+ {name:'Bus',len:9.19,width:2.61,speed:20,acc:4,steer:.137,eye:2.068,seat:.61,offset:-3.044},
+ {name:'Rickshaw',len:2.33,width:1.18,speed:7.8,acc:3.5,steer:.4,eye:1.721,seat:0,offset:-.488}
+];
+export function take(v,active=true){
+ v.controlled=active;v.parked=true;v.vel=0;v.model.group.visible=true;
+ if(!active){
+  if(v.model.cab)v.model.cab.visible=false;
+  v.model.bodyModel.visible=true;
+  if(v.model.brakes)v.model.brakes.visible=false;
+  v.model.group.rotation.z=0
+ }
+}
+export function gap(v,p){
+ const a=p.x-v.x,b=p.z-v.z,c=cos(v.yaw),s=sin(v.yaw);
+ return hypot(max(0,abs(a*c-b*s)-v.width*.5),max(0,abs(a*s+b*c)-v.len*.5))
+}
+export function closest(p){
+ let v=null,best=Infinity;
+ for(let o of traffic){
+  if(o.controlled||abs(o.x-p.x)>12||abs(o.z-p.z)>12)continue;
+  const d=gap(o,p);
+  if(d<= (o.type===2?4.36:3.25)&&d<best){best=d;v=o}
+ }
+ return v
+}
+export function addTraffic(){
+ const cars=[0xdcded5,0x364352,0x942423,0xb6a492,0x142533,0xd5dce1,0x6097a6].map(c=>compact(0,c));
+ const green=compact(1),buses=fleet.map((_,i)=>coach(i)),bike=rickshaw();
+ function add(type,x,z,yaw,idx=0,track=null){
+  const model=copy(type===0?pick(cars):type===1?green:type===2?buses[idx]:bike);
+  const props=profiles[type],bus=type===2?fleet[idx]:null;
+  const v={...props,x,z,yaw,type,idx,model,track,controlled:false,parked:!track,
+    name:bus?.name||props.name,speed:bus?.speed||props.speed,acc:bus?.acc||props.acc,vel:track?.cruise||0};
+  model.group.rotation.y=yaw;model.group.position.set(x,0,z);model.group.visible=false;
+  scene.add(model.group);traffic.push(v);return v
+ }
+ // The student starts between the coach stop and the open gate.
+ depots.push(add(2,-6.44,-6.33,0,0),add(2,-6.44,15.82,pi,1),add(2,6.44,-11.87,pi,2));
+ add(0,-9.03,5.78,0);add(1,9.25,3.8,pi);add(1,-9.16,-19.87,0);
+ add(0,8.92,14.81,pi);add(0,-9,-70,0);
+ for(let [x,z,yaw]of [[-9.54,24,0],[-9.63,-13.97,-.08],[9.4,22,pi],[-9.22,417,.14],[9.3,727,pi],[-9.2,706,0],[-317,70,pi/2],[224,185,1.71],[10,-78,pi]])add(3,x,z,yaw);
+ for(let z of [-447,-227,-152,42,193,298,386,429,507,661,719,764,868]){
+   for(let i of [-1,1])add(rand()<.49?0:1,i*9.14,z+i*2.9,i<0?0:pi)
+ }
+ for(const way of streets){
+  let main=way.id===0,busy=way.width>=8;
+  for(let side of [-1,1]){
+   const total=Math.max(1,Math.round(way.length/(main?79:busy?120:224)));
+   for(let k=0;k<total;k++){
+    let pos=(k+range(.15,.84))*way.length/total,lane=side*(main?3.52:way.width*.49);
+    let type=busy&&k%5===2?2:rand()<.43?1:0;
+    let {x,z,angle}=along(way,pos,lane);
+    if(main&&abs(z)<53){pos+=112;({x,z,angle}=along(way,pos,lane))}
+    if(traffic.some(v=>hypot(v.x-x,v.z-z)<7.8)||solid(x,z,1))continue;
+    let cruise=(type===2?7.8:type===1?6.45:9.56)+range(-.58,2.86);
+    add(type,x,z,angle+(side>0?pi:0),k%3,{way,side,lane,pos,cruise})
+   }
+  }
+ }
+}
+export function animateTraffic(dt,t,focus,player,ped){
+ const active=traffic.filter(a=>abs(a.x-focus.x)<224&&abs(a.z-focus.z)<224);
+ for(let a of traffic){
+  if(a.controlled)continue;
+  let near=abs(a.x-focus.x)<167&&abs(a.z-focus.z)<167;
+  let obj=a.model.group;obj.visible=near;
+  if(a.parked){if(near){obj.position.x=a.x;obj.position.z=a.z;obj.rotation.y=a.yaw}continue}
+  const w=a.track,{way,side,lane,pos,cruise}=w;
+  let goal=cruise;
+  let e=way.parts.find(e=>e.from+e.length>=pos)||way.parts.at(-1);
+  if(near){
+   const toLight=(side>0?e.from+e.length-pos:pos-e.from)-14-a.len/2;
+   const at=side>0?e.b:e.a;
+   if(at.links.length>=3&&floor(t/12)%2!==(abs(e.u)>.65?1:0)&&toLight>-.66&&toLight<19)goal=min(goal,max(0,toLight*1.4));
+   const check=(x,z,len,wid,angle,walk=false)=>{
+    const ax=x-a.x,az=z-a.z,df=side*(ax*e.u+az*e.v);
+    if(df<0||df>25)return;
+    const lat=abs(ax*e.v-az*e.u),f=abs(cos(angle-e.angle)),g=abs(sin(angle-e.angle));
+    if(lat>(a.width+wid*f+len*g)*.5+(walk?1.32:.27))return;
+    goal=min(goal,max(0,(df-(a.len+len*f+wid*g)*.5-(walk?2.44:1.09))*1.31));
+   };
+   if(ped)check(ped.x,ped.z,.65,.65,0,true);
+   for(let o of active)if(o!==a&&(o.parked||o.controlled||o.track.way===way&&o.track.side===side||o.track.way.id<way.id))check(o.x,o.z,o.len,o.width,o.yaw)
+  }
+  a.vel=clamp(goal,max(0,a.vel-20*dt),a.vel+3.82*dt);
+  w.pos+=side*a.vel*dt;
+  if(w.pos>way.length-6||w.pos<6){
+    w.side*=-1;w.lane*=-1;w.pos=clamp(w.pos,6,way.length-6);
+  }
+  let q=along(way,w.pos,w.lane);a.x=q.x;a.z=q.z;a.yaw=q.angle+(w.side>0?pi:0);
+  if(near){
+    obj.position.set(a.x,0,a.z);obj.rotation.y=a.yaw;
+    if(a.model.brakes)a.model.brakes.visible=goal<cruise*.6;
+    for(let tire of a.model.tires)tire.o.rotation.x-=a.vel*dt/(a.model.radius||.482)*tire.i
+  }
  }
 }

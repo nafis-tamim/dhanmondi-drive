@@ -1,10 +1,12 @@
 import {build} from 'esbuild';
+import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 const read=p=>readFileSync(p,'utf8');
 const game=(await build({entryPoints:['src/main.js'],bundle:true,minify:true,write:false,target:'es2020'})).outputFiles[0].text;
 const html=read('src/index.html').replace('/*GAME_STYLE*/',()=>read('src/game.css'));
 const js=game.replace(/<\/script/gi,'<\\/script');
-writeFileSync('docs/index.html',html.replace('<script>/*GAME_CODE*/</script>','<script src="play.js"></script>'));
+const id=createHash('sha256').update(js).digest('hex').slice(0,12);
+writeFileSync('docs/index.html',html.replace('<script>/*GAME_CODE*/</script>',`<script src="play.js?v=${id}"></script>`));
 writeFileSync('docs/play.js',js);
 const files=['walls','leaves','asphalt','store'],urls={};
 for(let file of files)urls['a/'+file+'.webp']='data:image/webp;base64,'+readFileSync('docs/a/'+file+'.webp').toString('base64');

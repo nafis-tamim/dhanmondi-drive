@@ -1,8 +1,19 @@
-# Dhanmondi Drive • Bus Edition
+# Dhanmondi Drive • Campus Edition
 
 **[Play in your browser](https://nafis-tamim.github.io/dhanmondi-drive/)** · [Download the offline game](https://github.com/nafis-tamim/dhanmondi-drive/raw/refs/heads/main/docs/Dhanmondi-Drive.html) · [Made by Nafis Tamim](https://nafis-tamim.github.io/)
 
-Start outside the gates of Dhaka City College. Choose a bus, follow the yellow line through Dhanmondi and bring your passengers back to campus. Switch to the driver's seat, take a walk by the lake or explore the city in monsoon rain.
+Start on Mirpur Road in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
+
+Walk up to any bus, sedan, CNG or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
+
+## Explore Dhaka
+
+Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on foot. Choose one of 13 places or click a street. Use **Zoom in** for a closer view. The blue P marks your last vehicle.
+
+- Cross the road from the City College gate to find the glass frontage of Popular Medical.
+- Follow Mirpur Road north to Happy Arcade and look for the red উদ্ভাস sign.
+- Head south past Science Lab to Dhaka College, New Market and Nilkhet.
+- Take Road No. 2 towards Dhanmondi Lake or drive along New Elephant Road towards Katabon and Shahbag.
 
 ## Choose your route
 
@@ -10,9 +21,9 @@ Select a bus at the top of the screen or use the number keys. Each bus keeps its
 
 | Key | Bus | First stop | Second stop | Final stop |
 | --- | --- | --- | --- | --- |
-| 1 | ঢাকা সিটি কলেজ · City College | Dhanmondi Lake | New Market | Dhaka City College |
-| 2 | রমজান · Romjan | Science Lab | North Plaza | Dhaka City College |
-| 3 | মিডলাইন · Midline | Lakeview Café | Science Lab | Dhaka City College |
+| 1 | ঢাকা সিটি কলেজ · City College | Happy Arcade | Dhanmondi Lake | Dhaka City College |
+| 2 | রমজান · Romjan | Science Lab | Dhaka College | Dhaka City College |
+| 3 | মিডলাইন · Midline | Science Lab | Katabon | Dhaka City College |
 
 Stop inside each yellow marker for about two seconds. The door opens automatically and passengers board or get off. Open the map to start another route or choose free roam.
 
@@ -25,14 +36,14 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Change camera | C · press twice from the starting view for the driver's seat |
 | Look around or behind | Drag the view or hold V |
 | Open or close the door while stopped | O |
-| Leave or rejoin the bus | F |
+| Enter or leave a nearby vehicle | F |
 | Sprint on foot | Shift |
 | Horn and sound | H to honk, B to toggle audio |
 | Map and route options | M |
 | Pause, graphics and weather | P or Esc |
-| Recover the bus | R · adds five seconds on a timed route |
+| Return to the gate on foot or recover a vehicle | R · adds five seconds on a timed route |
 
-On a touch screen, turn the device sideways. Use the arrows to drive and hold the **P** pedal to stop.
+On a touch screen, drag to look around and tap the vehicle prompt to get in. Landscape gives a wider view. Use the arrows to drive and hold the **P** pedal to stop.
 
 ## Run locally
 
@@ -57,4 +68,8 @@ Open the generated `docs/Dhanmondi-Drive.html` directly, or serve the web build 
 
 GitHub Pages serves `/docs` on `main`. Commit the rebuilt files with source changes to update the playable version.
 
-The streets, liveries and routes are creative interpretations of Dhaka for this game.
+## Map and artwork
+
+The game uses a hand-built street network of roughly 17 km. Major roads and landmarks follow the local geography. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
+
+Some landmark positions were checked using © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta, including [Happy Arcade](https://mapcarta.com/W161571246) and [Dhaka College](https://mapcarta.com/W380529177).

@@ -128,7 +128,7 @@ export function cpu(canvas,world,cam,U){
   let mat=o.matrixWorld.elements;
   let a=mv.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).elements;
   const v=geo.position.array,N=geo.normal.array,uv=geo.uv.array,colors=geo.tint?.array,indices=g.index.array;
-  let isTree=n==='leaves',bright=n==='glow',sign=n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
+  let isTree=n==='leaves',bright=n==='glow',sign=n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
   drop=!colors;tex=get(m.uniforms?.atlas?.value||m.map);
   mode=isTree?1:0;uvB=n==='pave'||n==='brick';
   let env=U.ambience.value,light=U.sunlight.value,sky=U.mist.value;
@@ -208,7 +208,7 @@ export function cpu(canvas,world,cam,U){
     let row=round(horizon-(y-horizon)*.72);
     for(let x=0,i=W*y;x<W;x++,i++,wx+=stepX,wz+=stepZ){
      if(depth[i]>q)continue;
-     let tx=floor((wx*.14+90)*tw)%tw,ty=floor((90-wz*.14)*tw)%tw;
+     let tx=floor((wx*.14+256)*tw)%tw,ty=floor((256-wz*.14)*tw)%tw;
      let v=(dat[ty*tw+tx]&255)*(.72-rain*.24);
      let shadow=sunmap[floor((wz-sz)*9+800)*1600+floor((wx-sx)*9+800)]>.25?.0:.89;
      let l=0;

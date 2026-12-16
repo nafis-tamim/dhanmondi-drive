@@ -88,7 +88,7 @@ function surface(name='base'){
  let defs={};
  if(tex[name])defs.TEX=1;
  if(name==='leaves')defs.FOLIAGE=1;
- if(name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
+ if(name==='districtSigns'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
  if(name==='glow')defs.GLOW=1;
  if(name==='walls')defs.WINDOWS=1;
  if(name==='metal'||name==='glass'||name==='paint')defs.REFLECT=1;
