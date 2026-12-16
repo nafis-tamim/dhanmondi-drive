@@ -170,7 +170,7 @@ export function initPeople(){
  return hero;
 }
 const walkers=[];
-export function crowd(dt,p,drive,t){
+export function crowd(dt,p,drive,t,fast=false){
  if(!walkers.length){
    for(let i=0;i<4;i++)walkers.push({h:false,start:-21,end:27,fixed:-12.7-i*.38,v:i%2?.76:-.85,pos:-18+i*11.33,a:i*2.2});
    for(let i=0;i<5;i++)walkers.push({h:i>2,start:i>2?-51:-8,end:i>2?-34:8,fixed:i>2?7:-33-i*9,v:i%2?.63:-.77,pos:i>2?-41:2.77*i,a:i});
@@ -188,7 +188,7 @@ export function crowd(dt,p,drive,t){
   if(d<1.32||d>55||solid(x,z,.24))continue;
   if(d<55&&(!drive||d>2.6)){near.push({w,x,z,d})}
  }
- near.sort((a,b)=>a.d-b.d);near.length=min(near.length,people.length);
+ near.sort((a,b)=>a.d-b.d);near.length=min(near.length,fast?9:people.length);
  const left=new Set(people);
  for(let e of near)if(e.w.rig&&e.w.rig.owner===e.w)left.delete(e.w.rig);
  for(let e of near)if(!e.w.rig||e.w.rig.owner!==e.w){let rig=left.values().next().value;rig.owner=e.w;e.w.rig=rig;left.delete(rig)}

@@ -299,7 +299,17 @@ export function coach(i){
  for(let i of [-1,1])for(let y of [.875,1.063])stops.rod([i*1.015,y,4.531],[i*1.015,y,4.556],.085,0xff8554,'glow',14);
  const brakes=stops.build(bodyModel);brakes.visible=false;
  const {cab,steering,hands}=cabView(group,skin);
- return {group,bodyModel,brakes,tires,doors,doorZ,cab,steering,hands}
+ const slim=new Batch();
+ for(let s of [-1,1]){
+  sidePanel(slim,s,0,1.793,8.82,2.84,white,skin,uv(0,0,2048,640));
+  for(let z of [-2.695,2.676])slim.box(s*1.16,.482,z,.24,.96,.946,black)
+ }
+ for(let n of [0,1]){
+  slim.frame(0,0,n*pi);slim.wall(0,1.795,4.41,2.495,2.848,white,skin,uv(n*550,640,550,640))
+ }
+ slim.frame();slim.box(0,3.219,0,2.496,.161,8.821,roof);
+ const far=slim.build(group);far.visible=false;
+ return {group,bodyModel,brakes,tires,doors,doorZ,cab,steering,hands,far}
 }
 function cabView(group,skin){
  const b=new Batch();

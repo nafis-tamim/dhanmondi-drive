@@ -273,9 +273,9 @@ function setScale(v){
  scale=v;resize(v);
  $('rain').width=innerWidth;$('rain').height=innerHeight;
 }
-let qualityDirty=false;
+const fastMode=()=>quality===1||scale<.76;
 function setQuality(v){
- quality=v;qualityDirty=true;
+ quality=v;
  setScale([1,software?.57:.68,1][v]);save('quality',v);
 }
 function sky(i){
@@ -442,7 +442,7 @@ function physics(step){
    walker.y=onSidewalk(walker)?.121:0;
  }
  if(drive)syncRide();
- animateTraffic(step,clock,p,ride,drive?null:walker);
+ animateTraffic(step,clock,p,ride,drive?null:walker,fastMode());
 }
 function cameraUpdate(){
  let p=point();
@@ -536,10 +536,10 @@ function visuals(){
  U.hd.value.set(-sin(yaw),0,-cos(yaw));U.head.value.copy(playerPos).addScaledVector(U.hd.value,ride.len*.39);
  }else U.head.value.set(0,-100,0);
  U.time.value=clock;platform(boarding,playerPos,yaw,stage===2,car.doorZ);
- crowd(dt,p,drive,clock);cameraUpdate();
+ crowd(dt,p,drive,clock,fastMode());cameraUpdate();
  marker(waypoint,p,clock);
- seeBlocks(p);setShadows(p);
- render(quality!==1||frame%2===0||qualityDirty);qualityDirty=false;
+ seeBlocks(p,fastMode());setShadows(p);
+ render(!fastMode());
  if(weather===2)rainfall();
  if(drive)gauge(speed*3.6,brake);
  if(clock-lastNavigation>.071||lastNavigation<0){navView();lastNavigation=clock}
@@ -555,20 +555,27 @@ function rainfall(){
  }
  g.stroke()
 }
-let avg=.028,wasMoving=false;
+let avg=.028,wasMoving=false,lastTune=-100;
 function loop(t){
  requestAnimationFrame(loop);
  if(menu||document.hidden){last=t;return}
  let raw=(t-last)/1000;if(raw<.0021)return;
- last=t;dt=clamp(raw,.001,.178);clock+=dt;frame++;
+ last=t;dt=clamp(raw,.001,.31);clock+=dt;frame++;
  const moving=!stationary;
  if(quality===0){
-   avg=.935*avg+.065*min(.11,raw);
+   // Adapt within the first few movement frames on a slow device.
+   // Keep still shots sharp and give the new scale time to settle.
+   avg=.86*avg+.14*min(.22,raw);
    if(!moving&&scale!==1)setScale(1);
-   if(moving&&software&&!wasMoving)setScale(.77);
-   else if(moving&&frame%55===0){
-    let v=avg>.046?max(software?.55:.62,scale-.105):avg<.022?min(1,scale+.09):scale;
-    if(v!==scale)setScale(v)
+   if(moving&&!wasMoving)lastTune=frame-32;
+   if(moving&&frame-lastTune>=6){
+    let v=scale;
+    if(avg>.122&&frame>=4)v=.54;
+    else if(avg>.075&&frame>=4)v=Math.min(v,.675);
+    else if(avg>.045&&frame>=9)v=max(.56,scale-.12);
+    else if(avg<.025&&frame-lastTune>=38)v=min(1,scale+.105);
+    if(software&&!wasMoving)v=min(v,.74);
+    if(abs(v-scale)>.034){lastTune=frame;setScale(v)}
    }
  }
  wasMoving=moving;
@@ -590,4 +597,8 @@ async function init(){
  setTimeout(()=>$('loading').hidden=true,390);
  last=performance.now();canvas.focus();requestAnimationFrame(loop)
 }
-init().catch(e=>{console.error(e);text('status','Could not start. Reload this page or reopen the game.')})
+// An older cached HTML shell can briefly outlive a GitHub Pages release.
+// Request the matching campus shell once if it lacks the new travel controls.
+if(!$('visit')&&location.protocol!=='file:'&&!location.search.includes('campus=1')){
+ const fresh=new URL(location.href);fresh.searchParams.set('campus','1');location.replace(fresh.href)
+}else init().catch(e=>{console.error(e);text('status','Could not start. Reload this page or reopen the game.')})

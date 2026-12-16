@@ -176,14 +176,31 @@ function compact(type,color){
   for(let j of [0,10,15])r.rod(pt(j),[0,0,0],.025,0x313638,'trim')
  }
  const steering=r.build(cab);steering.position.set(seat,auto?.996:.934,front+.396);steering.rotation.x=-.55;
- return {group,bodyModel,brakes,cab,steering,tires,radius}
+ // Shared low-detail version for traffic beyond the boarding area.
+ const farBatch=new Batch();
+ if(auto){
+  farBatch.box(0,.651,0,1.46,.67,2.31,0x098242);
+  farBatch.box(0,1.295,0,1.42,.79,2.26,0x1a2727);
+  farBatch.box(0,1.712,0,1.47,.116,2.24,0x1f201e);
+ }else{
+  farBatch.box(0,.566,0,1.89,.592,4.17,color);
+  farBatch.box(0,1.151,.25,1.54,.635,1.722,0x253640);
+  farBatch.box(0,1.442,.25,1.46,.089,1.705,color);
+ }
+ for(let s of [-1,1]){
+   farBatch.box(s*(auto?.54:.67),.718,auto?1.181:2.11,.358,.148,.038,red);
+   farBatch.box(s*(auto?.54:.67),.662,auto?-1.181:-2.11,.358,.149,.038,0xffffd5);
+   for(let z of [-1,1])farBatch.box(s*(auto?.55:.828),radius,z*(auto?.806:1.313),.253,2*radius,2*radius,rubber)
+ }
+ const far=farBatch.build(group);far.visible=false;
+ return {group,bodyModel,brakes,cab,steering,tires,radius,far}
 }
 function copy(model){
  const group=model.group.clone(),old=[],pairs=new Map();
  model.group.traverse(o=>old.push(o));let j=0;
  group.traverse(o=>pairs.set(old[j++],o));
  const result={...model,group};
- for(let k of ['cab','bodyModel','steering','brakes'])result[k]=pairs.get(model[k]);
+ for(let k of ['cab','bodyModel','steering','brakes','far'])result[k]=pairs.get(model[k]);
  result.tires=model.tires?.map(t=>({...t,o:pairs.get(t.o),hub:pairs.get(t.hub)}))||[];
  result.doors=model.doors?.map(d=>({...d,o:pairs.get(d.o)}))||[];
  result.hands=model.hands?.map(h=>pairs.get(h))||[];
@@ -199,7 +216,7 @@ const profiles=[
  {name:'Rickshaw',len:2.33,width:1.18,speed:7.8,acc:3.5,steer:.4,eye:1.721,seat:0,offset:-.488}
 ];
 export function take(v,active=true){
- v.controlled=active;v.parked=true;v.vel=0;v.model.group.visible=true;
+ v.controlled=active;v.parked=true;v.model.bodyModel.visible=true;if(v.model.far)v.model.far.visible=false;v.vel=0;v.model.group.visible=true;
  if(!active){
   if(v.model.cab)v.model.cab.visible=false;
   v.model.bodyModel.visible=true;
@@ -255,11 +272,16 @@ export function addTraffic(){
   }
  }
 }
-export function animateTraffic(dt,t,focus,player,ped){
+export function animateTraffic(dt,t,focus,player,ped,fast=false){
  const active=traffic.filter(a=>abs(a.x-focus.x)<224&&abs(a.z-focus.z)<224);
  for(let a of traffic){
   if(a.controlled)continue;
-  let near=abs(a.x-focus.x)<167&&abs(a.z-focus.z)<167;
+  const distance=Math.max(abs(a.x-focus.x),abs(a.z-focus.z));
+  let near=distance<(fast?112:167);
+  if(near&&a.model.far){
+    const far=distance>(fast?30:67);
+    a.model.bodyModel.visible=!far;a.model.far.visible=far;
+  }
   let obj=a.model.group;obj.visible=near;
   if(a.parked){if(near){obj.position.x=a.x;obj.position.z=a.z;obj.rotation.y=a.yaw}continue}
   const w=a.track,{way,side,lane,pos,cruise}=w;

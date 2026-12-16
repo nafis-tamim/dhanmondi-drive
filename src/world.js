@@ -296,8 +296,9 @@ export function initWorld(){
   finish(b,x,898)
  }
 }
-export function seeBlocks(p){
- for(let c of chunks)c.obj.visible=abs(c.x-p.x)<266&&abs(c.z-p.z)<(c.x===-500?530:266)
+export function seeBlocks(p,fast=false){
+ const radius=fast?184:266;
+ for(let c of chunks)c.obj.visible=abs(c.x-p.x)<radius&&abs(c.z-p.z)<(c.x===-500?530:radius)
 }
 
 function edge(b,x,z,l,a){

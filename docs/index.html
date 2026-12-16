@@ -146,7 +146,7 @@ h3{margin:0 0 12px;font-size:18px}
 #busBar button{border-radius:5px;padding:8px 12px;color:white;white-space:nowrap;gap:8px;font-weight:800;font-size:15px}
 #busBar span{font-size:13px;font-weight:800;border:1px solid #ffffff60;width:20px;line-height:19px;border-radius:4px}
 #busBar button:hover{background:#ffffff18}
-#busBar button.selected{background:var(--accent);color:#151f28}
+#busBar button.selected{background:var(--accent);color:#151f28;transition:none}
 #busBar button.selected span{border-color:#24364160}
 #doorBtn{left:var(--pad);top:calc(var(--pad) + 56px);padding:8px 12px;border-radius:20px;gap:7px;font-size:14px}
 #doorBtn svg{width:18px;height:18px}#doorBtn.on{background:var(--accent);color:#17232b}
@@ -182,7 +182,7 @@ h3{margin:0 0 12px;font-size:18px}
 #places button{font-size:14px;padding:7px 3px 7px 5px;gap:7px;line-height:1.15}
 #places b{flex:none;font-size:12px}
 #overlay #prompt{font-size:14px;margin:8px 0 10px}
-#context{bottom:9.4%;font-size:15px;padding:9px 16px}
+#context{bottom:max(9.4%,calc(var(--pad) + 37px));font-size:15px;padding:9px 16px}
 #context:hover{background-color:#1d3542}
 #toast{font-family:Barlow,BN,sans-serif}
 @media(max-width:950px){#overlay #mapView{padding:16px}.mapBody{grid-template-columns:minmax(0,1fr) minmax(306px,41%);gap:12px}#places button{font-size:13px}}
@@ -284,5 +284,5 @@ h3{margin:0 0 12px;font-size:18px}
 </div>
 <div id="loading"><div><div class="eyebrow">DHAKA &nbsp; / &nbsp; CAMPUS EDITION</div><h1>DHANMONDI <i>DRIVE</i></h1><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a><div class="progress"></div><p id="status">Loading Mirpur Road…</p></div></div>
 <script>window.addEventListener('error',()=>{const s=document.getElementById('status');if(s)s.textContent='Could not load the city. Reload to try again.'})</script>
-<script src="play.js?v=7c0437f8208e"></script>
+<script src="play.js?v=13817a501b88"></script>
 </body></html>

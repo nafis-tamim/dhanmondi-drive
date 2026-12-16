@@ -23,7 +23,7 @@ export const U={
  light:{value:lightDir}, ambience:{value:V(.62,.72,.84)}, sunlight:{value:V(.58,.45,.25)},
  wet:{value:.6}, night:{value:0}, time:{value:0}, view:{value:new T.Vector2()}, 
  shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
- progress:{value:1}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
+ simple:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
 };
 export const software=gl?null:cpu(canvas,scene,camera,U);
 let mirror=new T.WebGLRenderTarget(512,320,{magFilter:T.LinearFilter,minFilter:T.LinearFilter});
@@ -35,7 +35,7 @@ const shadowCam=new T.OrthographicCamera(-91,91,91,-91,.5,320);
 const lightGrid=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 const shared=`
 uniform vec3 sky, mist, sun, light, ambience, sunlight, head, hd;
-uniform float night, time, wet;
+uniform float night, time, wet, simple;
 uniform sampler2D shadowTex, grit;
 uniform mat4 sm;
 float sat(float t){return clamp(t,0.,1.);}
@@ -43,6 +43,7 @@ float shade(vec3 p){
   vec3 q=(sm*vec4(p,1.)).xyz;
   vec2 b=abs(q.xy-.5);
   if(max(b.x,b.y)>.499)return 0.63;
+  if(simple>.5)return step(q.z-.00054,texture2D(shadowTex,q.xy).x);
   float shadow=0.;
   vec2 delta=vec2(.00034,.00014);
   vec2 ortho=vec2(-delta.y,delta.x);
@@ -171,7 +172,13 @@ function surface(name='base'){
        c*=.82+.34*patchiness;
        c+=vec3(1.,.94,.8)*beam(vP)*(.28+.34*grain.r);
       #endif
-      vec3 refl=texture2D(reflection,clamp(uv,.001,.999)).rgb;
+      vec3 refl;
+      if(simple>.5){
+        refl=textureCube(localSky,vec3(-eye.x,abs(eye.y),-eye.z)).rgb;
+        gloss*=.6;
+      }else{
+        refl=texture2D(reflection,clamp(uv,.001,.999)).rgb;
+      }
       c=mix(c,refl,gloss);
       c+=sun*pow(max(0.,dot(reflect(-eye,N),light)),60.)*.45*sh;
     #endif
@@ -256,6 +263,7 @@ export function captureEnv(pos){
 }
 export function render(reflect=true){
  if(software)return software.render();
+ U.simple.value=reflect?0:1;
  if(reflect){
  mirrorCam.copy(camera);mirrorCam.position.y*=-1;
  let p=camera.getWorldDirection(V());p.y*=-1;
