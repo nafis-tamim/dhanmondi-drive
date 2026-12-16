@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#11171d">
+<title>Dhanmondi Drive • Bus Edition | Nafis Tamim</title>
+<meta name="author" content="Nafis Tamim">
+<link rel="author" href="https://nafis-tamim.github.io/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%23151a1e'/%3E%3Cpath fill='%23ffcb39' d='M18 15h10L16 49H6zm16 0h11q17 0 10 18T34 49H22zm7 10-5 14q6 0 9-7t-4-7'/%3E%3C/svg%3E">
+<style>@font-face{font-family:Barlow;font-weight:600;src:url(a/body.woff2)}
+@font-face{font-family:Barlow;font-weight:800;src:url(a/bold.woff2)}
+@font-face{font-family:Sport;font-style:italic;font-weight:700;src:url(a/sport.woff2)}
+@font-face{font-family:BN;font-weight:700;src:url(a/bn.woff2)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{--accent:#ffcd43;--pad:clamp(16px,2.5vw,44px);--map:clamp(145px,min(16vw,24vh),234px);--gauge:clamp(174px,min(18vw,28vh),255px)}
+body{margin:0;overflow:hidden;background:#172029;color:white;font:600 16px Barlow,sans-serif;touch-action:none}
+#game,#hud,#grade,#rain,#loading,#overlay{display:block;position:fixed;inset:0;width:100%;height:100%;outline:0}
+#game{cursor:grab}#game:active{cursor:grabbing}
+#hud,#rain,#grade{pointer-events:none}
+#grade{background:radial-gradient(ellipse farthest-side at 50% 44%,transparent 63%,#0c102231 122%),linear-gradient(0deg,#0a0e1d80 0%,transparent 24%);mix-blend-mode:multiply}
+button,a{color:inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+button{font:inherit;background:none;padding:0;border:none;display:inline-flex;align-items:center;justify-content:center;transition:background-color .18s,transform .18s}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+button:active{transform:scale(.96)}
+[hidden],.mobile{display:none!important}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;position:absolute;top:var(--pad);left:var(--pad);gap:8px}
+.circle,#pads button{width:43px;height:43px;border-radius:50%;background:#10181fba;border:1px solid #ffffff3d;box-shadow:0 2px 6px #0002;backdrop-filter:blur(9px)}
+.circle:hover,#pads button.active{background:#263342}
+#objective{position:absolute;top:var(--pad);right:var(--pad);padding:15px 20px 16px 16px;gap:15px;min-width:251px;text-align:left;border-radius:5px;background:linear-gradient(110deg,#101a22ed,#101a22b8);backdrop-filter:blur(13px);box-shadow:0 4px 20px #10101f1a;border-right:3px solid var(--accent)}
+#objective:hover{background-color:#17232c}
+.objectiveicon{height:36px;width:36px;border-radius:5px;background:var(--accent);color:#1d2427;transform:rotate(45deg);margin:0 5px;display:grid;place-items:center}
+.objectiveicon svg{transform:rotate(-45deg);width:23px;height:23px}
+.target{flex:1;min-width:150px}
+.overline{display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--accent);font-size:13px;letter-spacing:1.6px;text-transform:uppercase;font-weight:800;line-height:1}
+#stage{color:#d6dce0;font-weight:600;letter-spacing:1px}
+#place{font-size:21px;letter-spacing:-.45px;font-weight:800;line-height:1.2;margin:4px 0 1px}
+#distance{font-size:15px;color:#e0e8ec;line-height:1.23;font-variant-numeric:tabular-nums}
+#turn,#toast,#context{position:absolute;left:50%;transform:translateX(-50%);background:#101820d9;border-radius:6px;white-space:nowrap;display:flex;align-items:center;gap:10px;box-shadow:0 2px 6px #0002}
+#turn{top:var(--pad);padding:6px 15px 6px 9px}#dir{width:27px;height:27px;color:var(--accent)}
+#toast{top:24%;padding:11px 19px;opacity:0;font-size:17px;transition:all .25s}
+#toast.show{opacity:1;top:23%}
+#context{bottom:14%;padding:10px 18px}
+#bottom{position:absolute;left:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:18px}
+#radar{width:var(--map);height:var(--map);border-radius:50%;position:relative;border:3px solid #f9f7efbb;box-shadow:0 0 0 3px #12151dbb,0 7px 21px #0006;isolation:isolate;background:#192231}
+#mini{width:100%;height:100%;border-radius:50%}
+#north{width:21px;height:21px;line-height:21px;position:absolute;top:-11px;left:50%;transform:translateX(-50%);border-radius:50%;background:#fff;color:#19222a;font-size:14px;font-weight:800}
+.mapIcon{position:absolute;bottom:2%;right:4%;background:#18232ae8;box-shadow:0 0 0 1px #fff6;padding:6px;border-radius:50%;width:32px;height:32px}
+#locale{padding-bottom:10px;text-shadow:0 2px 6px #0009}
+#area{font:italic 700 clamp(26px,2.4vw,42px)/1.07 Sport,sans-serif}
+#street{font-size:14px;letter-spacing:1.8px;color:#fff9ea;text-transform:uppercase;margin-top:4px}
+#dash{position:absolute;right:calc(var(--pad) - 10px);bottom:calc(var(--pad) - 8px);width:var(--gauge);height:var(--gauge);text-align:center;filter:drop-shadow(0 2px 4px #0005)}
+#gauge{width:100%;height:100%}
+#speed{position:absolute;top:22%;left:0;width:100%;font:italic 700 calc(var(--gauge)*.4)/1 Sport,sans-serif;letter-spacing:-2px;padding-right:4%}
+.units{position:absolute;top:65%;left:0;width:100%;display:flex;justify-content:center;align-items:center;font-size:14px;letter-spacing:1.3px;gap:8px;font-weight:800}
+#gear{color:#182125;background:var(--accent);font-weight:800;min-width:22px;height:22px;line-height:22px;border-radius:3px;letter-spacing:0}
+#clock{position:absolute;bottom:var(--pad);right:calc(var(--pad) - 10px);display:flex;justify-content:center;width:var(--gauge);gap:7px;font-size:16px;text-shadow:0 1px 3px #0009;align-items:center}
+#clock svg{color:var(--accent);width:21px;height:21px}
+#tips{position:absolute;bottom:calc(var(--pad) + 5px);left:50%;transform:translateX(-50%);display:flex;gap:20px;align-items:center;filter:drop-shadow(0 1px 4px #060b13cc);transition:opacity .4s}
+#tips>span{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:15px}
+kbd{font:800 13px Barlow,sans-serif;min-width:23px;display:inline-flex;justify-content:center;background:#141d27a8;border:1px solid #fff9;border-radius:4px;padding:3px 6px;letter-spacing:.5px;box-shadow:0 1px #fff6}
+#loading,#overlay{display:flex;align-items:center;justify-content:center;background:#0b121c91;backdrop-filter:blur(12px)}
+#loading{z-index:4;background:linear-gradient(135deg,#172b36,#111821 64%);transition:opacity .35s}
+#loading p{color:#aababf}#loading h1{font-size:clamp(42px,6vw,94px)}
+.progress{height:3px;background:#ffffff29;margin:22px 0 12px;position:relative;overflow:hidden}
+.progress:before{content:"";position:absolute;inset:0;background:var(--accent);animation:fill 1.7s ease-out forwards;transform-origin:0}
+@keyframes fill{from{transform:scaleX(.03)}to{transform:scaleX(1)}}
+#overlay{padding:16px;touch-action:pan-y}
+#overlay section{max-height:100%;width:min(720px,100%);overflow:auto;touch-action:pan-y;background:linear-gradient(129deg,#202f39fa,#0c161dfc);padding:30px 34px;border-radius:14px;border:1px solid #ffffff26;box-shadow:0 14px 60px #0004;scrollbar-width:thin;scrollbar-color:#68818a transparent}
+#overlay #mapView{width:min(915px,100%)}
+.head,.pairHead,.foot{display:flex;align-items:center;justify-content:space-between}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:3px;color:#b2bec3}
+h1{margin:3px 0 0;font:italic 700 50px/1 Sport,sans-serif}
+h1 i,#best,.foot a{color:var(--accent)}
+h3{margin:0 0 12px;font-size:18px}
+#overlay p{margin:8px 0 15px;color:#bfced5;font-size:15px;line-height:1.4}
+.settings,.mapBody{margin:24px 0;display:grid;grid-template-columns:1fr 1fr;gap:30px;border-top:1px solid #ffffff26;padding-top:24px}
+.mapBody{grid-template-columns:1fr minmax(260px,32%);align-items:start;margin-bottom:0;gap:22px}
+.options,.actions{display:flex;gap:8px;flex-wrap:wrap}
+.options{margin-bottom:21px}
+.options:last-child{margin-bottom:0}
+.options button,.actions button,#places button{padding:9px 13px;border-radius:6px;background:#ffffff0e;color:#f4f7f8;font-size:15px}
+.options button:hover,.actions button:hover,#places button:hover{background:#ffffff26}
+.actions button{padding:12px 18px}
+.options button.selected,.actions .primary,.actions .primary:hover{background:var(--accent);color:#18202a}
+#paints{gap:13px;margin-left:3px}
+#paints button{width:30px;height:30px;border:1px solid #fff3;border-radius:50%}
+#paints .selected{outline:2px solid white;outline-offset:3px}
+.pairs{display:grid;grid-template-columns:1fr auto;column-gap:6px;row-gap:11px;font-size:15px}
+.pairs span{color:#c4d0d6}
+.pairs b{text-align:right}
+.foot{border-top:1px solid #ffffff1f;margin-top:21px;padding-top:14px;font-size:14px;color:#abbac2}
+.foot a{text-decoration:none}
+#mapWrap{width:100%;max-width:min(62vh,100%);margin:auto}
+#map{width:100%;aspect-ratio:1;display:block;border-radius:9px;cursor:crosshair;touch-action:none}
+.pairHead h3{margin-bottom:0}
+#routes .actions button{padding:10px 14px}
+.dest{margin:19px 0 10px}
+#places{display:grid;gap:4px}
+#places button{justify-content:flex-start;gap:11px;background:none;text-align:left;padding:5px 7px}
+#places button.active{background:#ffcd4321;color:var(--accent)}
+#places b{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;font-size:13px;color:#17212b}
+@media(max-width:1100px){#locale{position:absolute;left:0;bottom:calc(var(--map) + 14px);white-space:nowrap}#tips{gap:10px}#street{font-size:12px}}
+@media(pointer:coarse),(max-width:760px){
+ :root{--pad:14px;--map:clamp(99px,16vw,152px);--gauge:clamp(107px,17vw,154px)}
+ .mobile{display:flex!important}#tips,#locale,#controls .pairs{display:none}
+ #controls p{margin:3px 0 0}#bottom{bottom:104px}#dash{bottom:104px}#clock{display:none}
+ .top{gap:5px}.circle{width:36px;height:36px}svg{width:19px;height:19px}
+ #objective{min-width:0;gap:8px;padding:9px 11px 9px 8px}.target{min-width:119px}
+ .objectiveicon{width:25px;height:25px}.objectiveicon svg{width:18px;height:18px}
+ .overline{font-size:11px;letter-spacing:1px}#place{font-size:16px}#distance{font-size:13px}
+ .units{font-size:11px;gap:5px}#gear{min-width:16px;height:16px;line-height:16px}
+ #north{font-size:11px;width:17px;height:17px;line-height:17px}.mapIcon{width:25px;height:25px;padding:4px}
+ #steer,#pedals,#aux{position:absolute;display:flex;align-items:center;gap:10px;bottom:22px}
+ #steer{left:var(--pad)}#pedals{right:var(--pad)}
+ #pads button{width:59px;height:59px;background:#10161ba6;border-color:#ffffff6b;touch-action:none}
+ #pads #pedals button:last-child{color:var(--accent);border:2px solid}
+ #pads button.active{background:var(--accent);color:#12202b!important}
+ #aux{left:50%;transform:translateX(-50%);bottom:27px}
+ #aux button{width:44px;height:44px}#context{bottom:105px}
+ #overlay section{padding:18px}h1{font-size:36px}.settings,.mapBody{gap:12px;margin:14px 0;padding-top:14px}
+ #turn{padding:2px 9px;top:16px}#toast{font-size:14px}
+}
+@media(max-width:650px){
+ #overlay{padding:8px}.settings,.mapBody{grid-template-columns:1fr}
+ #mapWrap{max-width:340px}#places{grid-template-columns:1fr 1fr}#places button{font-size:13px;gap:5px}
+ #aux{bottom:99px;gap:6px}#aux button{width:38px;height:38px}#context{bottom:174px;font-size:14px}
+ #turn{top:105px}#controls{display:none}.options button,.actions button{padding:9px 11px}
+ .foot{gap:12px}.foot a{text-align:right}
+}
+@media(max-height:530px){
+ :root{--map:92px;--gauge:110px;--pad:12px}
+ #bottom,#dash{bottom:87px}#steer,#pedals,#aux{bottom:12px}
+ #pads button{width:54px;height:54px}#context{bottom:75px}
+ #turn{top:10px}#mapWrap{max-width:340px}#toast{top:30%}#toast.show{top:27%}
+}
+
+.byline{display:inline-flex;align-items:center;gap:4px;font-size:15px;margin-top:9px;color:#e2e9ed;text-decoration:none;white-space:nowrap}
+.byline strong{color:var(--accent);font-weight:800}
+.byline svg{width:15px;height:15px;color:var(--accent);margin-left:2px}
+.byline:hover strong{text-decoration:underline}
+#locale .byline{font-size:14px;text-shadow:0 1px 3px #000}
+#busBar,#doorBtn{display:flex;gap:4px;align-items:center;position:absolute;top:var(--pad);border-radius:8px;background:#101821df;box-shadow:0 3px 15px #0003;border:1px solid #ffffff30;backdrop-filter:blur(10px);padding:4px}
+#busBar{left:50%;transform:translateX(-50%)}
+#busBar button{border-radius:5px;padding:8px 12px;color:white;white-space:nowrap;gap:8px;font-weight:800;font-size:15px}
+#busBar span{font-size:13px;font-weight:800;border:1px solid #ffffff60;width:20px;line-height:19px;border-radius:4px}
+#busBar button:hover{background:#ffffff18}
+#busBar button.selected{background:var(--accent);color:#151f28}
+#busBar button.selected span{border-color:#24364160}
+#doorBtn{left:var(--pad);top:calc(var(--pad) + 56px);padding:8px 12px;border-radius:20px;gap:7px;font-size:14px}
+#doorBtn svg{width:18px;height:18px}#doorBtn.on{background:var(--accent);color:#17232b}
+#turn{top:calc(var(--pad) + 62px)}
+#context{font-size:16px;bottom:15%;background:#101a22e6;border-bottom:2px solid var(--accent)}
+#garage button{font-weight:800;padding:10px 12px}
+#locale{padding-bottom:4px}
+@media(max-width:1150px){#busBar button{padding:7px 8px;font-size:14px}#busBar{left:46%}#tips{gap:9px}}
+@media(min-width:761px) and (max-width:940px){#busBar{left:41%}#busBar span{display:none}}
+@media(pointer:coarse),(max-width:760px){
+ #busBar{left:var(--pad);top:calc(var(--pad) + 46px);transform:none}
+ #busBar button{font-size:13px;padding:7px 8px}#busBar span{display:none}
+ #doorBtn{left:calc(var(--pad) + 123px);top:var(--pad);width:36px;height:36px;padding:0}#doorBtn span{display:none}
+ #turn{top:var(--pad)}#context{font-size:14px;bottom:92px;white-space:normal;text-align:center;max-width:80%;width:max-content}
+}
+@media(max-width:580px){
+ #busBar{left:50%;top:96px;transform:translateX(-50%)}#busBar button{padding:7px 12px}
+ #turn{top:144px}#context{bottom:154px}#toast{top:35%}#toast.show{top:32%}
+ #full{display:none}#doorBtn{left:calc(var(--pad) + 82px)}.byline{font-size:14px}
+}
+@media(max-width:365px){#objective{padding:8px;min-width:0}#objective .objectiveicon{display:none}.target{min-width:105px}#place{font-size:15px}}
+
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4h4.6v16H5.5zm8.4 0h4.6v16h-4.6z"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 9a4.5 4.5 0 010 6m3-9a8.4 8.4 0 010 12"/></symbol>
+<symbol id="i-muted" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM16 9l6 6m0-6l-6 6"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 21V4c6-4 10 4 16 0v11c-6 4-10-4-16 0" stroke-width="2"/><path d="M5 4h5v5H5zm5 5l5 1v5l-5-1zm5-4h5v5h-5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22C8 17 4 13 4 9a8 8 0 1116 0c0 4-4 8-8 13z"/><circle cx="12" cy="9" r="2.7"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zm7-3v17m6-14v17"/></symbol>
+<symbol id="i-view" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="17" rx="3"/><path d="M4 6h16M4 13h16M7 16h1m8 0h1M6 20v2m12-2v2M2 8v3m20-3v3"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M3 21V3h18v18M2 21h20M12 3v18M8 11v3m8-3v3"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m1-9H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/></symbol>
+<symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 8h6l10-5v16L9 15H3zm6 7l2 6H6l-2-6m17-7v6"/></symbol>
+<symbol id="i-step" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M5 12l3-4 4-1 3 5 5 1m-8-6l-2 8 5 2 1 5M10 15l-3 5-4 1"/></symbol>
+<symbol id="i-forward" viewBox="0 0 24 24"><path d="M4 16l8-8 8 8" stroke-width="3.5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 119 11 9 9 0 01-7-3m-2-14v6h6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M4 16a8 8 0 0116 0M1 16h22M5 20h14M12 2v2M2 6l2 2m18-2l-2 2"/></symbol>
+<symbol id="i-fog" viewBox="0 0 24 24"><path d="M7 15a5 5 0 110-10 7 7 0 0113 3 4 4 0 010 7H7M6 18l-1 2m7-2l-1 2m7-2l-1 2"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14a9 9 0 01-11-11A9 9 0 1021 14z"/></symbol>
+</svg>
+<canvas id="game" tabindex="0" aria-label="Dhanmondi Drive 3D bus game"></canvas>
+<div id="grade"></div><canvas id="rain"></canvas>
+<div id="hud">
+ <div class="top">
+  <button class="circle" id="pause" title="Pause and settings (P)" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  <button class="circle" id="audio" title="Sound (B)" aria-label="Toggle sound"><svg><use href="#i-muted"/></svg></button>
+  <button class="circle" id="full" title="Full screen" aria-label="Full screen"><svg><use href="#i-full"/></svg></button>
+ </div>
+ <div id="busBar" role="group" aria-label="Select a bus"></div>
+ <button id="doorBtn" title="Open or close the bus door (O)" aria-label="Bus door"><svg><use href="#i-door"/></svg><span>Door</span></button>
+ <button id="objective" aria-label="Open route map">
+  <div class="objectiveicon"><svg><use href="#i-flag"/></svg></div>
+  <div class="target"><div class="overline"><b id="taskName">Bus route</b><span id="stage">1 / 3</span></div>
+  <div id="place">Dhanmondi Lake</div><div id="distance"></div></div>
+ </button>
+ <div id="turn" hidden><svg id="dir" viewBox="0 0 24 24"><path stroke-width="2.6" d="M18 21v-8q0-5-5-5H4m5-5L4 8l5 5"/></svg><span id="turnDist"></span></div>
+ <div id="toast"></div>
+ <div id="bottom">
+  <button id="radar" aria-label="Map (M)"><canvas id="mini" width="440" height="440"></canvas><span id="north">N</span><svg class="mapIcon"><use href="#i-map"/></svg></button>
+  <div id="locale"><div id="area">Dhanmondi</div><div id="street">Mirpur Road</div><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a></div>
+ </div>
+ <div id="dash">
+   <canvas id="gauge" width="480" height="480"></canvas>
+   <div id="speed">0</div>
+   <div class="units"><span id="gear">N</span><span>KM/H</span></div>
+ </div>
+ <div id="clock"><svg><use href="#i-sun"/></svg><span id="time">17:24</span></div>
+ <div id="tips"><span><kbd>W A S D</kbd><span id="movement">Drive</span></span><span><kbd>F</kbd><span id="action">Exit bus</span></span><span><kbd>C</kbd>View</span><span><kbd>M</kbd>Map</span></div>
+ <div id="context" hidden></div>
+ <div class="mobile" id="pads">
+   <div id="steer"><button data-key="KeyA" aria-label="Left"><svg style="transform:rotate(-90deg)"><use href="#i-forward"/></svg></button>
+   <button data-key="KeyD" aria-label="Right"><svg style="transform:rotate(90deg)"><use href="#i-forward"/></svg></button></div>
+   <div id="pedals"><button data-key="KeyS" aria-label="Brake and reverse"><svg style="transform:rotate(180deg)"><use href="#i-forward"/></svg></button><button data-key="KeyW" aria-label="Accelerate"><svg><use href="#i-forward"/></svg></button></div>
+   <div id="aux"><button data-act="KeyC" aria-label="Camera"><svg><use href="#i-view"/></svg></button><button data-act="KeyF" aria-label="Enter or exit vehicle"><svg><use href="#i-step"/></svg></button><button data-key="Space" aria-label="Handbrake or jump">P</button></div>
+ </div>
+</div>
+<div id="overlay" hidden>
+ <section id="menu" role="dialog" aria-label="Pause menu" hidden>
+   <div class="head"><div><div class="eyebrow">DHAKA &nbsp; / &nbsp; BUS EDITION</div><h1>DHANMONDI <i>DRIVE</i></h1><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a></div><button class="circle close" aria-label="Resume"><svg><use href="#i-close"/></svg></button></div>
+   <div class="settings">
+    <div><h3>Time & weather</h3><div id="lights" class="options"></div>
+    <h3>Choose a bus</h3><div id="garage" class="options"></div>
+    <h3>Graphics</h3><div id="quality" class="options"></div></div>
+    <div id="controls"><h3>Controls</h3><div class="pairs">
+     <span>Drive or walk</span><b>W A S D &nbsp; / &nbsp; Arrows</b>
+     <span>Look around</span><b>Drag</b>
+     <span>Handbrake / Jump</span><b>Space</b>
+     <span>Enter / Exit bus</span><b>F</b>
+     <span>Change bus</span><b>1 &nbsp; 2 &nbsp; 3</b>
+     <span>Door / Sprint</span><b>O &nbsp; / &nbsp; Shift</b>
+     <span>Horn / Change camera</span><b>H &nbsp; / &nbsp; C</b>
+     <span>Recover / Map</span><b>R &nbsp; / &nbsp; M</b>
+     <span>Pause</span><b>P &nbsp; / &nbsp; Esc</b>
+    </div><p class="mobile">Drag to look around. Tap the bus or walking icon to switch. Stop by the marker to collect passengers.</p></div>
+   </div>
+   <div class="actions"><button class="primary close">Resume</button><button id="menuMap">City map</button><button id="recover">Recover bus</button><button id="home">Back to college</button></div>
+   <div class="foot"><span id="engine"></span><a id="download" href="Dhanmondi-Drive.html" download>Download offline game</a></div>
+ </section>
+ <section id="mapView" role="dialog" aria-label="City map" hidden>
+   <div class="head"><div><div class="eyebrow">DHANMONDI &nbsp; / &nbsp; DHAKA</div><h1>CITY <i>MAP</i></h1></div><button class="circle close" aria-label="Close map"><svg><use href="#i-close"/></svg></button></div>
+   <div class="mapBody"><div id="mapWrap"><canvas id="map" width="1100" height="1100" aria-label="Select a waypoint"></canvas></div>
+   <div id="routes">
+    <div class="pairHead"><h3>Bus route</h3><span id="best"></span></div>
+    <p id="routeInfo"></p>
+    <div class="actions"><button class="primary" id="start">Start route</button><button id="free">Free roam</button></div>
+    <h3 class="dest">Set a waypoint</h3><div id="places"></div>
+    <p>Choose a place or tap the map to route to the nearest road.</p>
+   </div></div>
+ </section>
+</div>
+<div id="loading"><div><div class="eyebrow">DHAKA &nbsp; / &nbsp; BUS EDITION</div><h1>DHANMONDI <i>DRIVE</i></h1><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a><div class="progress"></div><p id="status">Loading Mirpur Road…</p></div></div>
+<script>window.addEventListener('error',()=>{const s=document.getElementById('status');if(s)s.textContent='Could not load the city. Reload to try again.'})</script>
+<script src="play.js"></script>
+</body></html>

@@ -1,0 +1,24 @@
+{
+  "name": "dhanmondi-drive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.170.0",
+    "esbuild": "0.25.10",
+    "@fontsource/barlow-condensed": "5.2.6",
+    "@fontsource/barlow": "5.2.6",
+    "@fontsource/noto-sans-bengali": "5.2.6"
+  },
+  "description": "Dhanmondi Drive • Bus Edition",
+  "author": "Nafis Tamim (https://nafis-tamim.github.io/)",
+  "homepage": "https://nafis-tamim.github.io/dhanmondi-drive/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nafis-tamim/dhanmondi-drive.git"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node check.mjs"
+  }
+}
