@@ -1,10 +1,23 @@
-# Dhanmondi Drive • Campus Edition
+# Dhanmondi Drive • Street Life
 
 **[Play in your browser](https://nafis-tamim.github.io/dhanmondi-drive/)** · [Download the offline game](https://github.com/nafis-tamim/dhanmondi-drive/raw/refs/heads/main/docs/Dhanmondi-Drive.html) · [Made by Nafis Tamim](https://nafis-tamim.github.io/)
 
 Start on Mirpur Road in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
 
-Walk up to any bus, sedan, CNG or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
+Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
+
+## Street Life
+
+Press **G** or tap the gold **Street Life** button for a shortcut to an event or destination. Use **E** or tap the gold prompt for the available action.
+
+- Buy রঙ চা, ঝালমুড়ি or ফুচকা beside the City College gate to boost your sprint for two minutes. Buy books, a hoodie, trainers and sunglasses at Science Lab or New Market. Visit the same type of stall to change back for free.
+- **F** lets you pedal a rickshaw. **E** near one buys a passenger ride to Science Lab. Get out early with **F**. The fare doubles from ৳30 to ৳60 in the rain.
+- Select the footbridge and use **E** by the stairs for a guided crossing above the traffic.
+- A minute on the city clock takes five seconds. At 1 PM and 4 PM, 224 students leave City College and Dhaka College respectively in waves. The game draws fewer distant pedestrians on slower devices.
+- Watch for running pedestrians and sudden bus stops. Monsoon weather reduces speed, traction and braking. Select **Rain mode** to play in the rain until you clear it.
+- In **Desi Clash**, dodge flying bottles, brick pieces and paper packets on Mirpur Road. The crowd slows vehicles and police spray and smoke arrive after 15 seconds. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.
+- Impacts knock people off balance and dent vehicle panels. Low HP limits speed and zero HP stops the vehicle. **R** repairs it. Each bus stop pays ৳100. Cash, clothes and aura last for the current session.
+- Enable sound with **B** or **Street sounds**. The six Bangla voice lines were synthesized with eSpeak NG. Horns, rickshaw bells, whistles, crowd noise and engines use Web Audio.
 
 ## Explore Dhaka
 
@@ -17,13 +30,17 @@ Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on f
 
 ## Choose your route
 
-Select a bus at the top of the screen or use the number keys. Each bus keeps its own best time.
+Use the number keys or choose one of the seven buses from the pause menu. Each bus keeps its own best time.
 
 | Key | Bus | First stop | Second stop | Final stop |
 | --- | --- | --- | --- | --- |
 | 1 | ঢাকা সিটি কলেজ · City College | Happy Arcade | Dhanmondi Lake | Dhaka City College |
 | 2 | রমজান · Romjan | Science Lab | Dhaka College | Dhaka City College |
 | 3 | মিডলাইন · Midline | Science Lab | Katabon | Dhaka City College |
+| 4 | ঢাকা কলেজ · Dhaka College | Nilkhet | Science Lab | Dhaka College |
+| 5 | বিকাশ · Bikash | Science Lab | Dhaka College | Nilkhet |
+| 6 | ঠিকানা · Thikana | Science Lab | New Market | Dhaka College |
+| 7 | মিরপুর লিংক · Mirpur Link | Science Lab | Katabon | Shahbag |
 
 Stop inside each yellow marker for about two seconds. The door opens automatically and passengers board or get off. Open the map to start another route or choose free roam.
 
@@ -31,9 +48,12 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 
 | Action | Keys |
 | --- | --- |
+| Street Life menu | G |
+| Buy, hire, cross the bridge or whistle | E |
+| Choose bus | 1 to 7 |
 | Drive or walk | W A S D or arrow keys |
 | Stop at a marker or jump on foot | Space |
-| Change camera | C · press twice from the starting view for the driver's seat |
+| Change camera | C · press twice while driving for the driver's seat |
 | Look around or behind | Drag the view or hold V |
 | Open or close the door while stopped | O |
 | Enter or leave a nearby vehicle | F |
@@ -43,11 +63,11 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Pause, graphics and weather | P or Esc |
 | Return to the gate on foot or recover a vehicle | R · adds five seconds on a timed route |
 
-On a touch screen, drag to look around and tap the vehicle prompt to get in. Landscape gives a wider view. Use the arrows to drive and hold the **P** pedal to stop.
+Hold a phone in landscape. Fullscreen will request landscape lock where supported. Use both thumbs to steer and accelerate together. Drag the scene to look around. Tap the bus or walking icon to enter or exit, the round arrow to repair, the camera to change view and the horn for a horn or rickshaw bell. Hold the **P** pedal to stop. Use **Pause** to select all seven buses.
 
 ## Run locally
 
-For offline play, download [Dhanmondi-Drive.html](docs/Dhanmondi-Drive.html) using GitHub’s **Download raw file** button and open it in a browser. All artwork, fonts and game code are embedded.
+For offline play, download [Dhanmondi-Drive.html](docs/Dhanmondi-Drive.html) using GitHub’s **Download raw file** button and open it in a browser. All artwork, fonts, voices and game code are embedded.
 
 To work on the source, use Node.js 20 or later and npm. Run the following commands from the repository root.
 
@@ -62,7 +82,7 @@ Open the generated `docs/Dhanmondi-Drive.html` directly, or serve the web build 
 ## Project layout
 
 - `src/` contains the world, bus models, simulation, controls, rendering and audio.
-- `docs/a/` holds the original game textures, fonts and [third-party notices](docs/a/licenses.txt). Keep this directory when rebuilding.
+- `docs/a/` holds the game textures, synthesized voices, fonts and [third-party notices](docs/a/licenses.txt). Keep this directory when rebuilding.
 - `check.mjs` checks the bus models, geometry, traffic and routing.
 - `build.mjs` bundles the browser and offline editions with esbuild.
 
@@ -70,6 +90,6 @@ GitHub Pages serves `/docs` on `main`. Commit the rebuilt files with source chan
 
 ## Map and artwork
 
-The game uses a hand-built street network of roughly 17 km. Major roads and landmarks follow the local geography. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
+The game uses a hand-built street network of roughly 17 km. Major roads and landmarks follow the local geography. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. Events, fares and schedules are fictional. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
 
 Some landmark positions were checked using © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta, including [Happy Arcade](https://mapcarta.com/W161571246) and [Dhaka College](https://mapcarta.com/W380529177).

@@ -1,4 +1,5 @@
 import {T,scene,Batch,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
+import {gap,traffic} from './vehicles.js';
 import {solid} from './world.js';
 import {edges} from './streets.js';
 import {paint,texture,tau} from './render.js';
@@ -80,7 +81,7 @@ function student(b,tone){
 }
 
 const skin=[0x925734,0xb7744e,0xae7356,0x824d33],denim=[0x1b2839,0x363534,0x212831,0x53677a];
-function figure(top,trousers,tone,player=false,long=false){
+export function figure(top,trousers,tone,player=false,long=false){
  const group=new T.Group(),body=new T.Group();group.add(body);group.add(shadow(0,0,1.14,.87));
  let face=0x2c201f,hair=0x211b19,bag=player||rand()<.28;
  let b=new Batch(),m='trim';
@@ -97,6 +98,11 @@ function figure(top,trousers,tone,player=false,long=false){
  for(let i of [-1,1]){
   b.box(i*.047,1.612,-.119,.033,.015,.011,face,m);b.box(i*.112,1.58,0,.028,.056,.042,tone,m);
   b.rod([i*.036,1.482,-.069],[i*.158,1.391,0],.037,top,m,5)
+ }
+ if(top===0xf5f7fc){
+   for(let s of [-1,1])b.rod([.094*s,1.424,-.112],[.009*s,1.138,-.207],.012,0x1a5687,m,5);
+   b.box(0,1.1,-.202,.083,.108,.024,0xe2edff,m);
+   b.box(-.096,1.302,-.199,.061,.065,.014,0x1e699b,m)
  }
  if(long){b.rod([0,.552,0],[0,1.052,0],.23,top,m,9,.181);b.box(0,1.482,.106,.23,.384,.105,hair,m)}
  if(bag){
@@ -134,7 +140,43 @@ function figure(top,trousers,tone,player=false,long=false){
   b.build(forearm);limbs.push({s,thigh,calf,arm,forearm});
  }
  scene.add(group);
- return {group,pedal(phase){
+ const outfit={};
+ function apparel(id,parent,draw){
+   let b=new Batch();draw(b);let obj=b.build(parent);obj.visible=false;(outfit[id]??=[]).push(obj)
+ }
+ if(player){
+   let cloth=0x851e37;
+   apparel(4,body,b=>{
+     form(b,[[.832,.184,.155],[.911,.189,.149],[.945,.209,.151],[1.052,.207,.176],[1.22,.22,.183],[1.39,.256,.147],[1.464,.163,.119],[1.48,.077,.082]],cloth);
+     form(b,[[1.203,.117,.081,.132],[1.369,.173,.111,.127],[1.478,.13,.11,.055],[1.506,.111,.082,.044]],0x651630);
+     for(let i of [-1,1]){
+       b.rod([.073*i,1.445,-.117],[.058*i,1.231,-.199],.006,0xe6caba,m,6);
+       b.rod([.124*i,1.152,-.138],[.178*i,1.025,-.085],.011,0x5b1425,m,6);
+       b.rod([.155*i,1.411,-.125],[.156*i,1.029,-.112],.029,0x1a2438,m)
+     }
+   });
+   for(let {arm,forearm,calf} of limbs){
+     apparel(4,arm,b=>b.rod([0,.044,0],[0,-.33,0],.1,cloth,m,10,.079));
+     apparel(4,forearm,b=>b.rod([0,.034,0],[0,-.249,0],.082,cloth,m,10,.059));
+     apparel(5,calf,b=>{
+       b.box(0,-.405,-.052,.149,.098,.256,0xeee9d9,m);
+       b.box(0,-.453,-.05,.155,.035,.267,0xfaf9ef,m);
+       b.box(0,-.411,-.048,.153,.031,.09,0x354e6a,m)
+     })
+   }
+   apparel(6,body,b=>{for(let i of [-1,1]){
+     b.box(i*.047,1.621,-.14,.085,.061,.013,0x091828,'metal');
+     b.box(i*.047,1.651,-.143,.084,.007,.016,0xe4b557,m)
+   }})
+ }
+ return {group,body,limbs,wear(id,on){for(const o of outfit[id]||[])o.visible=on},
+ sit(motor=false){
+   body.rotation.set(motor?-.164:.026,0,0);body.position.y=motor?-.12:.074;
+   for(let {thigh,calf,arm,forearm} of limbs){
+    thigh.rotation.x=motor?1.01:1.42;calf.rotation.x=motor?-1.72:-1.48;
+    arm.rotation.x=motor?1.135:.49;forearm.rotation.x=motor?.445:.835
+   }
+ },pedal(phase){
    body.position.y=.071;
    body.rotation.y=0;
    body.rotation.x=-.121;
@@ -145,7 +187,7 @@ function figure(top,trousers,tone,player=false,long=false){
     forearm.rotation.x=.17;
    }
  },step(phase,stride=1,run=0,jump=0){
-   body.rotation.x=0;
+   body.rotation.z=0;body.rotation.x=0;
    body.position.y=jump+stride*.038*(1-abs(cos(phase)));
    body.rotation.y=.064*stride*cos(phase);
    for(let {s,thigh,calf,arm,forearm} of limbs){
@@ -157,7 +199,27 @@ function figure(top,trousers,tone,player=false,long=false){
    }
  }};
 }
-let people=[];
+let people=[],students=[],pullers=[];
+export let driver;let officer;
+export function placeDriver(v,phase,rig=driver){
+ rig.group.position.set(v.x-.117*sin(v.yaw),0,v.z-.117*cos(v.yaw));
+ rig.group.rotation.y=v.yaw;rig.group.visible=true;rig.pedal(phase)
+}
+// Campus crowds switch to a single mesh per person beyond the foreground.
+function distant(i){
+ const b=new Batch(),top=0xf5f7fc,navy=0x242c3a,m='trim',face=skin[i%4];
+ b.rod([0,.82,0],[0,1.419,0],.16,top,m,6,.232);
+ b.box(0,1.556,0,.193,.252,.204,face,m);b.box(0,1.698,.007,.214,.124,.22,0x211c1c,m);
+ b.box(0,1.18,.204,.34,.42,.15,0x1d2c3b,m);b.box(0,1.274,-.194,.048,.26,.028,0x235a84,m);
+ for(let s of [-1,1]){
+  let k=(i%2?1:-1)*s;
+  b.rod([s*.185,1.362,0],[s*.239,.93,.207*k],.078,top,m,5,.057);
+  b.rod([s*.239,.93,.207*k],[s*.26,.815,.224*k],.051,face,m,5);
+  b.rod([s*.083,.89,0],[s*.114,.105,-.23*k],.102,navy,m,6,.061);
+  b.box(.114*s,.067,-.23*k-.046,.141,.112,.22,0x22212a,m)
+ }
+ let group=b.build();group.add(shadow(0,0,1,.65));return {group,step(phase){group.position.y+=abs(sin(phase))*.079}}
+}
 export function initPeople(){
  kit();let hero=figure(0xf8f9fc,0x242730,0xa26743,true);
  for(let i=0;i<30;i++){
@@ -167,10 +229,19 @@ export function initPeople(){
   let k=range(.911,1.042);rig.group.scale.setScalar(k);
   people.push(rig);
  }
+ officer=figure(0x1b597a,0x193453,0x9e6744);officer.group.visible=false;
+ const kitBag=new Batch();
+ kitBag.rod([0,1.694,0],[0,1.804,0],.128,0x172639,'trim',9);
+ kitBag.box(0,1.708,-.116,.186,.026,.153,0x132134,'trim');
+ kitBag.box(0,1.169,-.19,.299,.065,.044,0xe7ef82,'trim');
+ kitBag.rod([-.21,1.348,-.12],[-.21,1.47,-.72],.065,0x49606d,'metal',8);
+ kitBag.build(officer.body);
+ driver=figure(0x45948c,0x53545a,0x955834);driver.group.visible=false;
+ for(let j=0;j<6;j++)pullers.push(figure(j%2?0x778aa1:0xbc8141,0x354651,skin[j%4]));
  return hero;
 }
 const walkers=[];
-export function crowd(dt,p,drive,t,fast=false){
+export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
  if(!walkers.length){
    for(let i=0;i<4;i++)walkers.push({h:false,start:-21,end:27,fixed:-12.7-i*.38,v:i%2?.76:-.85,pos:-18+i*11.33,a:i*2.2});
    for(let i=0;i<5;i++)walkers.push({h:i>2,start:i>2?-51:-8,end:i>2?-34:8,fixed:i>2?7:-33-i*9,v:i%2?.63:-.77,pos:i>2?-41:2.77*i,a:i});
@@ -185,20 +256,58 @@ export function crowd(dt,p,drive,t,fast=false){
   if(w.pos<w.start||w.pos>w.end){w.v*=-1;w.pos+=dt*w.v}
   const {x,z}=w.e?w.e.at(w.pos,w.fixed):{x:w.h?w.pos:w.fixed,z:w.h?w.fixed:w.pos};
   const d=hypot(p.x-x,p.z-z);
-  if(d<1.32||d>55||solid(x,z,.24))continue;
-  if(d<55&&(!drive||d>2.6)){near.push({w,x,z,d})}
+  if(d>55||solid(x,z,.24))continue;
+  near.push({w,x,z,d,y:.115,yaw:w.e?w.e.angle+(w.v>0?pi:0):w.h?(w.v>0?-pi/2:pi/2):(w.v>0?pi:0),phase:w.pos*4.14+w.a})
  }
- near.sort((a,b)=>a.d-b.d);near.length=min(near.length,fast?9:people.length);
+ officer.group.visible=false;let school=[],hits=0;
+ for(let e of extra){
+   e.d=hypot(p.x-e.x,p.z-e.z);
+   if(e.police)e.rig=officer;
+   if(e.d<65)(e.uniform?school:near).push(e)
+ }
+ const byDist=(a,b)=>a.d-b.d;
+ near.sort(byDist);near.length=min(near.length,fast?17:people.length);
  const left=new Set(people);
  for(let e of near)if(e.w.rig&&e.w.rig.owner===e.w)left.delete(e.w.rig);
  for(let e of near)if(!e.w.rig||e.w.rig.owner!==e.w){let rig=left.values().next().value;rig.owner=e.w;e.w.rig=rig;left.delete(rig)}
  for(let rig of left)rig.group.visible=false;
- for(let e of near){
-   let rig=e.w.rig;rig.group.visible=true;
-   let {w,x,z}=e;rig.group.position.set(x,.115,z);
-   rig.group.rotation.y=w.e?w.e.angle+(w.v>0?pi:0):w.h?(w.v>0?-pi/2:pi/2):(w.v>0?pi:0);
-   rig.step(w.pos*4.14+w.a,.83)
+ school.sort(byDist);school.length=min(school.length,fast?52:99);
+ while(students.length<school.length){
+   let i=students.length,rig=i<12?figure(0xf5f7fc,0x202839,skin[i%4]):distant(i);
+   rig.group.scale.setScalar(.94+.079*Math.abs(sin(i*31)));students.push(rig)
  }
+ for(let i=school.length;i<students.length;i++)students[i].group.visible=false;
+ for(let [i,e] of school.entries()){e.rig=students[i];near.push(e)}
+ for(let e of near){
+   const {w,x,z}=e,rig=e.rig||w.rig,g=rig.group;
+   if(abs(speed)>(drive?1.8:1.7)&&t>(w.hit??-10)+2.5&&e.d<6&&(drive?gap(ride,e)<.32:e.d<.55)){
+    const lateral=(x-p.x)*cos(yaw)-(z-p.z)*sin(yaw)<0?-1:1;
+    w.hit=t;w.sign=lateral;w.power=min(6.6,abs(speed)*.34+.75);
+    w.dx=(-sin(yaw)*Math.sign(speed)+cos(yaw)*lateral*.74)*w.power;
+    w.dz=(-cos(yaw)*Math.sign(speed)-sin(yaw)*lateral*.74)*w.power;
+    w.px=x;w.pz=z;hits++;
+   }
+   g.visible=true;g.position.set(x,e.y??(abs(x)>11?.114:0),z);
+   g.rotation.set(0,e.yaw,0,'YXZ');
+   rig.step(e.phase??t*9,e.idle?0:.87,e.run?1:0);
+   if(e.raise&&rig.limbs){rig.limbs[0].arm.rotation.x=2.54+sin(t*9)*.52;rig.limbs[0].forearm.rotation.x=.29}
+   const age=t-w.hit;
+   if(age>=0&&age<2.4){
+    const down=min(1,age*3.25,max(0,(1.9-age)*1.9)),fly=min(1,age*1.53),u=1-(1-fly)**2,back=min(1,(2.4-age)*1.82);
+    const tx=w.px+w.dx*u,tz=w.pz+w.dz*u;
+    if(!solid(tx,tz,.18)){g.position.x+=(tx-x)*back;g.position.z+=(tz-z)*back}
+    g.position.y+=sin(fly*pi)*min(1.62,.32+w.power*.18)+down*.152;
+    g.rotation.z=-w.sign*1.47*down;
+    if(rig.limbs)for(let {s,arm,thigh,calf} of rig.limbs){
+      arm.rotation.x=down*(1.38+s*.61);thigh.rotation.x=down*(.175+s*.41);calf.rotation.x=-down*.57
+    }
+   }
+ }
+ // A driver disappears from the saddle when control transfers to the player.
+ const ricks=traffic.filter(v=>v.type===3&&!v.controlled&&!v.unmanned&&hypot(v.x-p.x,v.z-p.z)<37)
+   .sort((a,b)=>hypot(a.x-p.x,a.z-p.z)-hypot(b.x-p.x,b.z-p.z));
+ pullers.forEach((r,i)=>{r.group.visible=!!ricks[i];if(ricks[i])placeDriver(ricks[i],0,r)});
+ return hits
 }
 
 let boardingRigs;

@@ -1,3 +1,4 @@
+import {bazaar} from './bazaar.js';
 import {T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white} from './render.js';
 import {edges,nodes,streets,snap,project,inLake} from './streets.js';
 import {campus,frontage,dhakaCollege,newMarket,initBoards,badge} from './landmarks.js';
@@ -65,6 +66,7 @@ export function sign(b,i,x,y,z,w,h){
  b.wall(x,y,z,w,h,white,'sign',tile(i,4,12))
 }
 function tree(b,x,z,h,w=h*.94){
+ if(abs(abs(x)-12)<1.5&&abs(z-115)<12)z=z>115?129:99;
  const line=snap({x,z}); if(line.d<line.e.width+.66)return;
  collider(x,z,.34,.34,false,true);
  let a=range(-.47,.47),f=range(.78,1.08);
@@ -108,6 +110,11 @@ function cables(b,x,z,len,a){
 function bridge(b,x,z){
  b.frame(x,z);
  const metal=0x314444;
+ if(z===115){
+  for(let i=-6;i<=6;i++){b.box(i*1.99,8.377,0,.063,.11,2.82,0x2c5343);for(let d of [-1,1])b.box(i*1.99,7.41,d*1.4,.077,2.28,.11,0x134036)}
+  b.box(0,8.606,0,26.24,.134,3.5,0x1d614c);
+  for(let t of [-1,1]){b.box(0,8.46,t*1.69,26.24,.36,.11,0x547a54);for(let j=-11;j<12;j++)b.rod([j,5.39,t*1.46],[j+1,6.86,t*1.46],.041,0x365547)}
+ }
  for(let i of [-1,1]){
   b.box(i*11.28,2.84,0,1.05,5.68,2.04,0x918d80);
   collider(x+i*11.28,z,1.05,2.04,false,true);
@@ -275,6 +282,7 @@ export function initWorld(){
  b=new Batch();newMarket(b,collider,tree);finish(b,-40,731);
  lakeDistrict();
  for(const e of edges)roadside(e);
+ bazaar(collider,finish);
  for(let z of [115,567,834]){
    b=new Batch();bridge(b,0,z);finish(b,0,z)
  }

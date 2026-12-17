@@ -1,10 +1,15 @@
 import {T, V, scene, pi, tau, cos, sin, Batch, dark, white, shadow, paint, texture} from './render.js';
+import {crest} from './landmarks.js';
 import {wheel} from './vehicles.js';
 
 export const fleet=[
- {name:'City College',long:'Dhaka City College',bn:'ঢাকা সিটি কলেজ',route:'ছাত্রছাত্রী পরিবহন',line:'CAMPUS SHUTTLE',primary:'#00614a',secondary:'#df262c',base:'#fff6e0',plate:'১১-১৯৫৭',code:'DCC  •  01',stops:[4,1,0],speed:20.4,acc:4.08},
+ {name:'City College',long:'Dhaka City College',bn:'ঢাকা সিটি কলেজ',route:'ছাত্রছাত্রী পরিবহন',line:'CAMPUS SHUTTLE',primary:'#131518',secondary:'#9e3042',base:'#191b20',plate:'১১-১৯৫৭',code:'DCC  •  01',stops:[4,1,0],speed:20.4,acc:4.08},
  {name:'Romjan',long:'Romjan',bn:'রমজান',route:'মোহাম্মদপুর  •  সায়েন্স ল্যাব',line:'ROMJAN PARIBAHAN',primary:'#1f456c',secondary:'#cf2823',base:'#f9e9bd',plate:'১২-৩১৫৮',code:'RJ  •  02',stops:[5,3,0],speed:22.1,acc:4.35},
- {name:'Midline',long:'Midline',bn:'মিডলাইন',route:'মোহাম্মদপুর  •  খিলগাঁও',line:'MIDLINE EXPRESS',primary:'#115486',secondary:'#e14d33',base:'#eae8db',plate:'১৪-৪০২৬',code:'ML  •  03',stops:[5,9,0],speed:21.4,acc:4.22}
+ {name:'Midline',long:'Midline',bn:'মিডলাইন',route:'মোহাম্মদপুর  •  খিলগাঁও',line:'MIDLINE EXPRESS',primary:'#115486',secondary:'#e14d33',base:'#eae8db',plate:'১৪-৪০২৬',code:'ML  •  03',stops:[5,9,0],speed:21.4,acc:4.22},
+ {name:'Dhaka College',long:'Dhaka College',bn:'ঢাকা কলেজ',route:'ঢাকা কলেজ  •  রূপসা',line:'DHAKA COLLEGE',primary:'#145332',secondary:'#ad2426',base:'#eeeae2',plate:'১১-০৫৫৩',code:'DC  •  04',stops:[8,5,3],speed:21,acc:4.6},
+ {name:'Bikash',long:'Bikash',bn:'বিকাশ',route:'আজিমপুর  •  মিরপুর',line:'BIKASH',primary:'#15357b',secondary:'#ce3327',base:'#e9edf1',plate:'১২-৫৬১৯',code:'BK  •  05',stops:[5,3,8],speed:22,acc:4.6},
+ {name:'Thikana',long:'Thikana',bn:'ঠিকানা',route:'নিউ মার্কেট  •  সায়েন্স ল্যাব',line:'THIKANA',primary:'#952527',secondary:'#ecaf2c',base:'#eee3bc',plate:'১৩-৬৭১৬',code:'TK  •  06',stops:[3,2,5],speed:22,acc:4.8},
+ {name:'Mirpur Link',long:'Mirpur Link',bn:'মিরপুর লিংক',route:'মিরপুর  •  ফার্মগেট  •  শাহবাগ',line:'MIRPUR LINK',primary:'#165c64',secondary:'#f18d2a',base:'#fbf8e8',plate:'১৩-৭০৭৮',code:'ML  •  07',stops:[5,9,10],speed:21,acc:4.6}
 ];
 const ink=0x131c21,black=0x10171a,rim=0x98a4a8;
 const atlas={};
@@ -44,16 +49,45 @@ function art(i){
    fill(0,0,w,h,l.base);
    // Painted side panels. Windows, bodywork, shadow under the rub rail and
    // surface wear are separate layers, so letters stay legible on both sides.
+   const stripe=(points,width,color)=>{
+    g.beginPath();for(let [x,y] of points)g.lineTo(x,y);
+    g.lineWidth=width;g.strokeStyle=color;g.lineJoin='round';g.stroke()
+   };
+   const shield=(x,y,size)=>{
+    g.save();g.translate(x,y);g.scale(size,size);
+    poly([[-42,-54],[42,-54],[38,20],[0,55],[-38,20]],'#eddcb8');
+    poly([[-37,-49],[37,-49],[33,18],[0,49],[-33,18]],'#164579');
+    for(let j=0;j<22;j++){g.rotate(tau/22);fill(-1,-29,2,28,'#ffe498')}
+    circle(0,0,12,'#e75d37');fill(-2,1,4,37,'#fff4dd');
+    g.restore()
+   };
    if(i===0){
-     fill(0,0,w,37,l.primary);fill(0,37,w,7,l.secondary);
-     panes(0,51,w,264,10);fill(0,314,w,13,l.primary);
-     fill(0,331,w,5,l.secondary);fill(0,530,w,110,l.primary);fill(0,515,w,11,l.secondary);
-     poly([[0,340],[164,340],[678,530],[0,530]],l.primary);
-     poly([[2048,342],[1790,342],[1410,533],[2048,533]],l.primary);
-     poly([[2048,412],[1740,488],[1930,412],[2048,381]],l.secondary);
-     circle(710,422,59,l.primary);circle(710,422,52,'#e2c477');circle(710,422,47,l.primary);
-     type('DCC',710,425,35,84,'white',true);
-     type(l.bn,1134,418,96,681,l.primary);type(l.line,1134,488,32,610,'#212b30',true)
+     const lacquer=g.createLinearGradient(0,0,0,640);
+     for(const [v,c] of [[0,'#555963'],[.08,'#161820'],[.49,'#17191d'],[.59,'#25262a'],[.79,'#0d1014'],[.88,'#313237'],[1,'#151619']])lacquer.addColorStop(v,c);
+     fill(0,0,w,640,lacquer);panes(0,44,w,251,10);fill(0,305,w,6,'#474c51');
+     for(const [shift,color,width] of [[0,'#873342',6],[45,'#959598',12],[94,'#692331',6]]){
+      stripe([[0,470+shift],[1411,470+shift],[1640,344+shift],[2048,344+shift]],width,color)
+     }
+     crest(g,592,390,.54);
+     type('DHAKA CITY COLLEGE',1103,377,82,833,'#ece8dc',true);
+     type('DHANMONDI, DHAKA',1097,435,32,421,'#c8cac7',true);
+     type('ঢাকা সিটি কলেজ',364,359,27,182,'#c6c4c0');
+     fill(0,27,w,4,'#6a7075');
+   }else if(i>=3){
+     fill(0,0,w,640,l.base);
+     panes(0,41,w,267,10);
+     for(let x=0;x<2048;x+=205){
+       fill(x+5,50,27,229,i===3?'#50242c':'#334751');fill(x+12,54,4,222,'#eeeeee34');
+       if(i===3)fill(x+97,51,5,244,'#8e8881')
+     }
+     fill(0,307,w,6,'#494c53');fill(0,527,w,114,l.primary);
+     if(i===3)shield(661,399,.74);
+     type(i===3?'ঢাকা কলেজ–ঢাকা':l.bn,1099,396,i===3?78:99,690,i===3?'#0a356b':l.primary);
+     for(const [j,c] of [l.secondary,i===3?'#ce9637':'#fdf4c6',i===3?'#2486a8':l.primary].entries()){
+       let y=486+j*19;
+       stripe([[0,y],[1463,y],[1634,y-117],[2048,y-117]],j===0?21:13,c)
+     }
+     if(i!==3){fill(0,0,w,41,l.primary);type(l.route,950,24,29,681,'white')}
    }else if(i===1){
      fill(0,0,w,640,'#fff1c7');fill(0,0,w,15,'#bd3028');fill(0,24,w,4,'#a09172');
      panes(0,47,w,274,10);fill(0,320,w,6,'#a6ad7e');
@@ -90,8 +124,8 @@ function art(i){
    fill(0,622,2048,5,'#0e1c26');fill(0,627,2048,4,'#bdc3bf');
    for(let j=0;j<2;j++){
     g.save();g.translate(j*550,640);
-    const roof=i===1?'#efdeac':i===2?'#eceadf':l.primary;
-    const header=i===1?'#0e1a29':i===2?'#103650':'#073d31';
+    const roof=i===1?'#efdeac':i===2?'#eceadf':i>=3?l.base:l.primary;
+    const header=i===1?'#0e1a29':i===2?'#103650':i===3?'#153d82':l.primary;
     const bottom=i===1?'#c4221c':i===2?'#108996':l.primary;
     fill(0,0,550,640,l.base);fill(0,0,550,107,roof);
     fill(62,0,424,13,i===1?'#bf211a':l.secondary);
@@ -109,7 +143,7 @@ function art(i){
       type('পরিবহন',275,399,22,128,'#fff2b6')
      }else{
       fill(80,342,390,68,header);
-      type(i===0?'DCC   •   CAMPUS SHUTTLE':'মিডলাইন পরিবহন',275,379,i===0?34:43,372,'#f8f5e4',i===0)
+      type(i===0?'DHAKA CITY COLLEGE':l.bn+(i===3?'':' পরিবহন'),275,379,i===0?34:43,372,'#f8f5e4',i===0)
      }
      for(let n=0;n<5;n++){fill(121,431+n*17,308,9,'#101f25');fill(122,430+n*17,305,2,'#adada1')}
      type('নিরাপদ দূরত্ব বজায় রাখুন',275,530,26,336,'#fffdf2')
@@ -139,9 +173,43 @@ function art(i){
        for(let f=0;f<3;f++)fill(192+f*6,397+f*10,166-f*12,5,'#19232b')
      }else{
        fill(0,366,550,24,l.secondary);
-       type(l.line,275,422,36,444,l.primary,true)
+       type(l.line,275,422,36,444,i===0?'#ddd':l.primary,true)
      }
      for(let n=0;n<3;n++)fill(168+n*7,502+n*16,214-14*n,7,'#192022')
+    }
+    if(i===0||i===3){
+     const city=i===0;
+     if(j){
+      fill(0,0,550,640,city?'#181b1d':'#ede7d9');
+      fill(2,1,546,402,'#101517');
+      panes(10,19,530,361,1);
+      poly([[11,58],[217,24],[87,360],[35,344]],'#cae2df1e');
+      for(let x of [28,512])fill(x,95,11,265,'#0b1114');
+      if(city){
+        type('DHAKA CITY COLLEGE',275,72,49,421,'#fff',true);
+        type(l.bn,275,119,31,239,'#f2f1ed');
+        poly([[40,401],[510,401],[429,509],[121,509]],'#0a0e12');
+        for(let y of [432,478])fill(116,y,318,7,'#a8b3b8');
+        crest(g,275,452,.204);
+      }else{
+        fill(66,46,379,77,'#d0bc96');fill(68,48,375,73,'#0f3584');
+        type(l.bn,265,89,56,300,'#ffe660');shield(106,85,.52);
+        fill(449,55,61,58,'#086e69');type('রূপসা',480,89,23,58,'#ffffff');
+        poly([[97,421],[453,421],[421,514],[136,514]],'#ad2120');
+        circle(275,468,20,'#ccc3b0');circle(275,468,15,'#942021');fill(260,455,30,6,'#e8debf');fill(272,458,6,24,'#e8debf');
+      }
+      for(let v of [-1,1]){
+       g.save();g.translate(275,0);g.scale(v,1);
+       poly([[139,488],[239,404],[269,510],[171,516]],'#141a1f');
+       stripe([[145,489],[234,425],[248,503],[179,505]],6,'#828988');
+       g.restore()
+      }
+      fill(0,538,550,102,city?'#0e1013':'#116239');
+      for(let v=0;v<4;v++)fill(124+6*v,548+v*18,302-12*v,10,'#080d0e')
+     }else if(city){
+       type('DHAKA CITY COLLEGE',275,373,37,375,'#fff',true);
+       crest(g,275,218,.35)
+     }else{shield(275,230,.63)}
     }
     g.restore()
    }
@@ -168,14 +236,23 @@ function art(i){
 }
 function uv(x,y,w,h){return [(x+1)/2048,1-(y+h-1)/1280,(x+w-1)/2048,1-(y+1)/1280]}
 function sidePanel(b,s,z,y,w,h,col,m='trim',crop,d=1.247){
- b.frame(s*d,z,s*pi/2);b.wall(0,y,0,w,h,col,m,crop);b.frame()
+ b.frame(s*d,z,s*pi/2);
+ if(m.startsWith('bus')){
+  const [u,v,uu,vv]=crop;
+  const xs=[0,.035,.127,.8,.884,.956,1],ys=[0,.25,.5,.876,.95,1];
+  for(let i=1;i<xs.length;i++)for(let j=1;j<ys.length;j++){
+   let l=xs[i-1],r=xs[i],a=ys[j-1],t=ys[j];
+   b.wall((l+r-1)*w/2,y+(a+t-1)*h/2,0,(r-l)*w,(t-a)*h,col,m,[u+l*(uu-u),v+a*(vv-v),u+r*(uu-u),v+t*(vv-v)])
+  }
+ }else b.wall(0,y,0,w,h,col,m,crop);
+ b.frame()
 }
 export function coach(i){
  const l=fleet[i],b=new Batch(),skin=art(i);
  const body=l.base,primary=l.primary;
  // Recessed corners, curved roof, sloped front glass and rolled lower skirt.
  const trimColor=i===1?0xc52820:i===2?0x108996:primary;
- const roof=i===1?0xf4e2ab:i===2?0xf3f1e7:primary;
+ const roof=i===1?0xf4e2ab:i===2?0xf3f1e7:i>=3?body:primary;
  let ring=(y,w,d,t)=>[[-w,y,-d+t],[-w+.04,y,-d+t*.38],[-w+t,y,-d],[w-t,y,-d],[w-.04,y,-d+t*.38],[w,y,-d+t],[w,y,d-t],[w-t,y,d],[-w+t,y,d],[-w,y,d-t]];
  let last;
  for(let [y,w,d,t,color]of [[.29,1.17,4.32,.12,trimColor],[.537,1.233,4.42,.11,trimColor],[1.088,1.235,4.42,.14,trimColor],[1.64,1.235,4.42,.14,body],[3.064,1.228,4.41,.137,0x20282f],[3.203,1.218,4.397,.172,roof],[3.297,1.111,4.282,.213,roof],[3.327,.86,4.12,.222,body]]){
@@ -211,7 +288,7 @@ export function coach(i){
   for(let k=0;k<4;k++)b.box(s*1.254,.78,1.62-k*1.102,.035,.56,.021,0x445358,'trim');
   b.box(s*1.266,2.927,-4.24,.503,.072,.082,ink,'trim');
   b.rod([s*1.503,2.928,-4.24],[s*1.545,2.591,-4.53],.044,ink,'trim');
-  b.box(s*1.55,2.415,-4.53,.197,.509,.149,ink,'trim');
+  b.box(s*1.55,2.415,-4.53,.197,.509,.149,i===3?primary:ink,'trim');
   b.box(s*1.55,2.415,-4.446,.168,.472,.019,0x9db2b2,'glass');
   b.box(s*1.015,.968,4.465,.234,.822,.103,black,'trim');
   for(let j=0;j<4;j++){
@@ -258,10 +335,10 @@ export function coach(i){
    b.box(0,2.826,4.465,.59,.055,.06,0xdc2916,'glow');
    for(let t of [-1,1])b.box(t*.754,.549,4.466,.244,.069,.049,0xece4bd,'trim')
   }else{
-   b.wall(0,2.626,4.491,1.93,.215,white,skin,uv(1652,858,392,138));
-   if(i!==1)b.box(0,2.033,4.501,.038,1.07,.064,ink,'trim');
-   b.box(0,1.154,4.511,.827,.069,.061,0x1a2a3b,'trim');
-   b.box(0,1.13,4.554,.749,.028,.038,rim,'metal');
+   if(i!==0&&i!==3)b.wall(0,2.626,4.491,1.93,.215,white,skin,uv(1652,858,392,138));
+   if(i!==1&&i!==0&&i!==3)b.box(0,2.033,4.501,.038,1.07,.064,ink,'trim');
+   if(i!==0&&i!==3)b.box(0,1.154,4.511,.827,.069,.061,0x1a2a3b,'trim');
+   if(i!==0&&i!==3)b.box(0,1.13,4.554,.749,.028,.038,rim,'metal');
    for(let side of [-1,1]) {
      b.box(side*.97,.568,4.517,.31,.125,.058,0xffffde,'glow');
      b.box(side*.94,.611,4.553,.281,.033,.015,0x52534d,'trim')
@@ -274,10 +351,20 @@ export function coach(i){
  }
  b.frame();
  // A recessed entrance and sliding twin leaves on the left-hand side.
- const doorZ=i===0?-3.66:i===1?-1.23:-1.396;
+ const doorZ=(i===0||i===3)?-3.66:i===1?-1.23:-1.396;
  sidePanel(b,-1,doorZ,1.577,1.058,2.373,0x15212a,'trim',undefined,1.28);
  for(let j=0;j<3;j++)b.box(-1.302,.397+j*.159,doorZ,.057,.06,.944,0xa5a8a5,'trim');
  b.box(-1.322,1.429,doorZ-.43,.054,1.843,.057,0xf0b337,'trim');
+ // Reverse rake below the bumper, swept glazing and tapered corners.
+ for(const a of Object.values(b.m)){
+   for(let j=0;j<a.p.length;j+=3){
+    const x=a.p[j],y=a.p[j+1],z=a.p[j+2];
+    const f=Math.max(0,Math.min(1,(-z-3.13)/1.13)),high=Math.max(0,y-1.54);
+    const t=Math.max(0,Math.abs(z)-4.11);
+    if(Math.abs(x)<1.39)a.p[j]=x*(1-.052*high*f-.23*t*t-.24*Math.max(0,y-3.05));
+    a.p[j+2]+=f*(high*(i===0?.214:i===3?.147:.105)+.16*Math.max(0,.85-y))
+   }
+ }
  const group=new T.Group(),bodyModel=b.build(group);
  let doors=[];
  for(let s of [-1,1]){
@@ -285,7 +372,7 @@ export function coach(i){
   door.box(0,1.585,0,.036,2.38,.514,0x18272c,'trim');
   door.box(-.029,1.91,0,.03,1.538,.427,0x28414a,'glass');
   door.box(-.032,.754,0,.04,.589,.441,primary,'paint');
-  let o=door.build(bodyModel);o.position.set(-1.333,0,doorZ+s*.259);
+  let o=door.build(bodyModel);o.position.set(-1.329,0,doorZ+s*.259);
   doors.push({o,s})
  }
  group.add(shadow(0,0,4.93,12.86,.94));

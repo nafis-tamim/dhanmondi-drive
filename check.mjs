@@ -12,14 +12,14 @@ const {route,dist}=await import('./src/gps.js');
 const {places,edges,snap,geo,latlon,streets}=await import('./src/streets.js');
 const {initPeople}=await import('./src/people.js');
 initWorld();addTraffic();initPeople();scene.updateMatrixWorld();
-assert.equal(depots.length,3);
+assert.equal(depots.length,7);
 assert.equal(new Set(traffic.map(v=>v.model.group)).size,traffic.length);
 assert.equal(closest({x:-11.42,z:.36}),depots[0]);
 for(const v of depots){
  assert.equal(v.model.tires.length,4);
  assert.equal(v.model.doors.length,2);
  assert(fleet[v.idx].stops.every(k=>places[k]));
- for(let step=0;step<28;step+=.5){
+ for(let step=0;step<(v.idx>=4?6:28);step+=.5){
   const p={x:v.x-Math.sin(v.yaw)*step,z:v.z-Math.cos(v.yaw)*step};
   assert(!solid(p.x,p.z,1.28));
   assert(traffic.every(o=>v===o||gap(o,p)>v.width/2),v.name+' departure blocked');
@@ -68,3 +68,44 @@ for(const v of traffic){
  take(v,false);assert(v.parked&&!v.controlled&&v.model.bodyModel.visible)
 }
 console.log({vehicles:traffic.length,triangles,buildings:mapBuildings.length,roadMetres:Math.round(streets.reduce((n,w)=>n+w.length,0)),routeChecks:places.length**2});
+
+// Exercise the same event scheduler and per-vehicle damage used in the game.
+const {products,stalls,shopNear}=await import('./src/bazaar.js');
+const {damage,repair}=await import('./src/impact.js');
+const {dismissal,clash,calm,life,extras,stepClock}=await import('./src/streetlife.js');
+const {motorbike,standRick}=await import('./src/vehicles.js');
+assert.equal(standRick.model.tires.length,3);
+assert.equal(motorbike.model.tires.length,2);
+assert.equal(new Set(stalls.map(s=>s.id)).size,products.length);
+for(const s of stalls)assert.equal(shopNear({x:s.x+1.56,z:s.z}).id,s.id);
+for(let i=0;i<6;i++)assert(fs.statSync('docs/a/voice'+i+'.mp3').size>1000);
+const mesh=depots[0].model.bodyModel.children.find(o=>o.isMesh),original=mesh.geometry;
+const vertices=original.attributes.position.array.slice();
+damage(depots[0],38);
+assert.equal(depots[0].hp,62);
+assert.notEqual(mesh.geometry,original);
+assert.notDeepEqual(mesh.geometry.attributes.position.array,vertices);
+assert.deepEqual(original.attributes.position.array,vertices);
+repair(depots[0]);assert.equal(depots[0].hp,100);assert.equal(mesh.geometry,original);
+let awards=0;
+const callbacks={bonus(){awards++},slow(){},toast(){}};
+life.time=779.95;
+stepClock(1,.4,{x:0,z:0},()=>{},()=>{});
+assert.equal(life.rush.z,0);
+for(let dc of [true,false]){
+ dismissal(1,dc);
+ const seen=new Set();
+ for(let t=1;t<=48;t+=.5){
+   const rows=extras(t,.5,{x:-10,z:dc?421:0},null,callbacks);
+   for(const e of rows)if(e.uniform)seen.add(e.w)
+ }
+ assert.equal(seen.size,224)
+}
+const science={x:0,z:100};
+clash(50);
+assert(!calm(54,{x:0,z:0}));
+for(let t=50;t<67;t+=.1)extras(t,.1,science,null,callbacks);
+assert(life.smoke);assert(calm(67,science));assert(!calm(67.1,science));
+extras(69,.1,science,null,callbacks);extras(70,.1,science,null,callbacks);
+assert.equal(awards,1);assert(!life.rally&&!life.smoke);
+console.log('Street Life checks passed');

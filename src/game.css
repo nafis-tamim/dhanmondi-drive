@@ -178,3 +178,89 @@ h3{margin:0 0 12px;font-size:18px}
 @media(max-width:950px){#overlay #mapView{padding:16px}.mapBody{grid-template-columns:minmax(0,1fr) minmax(306px,41%);gap:12px}#places button{font-size:13px}}
 @media(pointer:coarse),(max-width:760px){#context{bottom:92px}#places button{padding:5px 2px}#mapWrap{max-width:475px}}
 @media(max-width:650px){#context{bottom:152px;font-size:13px}.mapBody{grid-template-columns:1fr}#routes{display:flex;flex-direction:column}#travelMode{margin-top:2px}#places{margin-bottom:14px}#routeInfo,.pairHead,#routes>.actions{order:1}#mapView h1{font-size:30px}}
+
+/* Street Life */
+#events,#talk,#rotate{background:var(--accent);color:#131d24;font-weight:800;border-radius:7px;box-shadow:0 3px 14px #0003;gap:6px;padding:10px 13px}
+#events{position:absolute;left:calc(var(--pad) + 154px);top:var(--pad);height:43px;font-size:15px}
+#events kbd{color:#121c22;background:#ffdf8066;border-color:#4d3e2073;box-shadow:none}
+#events svg{width:18px}
+#stats{display:flex;position:absolute;left:var(--pad);top:calc(var(--pad) + 55px);gap:9px;border-radius:6px;background:#0c151ed9;color:#e9edf2;padding:6px 12px;font:800 14px Barlow,BN,sans-serif;letter-spacing:.2px;box-shadow:0 3px 8px #0001}
+#stats>span+span{border-left:1px solid #f2fdff40;padding-left:9px}
+#wallet{color:#acf2be}#eventTag,#aura{color:var(--accent)}#health.bad{color:#ff826b}
+#doorBtn{top:calc(var(--pad) + 97px)}
+#talk,#context.two{position:absolute;bottom:max(9.4%,calc(var(--pad) + 37px));left:50%;transform:translateX(-50%);font:800 15px Barlow,BN,sans-serif;white-space:nowrap}
+#context.two:not([hidden]){bottom:calc(max(9.4%,var(--pad) + 37px) + 46px)}
+#talk:hover,#events:hover,#rotate:hover{background:#ffdc79}
+#life .head{gap:18px}
+#balance{margin-left:auto;color:#ffd454;font:800 16px Barlow,BN,sans-serif;word-spacing:3px}
+#fieldTrips{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:20px 0 16px}
+#fieldTrips button{display:grid;grid-template-columns:23px 1fr;grid-template-rows:auto auto;gap:5px 9px;align-content:center;justify-content:start;text-align:left;background:#c1e6ff0d;border:1px solid #e6eff514;border-radius:9px;padding:14px 9px;min-height:76px;font-family:Barlow,BN,sans-serif}
+#fieldTrips svg{grid-row:1/-1;color:#ffd364;align-self:start;width:21px}
+#fieldTrips small{font-size:13px;color:#b2c3ce}
+#fieldTrips button:first-child{background:linear-gradient(125deg,#fa733b30,#f9651a08);border-color:#ff8d582e}
+#fieldTrips button:first-child svg{color:#ff9662}
+#fieldTrips button:nth-child(2) svg{color:#80d0ff}
+#fieldTrips button:is(:hover,:focus-visible){background:#538ba144;border-color:#a1c0d460}
+#life .actions{gap:7px}#life .actions button{gap:7px;padding:10px 16px}#playSound svg{width:17px}
+#life p{margin:16px 0 0;font-size:14px}
+#speech{position:absolute;transform:translate(-50%,-100%);color:#15222c;background:#fffbf0;border-radius:12px;padding:9px 13px;font:700 16px/1.4 BN,sans-serif;max-width:265px;text-align:center;filter:drop-shadow(1px 3px 8px #0005)}
+#speech:after{content:"";position:absolute;left:45%;bottom:-9px;border:5px solid transparent;border-top:9px solid #fffbf0;border-bottom:none}
+#game.haze{filter:blur(2.6px) saturate(.7)}
+#smoke{position:fixed;pointer-events:none;inset:0;background:radial-gradient(ellipse 46% 72% at 67% 55%,#d9d5cfe8 0,#d0c9bd90 55%,transparent 100%),radial-gradient(ellipse 53% 42% at 25% 64%,#e4dedabc,transparent 100%);animation:plume 4s ease-in-out infinite alternate}
+@keyframes plume{from{transform:translateX(-12%) scale(1.25);opacity:.57}to{transform:translateX(11%) scale(1.26);opacity:.86}}
+#portrait{display:none}
+@media(max-width:1110px) and (min-width:761px) and (pointer:fine){
+ #busBar{left:50%}#busBar span{display:none}#busBar button{padding:6px;font-size:13px}
+ #events kbd{display:none}#events{padding:7px 9px}#objective{min-width:0;gap:9px;padding:12px}
+}
+@media(max-width:930px) and (min-width:761px) and (pointer:fine){
+ #busBar{display:none}#tips{font-size:12px;gap:7px}#tips>span:last-child{display:none}
+}
+@media(pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px){
+ :root{--pad:12px;--map:clamp(87px,26vh,133px);--gauge:clamp(95px,31vh,143px);--l:max(var(--pad),env(safe-area-inset-left));--r:max(var(--pad),env(safe-area-inset-right));--base:max(12px,env(safe-area-inset-bottom))}
+ #tips,#locale{display:none}
+ .mobile{display:flex!important}
+ .top,#stats,#bottom,#steer{left:var(--l)}.top{gap:5px}.circle{width:36px;height:36px}
+ #events{height:36px;left:calc(var(--l) + 123px);padding:7px 10px;font-size:14px}
+ #events kbd,#busBar,#doorBtn span{display:none}
+ #doorBtn{left:calc(var(--l) + 236px);top:var(--pad);height:36px;width:36px;padding:0}
+ #objective{right:var(--r);max-width:32%;min-width:0;padding:8px;gap:6px}
+ #stats{top:calc(var(--pad) + 41px);font-size:12px;padding:4px 9px;gap:6px}
+ #stats>span+span{padding-left:6px}
+ #clock{display:flex;right:var(--r);bottom:calc(var(--base) + 60px);width:var(--gauge);font-size:13px}
+ #clock svg{width:17px}#turn{top:calc(var(--pad) + 47px);font-size:13px;left:54%}
+ #bottom,#dash{bottom:calc(var(--base) + 72px)}
+ #dash{right:var(--r)}
+ #steer,#pedals,#aux{display:flex;position:absolute;align-items:center;bottom:var(--base);gap:9px}
+ #pedals{right:var(--r)}#aux{left:50%;transform:translateX(-50%);gap:7px}
+ #pads button{width:clamp(47px,7.4vw,62px);height:clamp(47px,7.4vw,62px);touch-action:none}
+ #pads #aux button{width:clamp(38px,5.4vw,46px);height:clamp(38px,5.4vw,46px)}
+ #pads button.active{background:var(--accent);color:#12202b}
+ #pads #pedals button:last-child{color:var(--accent);border:2px solid}
+ #context,#talk,#context.two{font-size:14px;padding:8px 11px;bottom:calc(var(--base) + 55px)}
+ #context.two:not([hidden]){bottom:calc(var(--base) + 95px)}
+ #toast{font-size:14px;white-space:normal;width:max-content;max-width:78%;padding:7px 10px;text-align:center}
+ #toast.show{top:24%}
+ #speech{font-size:13px;max-width:201px;padding:6px 9px}
+ #overlay{padding:8px var(--r) 8px var(--l)}
+ #overlay #life{padding:14px 18px}
+ #life h1{font-size:32px}#life .eyebrow{font-size:10px}#life p{display:none}
+ #life .actions button{padding:7px 10px;font-size:14px}
+ #fieldTrips{gap:5px;padding:9px 0}
+ #fieldTrips button{min-height:53px;padding:8px 6px;gap:2px 5px;font-size:14px}
+ #fieldTrips small{font-size:12px}#fieldTrips svg{width:18px}
+}
+@media(max-width:690px) and (orientation:landscape){
+ #life .eyebrow,#fieldTrips svg,#distance{display:none}
+ #fieldTrips button{grid-template-columns:1fr;padding-left:9px}
+ #fieldTrips small{font-size:11px}
+ #full{display:none}#events{left:calc(var(--l) + 82px)}#doorBtn{left:calc(var(--l) + 194px)}
+ #turn{top:var(--pad)}#stats{font-size:11px}
+ #toast.show{top:28%}#aux{gap:4px}
+}
+@media(orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:600px){
+ #portrait{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;text-align:center;z-index:5;background:radial-gradient(ellipse at 50% 20%,#203c48db,#0b151ef9);backdrop-filter:blur(13px)}
+ #portrait h1{font-size:41px;margin-top:17px}#portrait p{font:700 17px BN;color:#d8e1e8}
+ #portrait svg{width:72px;height:72px;color:#ffcc43}#rotate{margin-top:14px}
+}
+

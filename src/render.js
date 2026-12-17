@@ -23,7 +23,7 @@ export const U={
  light:{value:lightDir}, ambience:{value:V(.62,.72,.84)}, sunlight:{value:V(.58,.45,.25)},
  wet:{value:.6}, night:{value:0}, time:{value:0}, view:{value:new T.Vector2()}, 
  shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
- simple:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
+ simple:{value:0}, rain:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
 };
 export const software=gl?null:cpu(canvas,scene,camera,U);
 let mirror=new T.WebGLRenderTarget(512,320,{magFilter:T.LinearFilter,minFilter:T.LinearFilter});
@@ -35,7 +35,7 @@ const shadowCam=new T.OrthographicCamera(-91,91,91,-91,.5,320);
 const lightGrid=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 const shared=`
 uniform vec3 sky, mist, sun, light, ambience, sunlight, head, hd;
-uniform float night, time, wet, simple;
+uniform float night, time, wet, simple, rain;
 uniform sampler2D shadowTex, grit;
 uniform mat4 sm;
 float sat(float t){return clamp(t,0.,1.);}
@@ -89,7 +89,8 @@ function surface(name='base'){
  let defs={};
  if(tex[name])defs.TEX=1;
  if(name==='leaves')defs.FOLIAGE=1;
- if(name==='districtSigns'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
+ if(name==='districtSigns'||name==='bazaar'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
+ if(name.startsWith('bus'))defs.COACH=1;
  if(name==='glow')defs.GLOW=1;
  if(name==='walls')defs.WINDOWS=1;
  if(name==='metal'||name==='glass'||name==='paint')defs.REFLECT=1;
@@ -138,6 +139,16 @@ function surface(name='base'){
     #ifdef SIGN
      c=mix(c,base*(1.+night*.05),.32+night*.58);
     #endif
+    #ifdef COACH
+     float panel=step(.50,vUv.y)*step(.545,vUv.y)*step(vUv.y,.964);
+     float face=step(vUv.x,.536)*step(vUv.y,.433)*step(.236,vUv.y);
+     float glassMask=max(panel,face)*smoothstep(.002,.038,base.b-base.r)*step(base.r,.36);
+     vec3 rBus=reflect(-eye,normalize(N+vec3(0.,.12+vUv.y*.13,0.)));
+     vec3 street=textureCube(localSky,rBus).rgb;
+     float fresnel=pow(1.-min(1.,abs(dot(eye,N))),3.);
+     c=mix(c,c*.48+street*.76,(.24+fresnel*.31)*glassMask+.09);
+     c+=sun*pow(max(0.,dot(rBus,light)),108.)*sh*.54;
+    #endif
     #ifdef GLOW
      c=base;
     #endif
@@ -170,6 +181,12 @@ function surface(name='base'){
        float gloss=(.08+.53*wet)*(.17+.83*fres)*(.56+.57*smoothstep(.395,.56,patchiness));
        c=vec3(.87,.92,.97)*grain*lit*(.8-wet*.21);
        c*=.82+.34*patchiness;
+       if(rain>.01){
+        float depth=smoothstep(.55,.92,.34*sin(p.x*.85)+.41*sin(p.y*.18)+patchiness*.89)*rain;
+        uv+=depth*.006*sin(p*.98+time*5.);
+        c=mix(c,vec3(.145,.22,.26),depth*.5);
+        gloss=mix(gloss,.69,depth);
+       }
        c+=vec3(1.,.94,.8)*beam(vP)*(.28+.34*grain.r);
       #endif
       vec3 refl;

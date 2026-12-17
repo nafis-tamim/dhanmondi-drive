@@ -20,8 +20,10 @@ export function initAudio(){
 export function toggle(){
  initAudio();if(!audio)return;
  sound=!sound;master.gain.setTargetAtTime(sound? .64:0,audio.currentTime,.055)
+ if(!sound)current?.pause()
 }
 export function quiet(pause){
+ if(pause)current?.pause()
  if(!audio)return;
  master.gain.setTargetAtTime(sound&&!pause?.64:0,audio.currentTime,.07)
 }
@@ -51,3 +53,44 @@ export function air(){if(!sound||!audio)return;
   g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.47);
   setTimeout(()=>{hiss.disconnect(f);f.disconnect();g.disconnect()},650)
 }
+
+const lines=['মিরপুর! ফার্মগেট! শাহবাগ!','মামা, সায়েন্সল্যাব টান দাও!','থামেন ভাই, কালকে পরীক্ষা!','ওই ধর! ওদের গেট পর্যন্ত খেদা!','মামা, আমার বাস কিন্তু মিরপুর যাবে, রাস্তা ছাড়!','ভাই, আমি তো কোচিংয়ে যাচ্ছিলাম!'];
+let current,voiceEnd=0;
+export function shout(index,force=false){
+ if(!sound||!audio||!force&&audio.currentTime<voiceEnd)return;
+ if(current)current.pause();
+ const src='a/voice'+index+'.mp3';
+ current=new Audio(window.ART?.[src]||src);
+ current.volume=index===0?.4:.65;
+ current.play().catch(()=>{});
+ voiceEnd=audio.currentTime+4.6;
+}
+export const speech=index=>lines[index];
+export function ring(){
+ for(let i of [0,.133,.248]){
+  note(1320,.63,i,'sine',.071);note(2298,.34,i+.006,'sine',.042);note(2991,.187,i,'sine',.037)
+ }
+}
+export function whistle(){
+ note(1860,.257,0,'sine',.076);note(1918,.253,.025,'sine',.077);note(2110,.54,.29,'sine',.088);
+}
+export function crash(){
+ bump();air();
+ for(let j=0;j<12;j++)note(731+269*j,.21+.009*j,.004+j*.013,'triangle',.035)
+}
+let nextRing=0,nextCall=8,nextHorn=6,nextCheer=0;
+export function ambience(t,hasRickshaw,hasBus,clash,crowded){
+ if(!sound)return;
+ if(t>nextRing&&hasRickshaw){ring();nextRing=t+5+Math.random()*8}
+ if(t>nextCall&&hasBus&&!clash){shout(0);nextCall=t+22+Math.random()*7}
+ if(t>nextHorn&&(hasBus||crowded)){
+  const f=151+Math.random()*56;
+  note(f,.57,0,'sawtooth',.029);note(f*1.28,.54,0,'square',.025);
+  nextHorn=t+(clash?2:6)+Math.random()*6
+ }
+ if((clash||crowded)&&nextCheer<t){
+  nextCheer=t+1.1+Math.random()*.64;
+  for(let j=0;j<10;j++)note(127+Math.random()*235,.48+Math.random()*.4,Math.random()*.97,'triangle',.018)
+ }
+}
+

@@ -216,7 +216,9 @@ export function cpu(canvas,world,cam,U){
       let a=wx-headX,b=wz-headZ,c=a*dirX+b*dirZ;
       if(c<23&&c>0)l=max(0,1-abs(a*dirZ-b*dirX)/(1.5+c*.29))*(1-c/23)*night*1.86
      }
-     let reflected=pixels[W*max(0,min(H-1,row+floor(v-60)))+x],f=reflect*(.38+v*.005);
+     let extra=U.rain.value>0?Math.max(0,Math.min(1,(Math.sin(wx*.85)*.34+.41*Math.sin(wz*.18)-.3)*2.95)):0;
+     if(extra>.01)v+=extra*(8+Math.sin(57*wz+wx*9+U.time.value*5.4)*7);
+     let reflected=pixels[W*max(0,min(H-1,row+floor(v-60)))+x],f=Math.min(.86,reflect*(.38+v*.005)+extra*.35);
      let r=(amb.x*.77+lit.x*shadow+l)*v*(1-f)+f*(reflected&255);
      let g=(amb.y*.77+lit.y*shadow+l)*v*(1-f)+f*((reflected>>>8)&255);
      let b=(amb.z*.81+lit.z*shadow+l*.73)*v*(1-f)+f*((reflected>>>16)&255);

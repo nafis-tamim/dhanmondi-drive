@@ -2,12 +2,16 @@ import {T,scene,camera,canvas,software,renderer,loadArt,resize,render,U,lighting
 import {initWorld,places,solid,seeBlocks} from './world.js';
 import {inCampus,inLake,districtName,roadAt} from './streets.js';
 import {fleet} from './buses.js';
-import {addTraffic,animateTraffic,traffic,depots,closest,gap,take} from './vehicles.js';
-import {initPeople,crowd,platform} from './people.js';
+import {addTraffic,animateTraffic,traffic,depots,closest,gap,take,standRick,motorbike} from './vehicles.js';
+import {initPeople,crowd,platform,driver,placeDriver} from './people.js';
 import {fmt,dist,route,snap,mapTap,toggleZoom,zoomed,mapUI,miniUI,buildMap,hint,getMark,gauge} from './nav.js';
+import {life,dismissal,dismount,clash,inClash,calm,trafficStop,stepClock,extras} from './streetlife.js';
+import {products,shopNear} from './bazaar.js';
+import {repair,crash,fragments} from './impact.js';
 import * as audio from './audio.js';
 const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s),key={},pressed={};
-const touch=matchMedia('(pointer:coarse)').matches;
+const rotateScreen=matchMedia('(orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:600px)');
+const touch=matchMedia('(pointer:coarse), (any-pointer:coarse)').matches;
 let vehicle=0,car,hero,marker,clock=0,dt=0,walkTime=0,speed=0,steer=0,vz=0,jump=0,drive=false,brake=false,gas=false;
 let yaw=0,camYaw=.458,camTilt=.178,camMode=0,mouse=false,dragUntil=0,stationary=true,walk=0,run=false;
 let mapVisit=false,menu='',last=0,weather=0,color=0,quality=0,scale=1,frame=0,toastID,lookBack=false,tipsAt=0,damageAt=-10,prevPace=0;
@@ -27,13 +31,198 @@ function doors(openDoor){
 const playerPos=V(),walker=V(),point=()=>drive?playerPos:walker;
 const get=(k)=>{try{return localStorage.getItem('dd1'+k)}catch{}},save=(k,v)=>{try{localStorage.setItem('dd1'+k,v)}catch{}};
 const act=k=>key[k]||pressed[k]||false;
-const aliases={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',KeyE:'KeyF'};
+const aliases={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'};
 function text(id,v){const el=$(id);if(el.textContent!==String(v))el.textContent=v}
 function icon(el,id){el.querySelector('use').setAttribute('href','#i-'+id)}
 function toast(v,time=2350){
  let el=$('toast');el.textContent=v;el.classList.add('show');clearTimeout(toastID);
  toastID=setTimeout(()=>el.classList.remove('show'),time)
 }
+let passenger=null,boostUntil=0,stagger=0,sprintMult=1,aura=0,cash=900;
+const worn={},owned={},fare=()=>weather===2?60:30;
+const water=p=>weather===2&&!onSidewalk(p)&&.34*sin(p.x*.85)+.41*sin(p.z*.18)>.35;
+function streetRide(v){
+ if(!v||v.type!==3||passenger)return;
+ if(v.hp===0)repair(v);
+ if(cash<fare()){toast('ভাড়া নেই  ·  Complete a bus stop to earn ৳100');return}
+ const cost=fare();
+ if(drive)leave();
+ board(v);
+ cash-=cost;life.steppedOut=null;waypoint=places[5];stationary=false;
+ const road=route(playerPos,waypoint).path;
+ let path=[];
+ // Run beside the central divider, then swing left into New Elephant Road.
+ for(let i=1;i<road.length;i++){
+   const a=road[i-1],b=road[i],l=dist(a,b);
+   const dx=(b.x-a.x)/l,dz=(b.z-a.z)/l;
+   const lane=(p,q)=>({x:p.x+1.38*dz+dx*q,z:p.z-1.38*dx+dz*q});
+   if(l>8)path.push(lane(a,min(5,l*.3)));
+   path.push(lane(b,i===road.length-1?0:-min(2.3,l*.2)))
+ }
+ if(!path.length)path.push(road[0]);
+ passenger={path,cost};v.unmanned=false;
+ camYaw=yaw=Math.atan2(playerPos.x-path[0].x,playerPos.z-path[0].z);camTilt=.205;
+ audio.ring();audio.shout(1,true);toast(audio.speech(1)+'   ·   ৳'+cost,3300)
+}
+function chauffeur(step){
+ const goal=passenger.path[0],d=dist(playerPos,goal);
+ if(d<.55){
+  passenger.path.shift();
+  if(!passenger.path.length){
+   speed=0;leave();walkTo(31,169.1,.09);audio.ring();toast('সায়েন্সল্যাব  ·  Ride complete!');
+  }
+  return
+ }
+ const target=Math.atan2(playerPos.x-goal.x,playerPos.z-goal.z);
+ yaw+=angle(target-yaw)*(1-Math.exp(-9.2*step));
+ speed=damp(speed,min(weather===2?5.7:8.5,passenger.path.length===1?d*1.48:9),2,step);
+ const n=min(d,speed*step);
+ playerPos.x-=sin(target)*n;playerPos.z-=cos(target)*n;playerPos.y=0;
+ gas=false;brake=false;syncRide()
+}
+// Cross above traffic, following the stair treads and the covered walkway.
+let bridgeTour=null;
+function crossBridge(side){
+ const z=115;
+ bridgeTour={side,progress:0};
+ heroYaw=camYaw=side<0?pi:0;stationary=false;camTilt=.118;camMode=0;
+ walker.set(side*11.6,.12,z+side*9.3);clearRoute();
+}
+function walkBridge(step){
+ let a=bridgeTour,side=a.side,k=weather===2?2.1:2.9;
+ let t=a.progress+=step*k;
+ walk=1;run=false;
+ walkTime+=step*k*3.67;
+ if(t>41.8){
+   bridgeTour=null;walkTo(-side*12.58,115-side*9.82,side<0?pi:0);return
+ }
+ let f=clamp((t-9.3)/23.2,0,1),steps=clamp(min(t,41.8-t)-.33,0,7.24);
+ walker.set(side*(11.6-23.2*f),.12+steps*.765,115+side*(max(0,9.3-t)-max(0,t-32.5)));
+ const goal=t<9.3||t>=32.5?(side<0?pi:0):side*pi/2;
+ heroYaw+=angle(goal-heroYaw)*(1-Math.exp(-7*step));
+ if(!mouse&&clock>dragUntil)camYaw+=angle(goal-camYaw)*(1-Math.exp(-4*step));
+ if(t>7.5&&t<34.3)camTilt=.059;
+}
+function streetAction(){
+ if(bridgeTour)return {type:'finish',label:'Finish crossing'};
+ if(!drive&&hypot(abs(walker.x)-11.6,walker.z-115-Math.sign(walker.x)*9.3)<2.38)return {type:'bridge',label:'Cross the footbridge'};
+ if(inClash(point()))return {type:'peace',label:life.rally.peace?'থামেন ভাই, কালকে পরীক্ষা!':'Blow whistle  ·  +2,000 AURA'};
+ if(passenger)return {type:'exit',label:'Stop the rickshaw'};
+ if(drive)return null;
+ const stall=shopNear(walker),v=closest(walker);
+ if(stall){
+  const id=stall.id,prod=products[id];
+  return {type:'stall',id,label:owned[id]?(worn[id]?'Remove ':'Wear ')+prod[1]:prod[1]+'  ·  ৳'+prod[2]}
+ }
+ return v?.type===3?{type:'taxi',v,label:'Science Lab  ·  ৳'+fare()}:null
+}
+function interact(){
+ const action=streetAction();
+ if(!action){toast('Go near a stall or rickshaw  ·  G for street events');return}
+ if(action.type==='bridge'){crossBridge(Math.sign(walker.x));return}
+ if(action.type==='finish'){bridgeTour.progress=42;walkBridge(.01);return}
+ if(action.type==='taxi'){streetRide(action.v);return}
+ if(action.type==='exit'){swap();return}
+ if(action.type==='peace'){calm(clock,point());return}
+ let id=action.id,[,name,cost,info]=products[id];
+ if(!owned[id]&&cash<cost){toast('Complete a bus stop to earn ৳100');return}
+ if(!owned[id])cash-=cost;
+ if(id<3){
+  sprintMult=id===2?1.56:1.29;boostUntil=clock+120
+ }else if(id===3)aura+=50;
+ else{owned[id]=true;worn[id]=!worn[id];hero.wear(id,worn[id]);info=worn[id]?'Equipped':'Back in uniform'}
+ audio.bell();toast(name+'  ·  '+info);
+}
+function adventure(k){
+ open('');
+ if(k==='weather'){sky(weather===2?0:2);toast(life.wet?'Rain mode  ·  Rickshaw fare ৳60':'Dry roads  ·  Rickshaw fare ৳30');return}
+ if(k==='one'||k==='four'){
+   const dc=k==='four';dismissal(clock,dc);
+   walkTo(-8.32,dc?421:0,pi/2);camTilt=.043;
+   toast((dc?'Dhaka College  ·  4 PM':'City College  ·  1 PM')+'  /  কলেজ ছুটি!');
+ }else if(k==='clash'){
+   clash(clock);
+   if(drive&&!passenger&&dist(point(),{x:0,z:100})>23){
+     let found=false;
+     for(let x of [6.35,-6.16,1.74])for(let z of [83,80,78]){
+       if(found||collision(x,z,pi))continue;
+       playerPos.set(x,0,z);speed=steer=0;camYaw=yaw=pi;camMode=0;
+       syncRide();found=true;doors(false);door=0;clearRoute();dragUntil=0
+     }
+     if(!found)walkTo(-5.6,87.86,pi+.31)
+   }else if(!drive||passenger)walkTo(-5.6,87.86,pi+.31);
+   stationary=false;camTilt=drive?.21:.103;
+   toast('Desi Clash  ·  Dodge or blow the whistle',2500)
+ }else if(k==='tea'){walkTo(-11.92,-5.54,pi/2);camTilt=.015}
+ else if(k==='market'){walkTo(-12.92,115.9,.871);camTilt=.047}
+ else if(k==='moto'){board(motorbike)}
+ else if(k==='taxi'){
+   const v=traffic.find(v=>v.type===3&&!v.controlled&&abs(v.z-24)<.1&&abs(v.x+9.54)<.1)||standRick;
+   if(dist(v,places[5])<35&&!v.controlled){
+     const free=traffic.find(o=>o.type===3&&abs(o.z)<40&&!o.controlled);
+     if(free){streetRide(free);return}
+   }
+   streetRide(v)
+ }else if(k==='rickshaw'){board(standRick)}
+ else if(k==='newMarket'){walkTo(-12.1,715.6,pi/2)}
+ else if(k==='bridge'){walkTo(-12.4,104.22,pi+.44);camTilt=-.177}
+ else if(k==='gate')home();
+}
+function streetUI(){
+ const p=point(),action=streetAction(),n=floor(life.time);
+ text('time',String(floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'));
+ text('wallet','৳'+cash);text('aura',aura.toLocaleString('en-US')+' AURA');
+ const hp=drive&&!passenger,low=hp&&ride.hp<32;
+ $('health').hidden=!hp;
+ if(hp){text('health',ride.hp>0?'HP '+Math.ceil(ride.hp):'R  ·  Repair');$('health').classList.toggle('bad',low)}
+ const weatherLabel=water(p)?'Waterlogged':weather===2?'Rain':'';
+ const label=inClash(p)?life.smoke?'Police smoke':'Desi Clash':life.rush&&abs(life.rush.z-p.z)<57?'Rush hour':
+  boostUntil>clock&&!drive?'Sprint +  '+Math.ceil(boostUntil-clock)+'s':weatherLabel;
+ text('eventTag',label);$('eventTag').hidden=!label;
+ $('talk').hidden=!action;$('context').classList.toggle('two',!!action);
+ if(action)text('talk',(touch?'':'E   ·   ')+action.label);
+ if(drive&&ride.hp<=0)text('health',touch?'Tap ↻':'R  ·  Repair');
+ if(passenger){text('taskName','Passenger  ·  ৳'+passenger.cost);text('action','Get out')}
+ if(action?.type==='stall'&&$('context').textContent==='Walk through the college gate')$('context').hidden=true;
+ if(action?.type==='bridge')$('context').hidden=true;
+ if(inClash(p))$('context').hidden=true;
+}
+function bubbles(){
+ const note=$('speech'),b=life.bubbles[0];
+ note.hidden=true;
+ if(b){
+   const v=V(b.x,b.y,b.z).project(camera);
+   if(abs(v.x)<1&&v.z>-1&&v.z<1&&v.y<.93&&v.y>-.92){
+     text('speech',b.line);note.hidden=false;
+     note.style.left=clamp((v.x+1)*.5, .21,.79)*100+'%';
+     note.style.top=clamp((1-v.y)*.5,.245,.73)*100+'%'
+   }
+ }
+ $('smoke').hidden=!life.smoke;canvas.classList.toggle('haze',life.smoke)
+}
+function updateStreet(){
+ const p=point(),v=drive&&!passenger?ride:null;
+ const actors=extras(clock,dt,p,v,{
+   toast,slow(f){if(drive)speed*=f;else stagger=clock+.44},
+   bonus(){aura+=2000;cash+=150;audio.bell();toast('Peacekeeper  ·  +2,000 AURA  /  +৳150',4600)}
+ });
+ const hits=crowd(dt,p,drive,clock,fastMode(),actors,v,passenger||bridgeTour||jump>.63?0:drive?speed:walk*(run?5.79:2.86),drive?yaw:camYaw);
+ if(hits){
+   if(drive){speed*=max(.58,1-.12*hits);ride.hp=max(0,ride.hp-min(hits*1.3,6))}
+   else if(jump<.5)stagger=clock+.19;
+   audio.bump()
+ }
+ fragments(dt,clock)
+}
+async function fullscreen(force=false){
+ try{
+   if(document.fullscreenElement&&!force){await document.exitFullscreen();return}
+   if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+   if(touch||force)await screen.orientation?.lock?.('landscape')
+ }catch{if(force||touch)text('rotateHint','ফোনটা আড়াআড়ি করে ধরো।');else toast('Fullscreen unavailable')}
+}
+
+
 function updateTabs(){
  for(let k of ['garage','busBar'])[...$(k).children].forEach((el,j)=>{
    const yes=drive&&bus()&&vehicle===j;
@@ -53,6 +242,8 @@ function syncRide(){
 }
 function leave(){
  if(!drive)return;
+ if(passenger){passenger=null;waypoint=null;ride.unmanned=false}
+ driver.group.visible=false;
  syncRide();take(ride,false);drive=false;
  speed=steer=walk=jump=vz=0;gas=brake=false;
  doors(false);door=0;
@@ -60,10 +251,12 @@ function leave(){
  camMode=0;dragUntil=0;boarding=0
 }
 function board(v,quick=false){
+ bridgeTour=null;
  if(!v)return;
  const resume=v===ride&&stage>=0;
  const savedPin=stage===-1?waypoint:null;
  if(drive&&ride!==v)leave();
+ if(v.type===3&&!v.unmanned&&!v.controlled){dismount(v,clock);v.unmanned=true}
  ride=v;take(v);drive=true;
  yaw=v.yaw;playerPos.set(v.x,v.model.group.position.y,v.z);
  car=v.model;car.group.visible=true;syncRide();
@@ -90,6 +283,7 @@ function safeFoot(x,z){
  return {x:-12.21,z:0}
 }
 function walkTo(x,z,a,quiet=false){
+ bridgeTour=null;
  leave();clearRoute();autoRoute=true;
  const q=safeFoot(x,z);
  walker.set(q.x,0,q.z);walker.y=onSidewalk(walker)?.12:0;
@@ -115,6 +309,7 @@ function visit(pin){
 }
 function recover(){
  if(!drive){home();return}
+ repair(ride);
  const q=snap(playerPos),e=q.e;
  const dir=cos(yaw-e.angle)>0?1:-1;
  const desired=e.angle+(dir===1?0:pi);
@@ -140,6 +335,7 @@ function setPin(pin){
 }
 function mission(){
  const p=point();
+ if(passenger){$('context').hidden=true;return}
  if(stage>=0&&started&&drive)timer+=dt;
  if(stage<0){
    if(waypoint&&dist(p,waypoint)<8.95){audio.bell();toast('Arrived at '+waypoint.name);waypoint=null;lastNavigation=-1}
@@ -159,7 +355,7 @@ function mission(){
    boarding=max(0,boarding-dt);
    text('context',stage===2?'Passengers getting off…':'Boarding at '+waypoint.name+'…');
    if(boarding===0){
-    doors(false);audio.bell();$('context').hidden=true;
+    doors(false);audio.bell();cash+=100;$('context').hidden=true;
     if(stage===2){
      let best=record===0||timer<record;
      if(best){record=timer;save(recordKey(),timer)}
@@ -167,7 +363,7 @@ function mission(){
      stage=-1;waypoint=null;started=false;passengers=0
     }else{
      let n=3;passengers+=n;
-     toast('+'+n+' passengers  ·  '+passengers+' on board');
+     toast('+'+n+' passengers  ·  '+passengers+' on board  ·  +৳100');
      waypoint=places[sequence[++stage]]
     }
     lastNavigation=-1
@@ -185,6 +381,9 @@ function navView(){
  let d=waypoint?max(a.length,dist(p,waypoint)):0;
  text('distance',waypoint?round(d)+' m'+(stage>=0&&started?'   ·   '+fmt(timer):''):'Open city map');
  icon($('objective'),stage<0?(waypoint?'pin':'map'):'flag');
+ if(bridgeTour){
+    text('taskName','On foot');text('place','Science Lab');text('distance','Footbridge');$('context').hidden=true;return
+ }
  if(!drive){
    let nearby=closest(walker),inside=inCampus(walker.x,walker.z),msg='';
    let label=nearby?.name;
@@ -218,8 +417,9 @@ function updateControls(){
  text('recover',drive?'Recover vehicle':'Return to gate');lastNavigation=-1;
 }
 function swap(){
- if(boarding>0)return;
+ if(bridgeTour||boarding>0)return;
  if(drive){
+   if(passenger)speed=0;
    if(abs(speed)>1.52){toast('Stop before getting out');return}
    let found=null,w=ride.width/2+.793;
    for(let sx of [-w,w])for(let sz of [car.doorZ??0,0,ride.len*.36,-ride.len*.37]){
@@ -253,6 +453,12 @@ function clearKeys(){for(let k in key)key[k]=false;for(let k in pressed)pressed[
 function open(panel){
  menu=panel;clearKeys();audio.quiet(!!menu);
  $('overlay').hidden=!menu;$('hud').hidden=!!menu;
+ $('life').hidden=menu!=='life';
+ if(menu==='life'){
+   text('weatherName',life.wet?'Clear skies':'Rain mode');
+   text('price','৳'+fare()+'  ·  Sit in the back');
+   text('balance','৳'+cash+'   /   '+aura.toLocaleString('en-US')+' AURA')
+ }
  $('menu').hidden=menu!=='pause';$('mapView').hidden=menu!=='map';
  if(menu==='map'){
   text('zoom',zoomed?'Full map':'Zoom in');
@@ -266,7 +472,7 @@ function open(panel){
   text('routeInfo',fleet[vehicle].name+'  ·  '+sequence.map(n=>places[n].name).join(' / ')+'. Stop inside each marker to board passengers.');
   all('#places button').forEach((b,i)=>b.classList.toggle('active',waypoint===places[i]));
  }
- if(menu){$(menu==='pause'?'menu':'mapView').scrollTop=0}
+ if(menu){$(menu==='pause'?'menu':menu==='life'?'life':'mapView').scrollTop=0}
  else{canvas.focus({preventScroll:true});last=performance.now();lastNavigation=-1}
 }
 function setScale(v){
@@ -278,11 +484,14 @@ function setQuality(v){
  quality=v;
  setScale([1,software?.57:.68,1][v]);save('quality',v);
 }
-function sky(i){
+function sky(i,storm=false){
+ life.wet=i===2;U.rain.value=+life.wet;
+ life.nextStorm=clock+124;life.clearAt=storm?clock+48:0;
+ [...$('lights').children].forEach((el,n)=>el.classList.toggle('selected',i===n));
  weather=i;lighting(weather);captureEnv(point());
  $('rain').hidden=weather!==2;
  icon($('clock'),['sun','sun','fog','moon'][i]);
- text('time',['17:24','12:16','15:42','18:34'][i]);
+
 }
 function options(id,labels,cb,idx,swatch=false){
  const wrap=$(id);
@@ -297,16 +506,18 @@ function options(id,labels,cb,idx,swatch=false){
 }
 function pulse(k){
  if(k==='Escape'||k==='KeyP'){open(menu?'':'pause');return}
+ if(k==='KeyG'){open(menu==='life'?'':'life');return}
  if(k==='KeyM'){open(menu==='map'?'':'map');return}
  if(menu)return;
- if(k==='KeyB'){audio.toggle();icon($('audio'),audio.sound?'audio':'muted');return}
+ if(k==='KeyB'){audio.toggle();icon($('audio'),audio.sound?'audio':'muted');if(audio.sound)audio.shout(0,true);return}
+ if(k==='KeyE'){interact();return}
  if(k==='KeyF'){swap();return}
- if(/^(Digit|Numpad)[123]$/.test(k)){selectBus(Number(k.at(-1))-1);return}
+ if(/^(Digit|Numpad)[1-7]$/.test(k)){selectBus(Number(k.at(-1))-1);return}
  if(k==='KeyO'&&drive&&bus()&&!boarding){
   if(abs(speed)>.67){toast('Stop the bus to use the door');return}
   speed=0;doors(!doorTarget);return
  }
- if(k==='KeyH'){if(!audio.sound){audio.toggle();icon($('audio'),'audio')}audio.horn()}
+ if(k==='KeyH'){if(!audio.sound){audio.toggle();icon($('audio'),'audio')}if(drive&&ride.type===3)audio.ring();else audio.horn()}
  if(k==='KeyC'){
    camMode=(camMode+1)%(drive?3:2);stationary=false;
    camTilt=camMode===1&&drive?.332:camMode===0?(drive?.178:.138):drive?.111:.03;
@@ -314,10 +525,11 @@ function pulse(k){
    toast((drive?['Chase camera','High camera','Driver view']:['Third person','First person'])[camMode],1100)
  }
  if(k==='KeyR'){
-   recover();toast(drive?'Back on the road':'Dhaka City College');
+   if(passenger){swap();return}
+   recover();toast(drive?'Repaired  ·  Back on the road':'Dhaka City College');
    if(stage>=0&&started){timer+=5;toast("Recovered  ·  +5 seconds")}
  }
- if(k==='Space'&&!drive&&jump===0)vz=5.18;
+ if(k==='Space'&&!drive&&!bridgeTour&&jump===0)vz=5.18;
 }
 function setup(){
  $('map').onclick=e=>{
@@ -331,7 +543,11 @@ function setup(){
  $('engine').textContent=software?'Compatibility graphics':'WebGL 2 graphics';
  if(location.protocol==='file:')$('download').hidden=true;
  if(!document.fullscreenEnabled)$('full').hidden=true;
- $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Fullscreen unavailable')}};
+ $('full').onclick=()=>fullscreen();$('rotate').onclick=()=>fullscreen(true);
+ $('events').onclick=$('menuLife').onclick=()=>open('life');
+ $('talk').onclick=()=>pulse('KeyE');
+ all('[data-trip]').forEach(b=>b.onclick=()=>adventure(b.dataset.trip));
+ $('playSound').onclick=()=>{if(!audio.sound)pulse('KeyB');else audio.shout(0,true);open('')};
  $('audio').onclick=()=>pulse('KeyB');$('pause').onclick=()=>open('pause');
  $('menuMap').onclick=$('radar').onclick=$('objective').onclick=()=>open('map');
  $('start').onclick=beginTour;$('free').onclick=()=>setPin(null);
@@ -339,9 +555,9 @@ function setup(){
  $('home').onclick=()=>{home();open('');toast('Dhaka City College')};
  all('.close').forEach(b=>b.onclick=()=>open(''));
  $('overlay').onclick=e=>{if(e.target===$('overlay'))open('')};
- options('garage',fleet.map(l=>l.name),selectBus,vehicle);
+ options('garage',fleet.map(l=>l.name),i=>{selectBus(i);open('')},vehicle);
  $('doorBtn').onclick=()=>pulse('KeyO');
- fleet.forEach((l,i)=>{
+ fleet.slice(0,4).forEach((l,i)=>{
   const b=document.createElement('button');b.innerHTML='<span>'+(i+1)+'</span>'+l.name;
   b.setAttribute('aria-label','Drive '+l.long+' bus');b.title=l.long+' ('+(i+1)+')';
   b.onclick=()=>{selectBus(i);canvas.focus({preventScroll:true})};$('busBar').appendChild(b)
@@ -356,9 +572,9 @@ function setup(){
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.altKey||e.metaKey)return;
    let k=aliases[e.code]||e.code;
-   if(menu&&!['Escape','KeyP','KeyM'].includes(k))return;
+   if(menu&&!['Escape','KeyP','KeyG','KeyM'].includes(k))return;
    if(k==='Space'&&e.target.tagName==='BUTTON'&&menu)return;
-   if(['KeyW','KeyS','KeyA','KeyD','Space','KeyF','KeyR','KeyC','KeyM'].includes(k))e.preventDefault();
+   if(['KeyW','KeyS','KeyA','KeyD','Space','KeyF','KeyG','KeyE','KeyR','KeyC','KeyM'].includes(k))e.preventDefault();
    if(e.repeat)return;
    key[k]=true;pressed[k]=true;pulse(k)
  });
@@ -381,7 +597,7 @@ function setup(){
  all('[data-key],[data-act]').forEach(b=>{
   let k=b.dataset.key||b.dataset.act;
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);key[k]=true;pressed[k]=true;b.classList.add('active');pulse(k)};
-  b.onlostpointercapture=()=>{key[k]=false;b.classList.remove('active')}
+  b.onpointercancel=b.onpointerup=b.onlostpointercapture=()=>{key[k]=false;b.classList.remove('active')}
  })
 }
 function onSidewalk(p){
@@ -399,20 +615,24 @@ function physics(step){
  const A=+act('KeyA')-act('KeyD'),W=+act('KeyW')-act('KeyS'),hand=act('Space');
  let p=point();
  if(A||W){if(stationary){stationary=false;dragUntil=0;if(drive)camYaw=yaw+introYaw}if(drive&&stage>=0)started=true}
- if(drive){
+ if(bridgeTour)walkBridge(step);
+ else if(passenger)chauffeur(step);
+ else if(drive){
    let s=abs(speed);
+   const flood=water(p),grip=flood?.51:weather===2?.71:1,limit=ride.speed*(flood?.52:weather===2?.74:1)*(.53+.47*ride.hp/100);
    if((W||hand)&&!boarding&&doorTarget)doors(false);
-   steer=damp(steer,A,7.35,step);
+   steer=damp(steer,A,7.35*grip,step);
    brake=speed>.43&&W<0||speed<-.43&&W>0||hand;
    gas=W===1;
-   if(boarding>0||door>.08){speed=0;gas=false;brake=true}
-   else if(hand)speed=Math.sign(speed)*max(0,s-step*10.9);
+   if(boarding>0||door>.08||ride.hp<=0){speed=0;gas=false;brake=true}
+   else if(hand)speed=Math.sign(speed)*max(0,s-step*10.9*grip);
    else if(W) {
-    let rev=W*speed<0;speed+=step*W*(rev?11.3:W>0?ride.acc-s*.099:3.48);
+    let rev=W*speed<0;speed+=step*W*(rev?11.3*grip:W>0?(ride.acc-s*.099)*grip:3.48*grip);
    }else speed=Math.sign(speed)*max(0,s-step*(1.16+s*.069));
+   if(speed>limit)speed=damp(speed,limit,flood?3.8:2.9,step);
    speed=clamp(speed,ride.type===3?-2.42:-5.2,ride.speed);
    if(onSidewalk(p)&&abs(speed)>10)speed*=Math.exp(-1.45*step);
-   let yawRate=steer*clamp(speed*ride.steer,-1.17,1.17)*clamp(1.21-s*.023,.68,1);
+   let yawRate=steer*(.58+.42*grip)*clamp(speed*ride.steer,-1.17,1.17)*clamp(1.21-s*.023,.68,1);
    let next=yaw+yawRate*step;
    let dx=-sin(next)*speed*step,dz=-cos(next)*speed*step;
    if(!collision(p.x+dx,p.z+dz,next)){
@@ -421,8 +641,11 @@ function physics(step){
     let slide=false;
     if(!collision(p.x+dx,p.z,next,ride.width*.456)){p.x+=dx;yaw=next;slide=abs(dx)>abs(dz)*2}
     else if(!collision(p.x,p.z+dz,next,ride.width*.456)){p.z+=dz;yaw=next;slide=abs(dz)>abs(dx)*2}
-    if(s>5&&clock-damageAt>1.18){audio.bump();damageAt=clock}
-    speed*=slide?.92:-.096;
+    if(s>4.4&&clock-damageAt>.94){
+     crash(ride,speed,clock);damageAt=clock;
+     toast(ride.hp<=0?'Wrecked  ·  Repair with R':'Crash  ·  '+Math.ceil(ride.hp)+' HP',1800)
+    }
+    speed*=slide?.82:-.183;
    }
    playerPos.y=damp(playerPos.y,onSidewalk(p)?.114:0,19,step);
  }else{
@@ -431,7 +654,7 @@ function physics(step){
    if(W&&!mouse&&clock>dragUntil)camTilt=damp(camTilt,.108,3,step);
    run=!!(act('ShiftLeft')||act('ShiftRight')||touch&&W>0);
    walk=damp(walk,W,15,step);
-   let pace=walk*(run?5.79:2.86);
+   let pace=walk*(run?5.79*(clock<boostUntil?sprintMult:1):2.86)*(water(p)?.55:weather===2?.75:1)*(clock<stagger?.33:1);
    let dx=-sin(camYaw)*step*pace,dz=-cos(camYaw)*step*pace;
    const good=(x,z)=>!blocked(x,z,.29);
    if(good(p.x+dx,p.z))p.x+=dx;
@@ -442,7 +665,7 @@ function physics(step){
    walker.y=onSidewalk(walker)?.121:0;
  }
  if(drive)syncRide();
- animateTraffic(step,clock,p,ride,drive?null:walker,fastMode());
+ animateTraffic(step,clock,point(),ride,drive?null:walker,fastMode(),trafficStop(clock),weather===2);
 }
 function cameraUpdate(){
  let p=point();
@@ -451,11 +674,16 @@ function cameraUpdate(){
  if(!drive){
   hero.group.visible=camMode===0;hero.group.position.copy(walker);hero.group.rotation.y=heroYaw;
   hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,jump)
- }else if(ride.type===3){
+ }else if(ride.type===3||ride.type===4){
   hero.group.visible=camMode!==2;
-  hero.group.position.set(p.x-.117*sin(yaw),p.y,p.z-.117*cos(yaw));
+  let shift=passenger?.606:ride.type===4?.128:-.117;
+  hero.group.position.set(p.x+shift*sin(yaw),p.y,p.z+shift*cos(yaw));
   hero.group.rotation.y=yaw;
-  walkTime+=speed*dt*2.83;hero.pedal(walkTime);prevPace=floor(walkTime/pi)
+  walkTime+=speed*dt*2.83;
+  if(passenger){placeDriver(ride,walkTime);hero.sit()}
+  else if(ride.type===4)hero.sit(true);
+  else hero.pedal(walkTime);
+  prevPace=floor(walkTime/pi)
  }
  if(drive&&!mouse&&clock>dragUntil&&!stationary&&abs(speed)>.13){
   camYaw+=angle(yaw-camYaw)*(1-Math.exp(-(camMode===2?22:6.4)*dt));
@@ -472,7 +700,7 @@ function cameraUpdate(){
  if(first){
   camera.position.copy(p);
   if(drive){
-    let pivot=back?ride.len/2+.22:ride.offset;
+    let pivot=back?ride.len/2+.22:passenger?.47:ride.offset;
     camera.position.x+=sin(yaw)*pivot+cos(yaw)*ride.seat;camera.position.z+=cos(yaw)*pivot-sin(yaw)*ride.seat;
     az=yaw+back+clamp(angle(camYaw-yaw),-1.24,1.24);
     tilt=clamp(tilt,-.38,.38)
@@ -480,12 +708,13 @@ function cameraUpdate(){
   camera.position.y+=drive?ride.eye:1.611+jump+.026*abs(walk)*sin(walkTime*2)
  }else{
   let distance=drive?(camMode===1?14.71:stationary?12.71:11.65)*(bus()?1:ride.type===0?.674:.525):stationary?3.85:3.27;
+  if(bridgeTour)distance=2.45;
   if(camera.aspect<.8&&drive)distance*=1.15;
   if(!drive&&tilt<-.19&&abs(walk)<.01)distance+=clamp((-tilt-.19)*13.8,0,2.7);
   let h=drive?(bus()?camMode===1?2.15:stationary?2.61:2.79:1.55):stationary?1.707:1.312+jump*.65;
   let ex=distance*cos(tilt),ey=distance*sin(tilt);
   for(let i=.5;i<ex;i+=.27){
-    if(blocked(p.x+i*dx,p.z+i*dz,.185,false)){
+    if(!bridgeTour&&blocked(p.x+i*dx,p.z+i*dz,.185,false)){
       ex=max(.22,i-.36);ey=ex*Math.tan(tilt);break;
     }
   }
@@ -496,7 +725,7 @@ function cameraUpdate(){
     let limit=ex;
     for(const v of traffic){
       if(abs(v.x-p.x)>10||abs(v.z-p.z)>10)continue;
-      const height=[1.54,1.94,3.34,1.85][v.type];
+      const height=[1.54,1.94,3.34,1.85,1.1][v.type];
       for(let i=.25;i<=limit+.1;i+=.17){
         if(p.y+h+i*Math.tan(tilt)<height+.18&&gap(v,{x:p.x+dx*i,z:p.z+dz*i})<.17){
            limit=max(.04,i-.31);break
@@ -510,7 +739,10 @@ function cameraUpdate(){
   }
   camera.position.set(p.x+dx*ex,max(.42,p.y+h+ey),p.z+dz*ex);
  }
- if(damageAt+ .23>clock)camera.position.y+=sin(clock*69)*.048;
+ if(damageAt+.46>clock){
+    const k=1-(clock-damageAt)/.46;
+    camera.position.y+=sin(clock*69)*.14*k;camera.position.x+=cos(clock*41)*.103*k
+ }
  camera.rotation.order='YXZ';camera.rotation.set(-tilt,az,0,'YXZ');
  if(drive&&stationary&&camera.aspect>=1.22)camera.rotation.y=az+.074;
  if(!drive&&stationary&&camera.aspect>1.2)camera.rotation.y=az-.032;
@@ -528,7 +760,7 @@ function visuals(){
  }
  door=damp(door,doorTarget,7.4,dt);
  for(let {o,s} of car.doors)o.position.z=car.doorZ+s*(.259+.455*door);
- if(car.brakes)car.brakes.visible=brake&&drive;car.group.rotation.z=damp(car.group.rotation.z,steer*speed*.00125,7,dt);
+ if(car.brakes)car.brakes.visible=brake&&drive;car.group.rotation.z=damp(car.group.rotation.z,clamp(steer*speed*(ride.type===4?.016:.00165),-.38,.38),7,dt);
  for(let t of car.tires){
   t.o.rotation.x-=speed*dt/(car.radius||.482)*t.i;
   if(t.z<0)t.hub.rotation.y=(t.i<0?pi:0)+steer*.37
@@ -536,13 +768,13 @@ function visuals(){
  U.hd.value.set(-sin(yaw),0,-cos(yaw));U.head.value.copy(playerPos).addScaledVector(U.hd.value,ride.len*.39);
  }else U.head.value.set(0,-100,0);
  U.time.value=clock;platform(boarding,playerPos,yaw,stage===2,car.doorZ);
- crowd(dt,p,drive,clock,fastMode());cameraUpdate();
+ updateStreet();cameraUpdate();bubbles();
  marker(waypoint,p,clock);
  seeBlocks(p,fastMode());setShadows(p);
  render(!fastMode());
  if(weather===2)rainfall();
  if(drive)gauge(speed*3.6,brake);
- if(clock-lastNavigation>.071||lastNavigation<0){navView();lastNavigation=clock}
+ if(clock-lastNavigation>.071||lastNavigation<0){navView();streetUI();lastNavigation=clock}
  $('tips').style.opacity=(stationary||clock-tipsAt<4.7&&abs(speed)<7)?1:0
 }
 const drops=Array.from({length:590},()=>[Math.random(),Math.random(),.4+.75*Math.random()]);
@@ -558,10 +790,10 @@ function rainfall(){
 let avg=.028,wasMoving=false,lastTune=-100;
 function loop(t){
  requestAnimationFrame(loop);
- if(menu||document.hidden){last=t;return}
+ if(menu||document.hidden||rotateScreen.matches){last=t;return}
  let raw=(t-last)/1000;if(raw<.0021)return;
  last=t;dt=clamp(raw,.001,.31);clock+=dt;frame++;
- const moving=!stationary;
+ const moving=!stationary||life.rush&&abs(point().z-life.rush.z)<46||inClash(point());
  if(quality===0){
    // Adapt within the first few movement frames on a slow device.
    // Keep still shots sharp and give the new scale time to settle.
@@ -579,7 +811,8 @@ function loop(t){
    }
  }
  wasMoving=moving;
- let steps=max(1,Math.ceil(dt*55));
+ stepClock(clock,dt,point(),sky,toast,!stationary);
+ let steps=max(1,Math.ceil(dt*70));
  for(let i=0;i<steps;i++)physics(dt/steps);
  mission();visuals();
  for(let k in pressed)pressed[k]=false;
@@ -598,7 +831,7 @@ async function init(){
  last=performance.now();canvas.focus();requestAnimationFrame(loop)
 }
 // An older cached HTML shell can briefly outlive a GitHub Pages release.
-// Request the matching campus shell once if it lacks the new travel controls.
-if(!$('visit')&&location.protocol!=='file:'&&!location.search.includes('campus=1')){
- const fresh=new URL(location.href);fresh.searchParams.set('campus','1');location.replace(fresh.href)
+// Request the matching street shell once if it lacks the new travel controls.
+if(!$('life')&&location.protocol!=='file:'&&!location.search.includes('street=1')){
+ const fresh=new URL(location.href);fresh.searchParams.set('street','1');location.replace(fresh.href)
 }else init().catch(e=>{console.error(e);text('status','Could not start. Reload this page or reopen the game.')})
