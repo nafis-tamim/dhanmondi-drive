@@ -62,7 +62,7 @@ function streetRide(v){
  if(!path.length)path.push(road[0]);
  passenger={path,cost};v.unmanned=false;
  camYaw=yaw=Math.atan2(playerPos.x-path[0].x,playerPos.z-path[0].z);camTilt=.205;
- audio.ring();audio.shout(1,true);toast(audio.speech(1)+'   ·   ৳'+cost,3300)
+ audio.ring();toast(audio.caption(1)+'   ·   ৳'+cost,3300)
 }
 function chauffeur(step){
  const goal=passenger.path[0],d=dist(playerPos,goal);
@@ -106,7 +106,7 @@ function walkBridge(step){
 function streetAction(){
  if(bridgeTour)return {type:'finish',label:'Finish crossing'};
  if(!drive&&hypot(abs(walker.x)-11.6,walker.z-115-Math.sign(walker.x)*9.3)<2.38)return {type:'bridge',label:'Cross the footbridge'};
- if(inClash(point()))return {type:'peace',label:life.rally.peace?'থামেন ভাই, কালকে পরীক্ষা!':'Blow whistle  ·  +2,000 AURA'};
+ if(inClash(point()))return {type:'peace',label:life.rally.peace?audio.caption(2):'Blow whistle  ·  +2,000 AURA'};
  if(passenger)return {type:'exit',label:'Stop the rickshaw'};
  if(drive)return null;
  const stall=shopNear(walker),v=closest(walker);
@@ -512,7 +512,7 @@ function pulse(k){
  if(k==='KeyB'){
    audio.toggle();icon($('audio'),audio.sound?'audio':'muted');
    $('audio').setAttribute('aria-pressed',String(audio.sound));
-   if(audio.sound){audio.shout(0,true);toast(audio.speech(0))}
+   if(audio.sound){audio.ring();toast(audio.caption(0))}
    else toast('Sound off',1250);
    return
  }
@@ -553,7 +553,7 @@ function setup(){
  $('events').onclick=$('menuLife').onclick=()=>open('life');
  $('talk').onclick=()=>pulse('KeyE');
  all('[data-trip]').forEach(b=>b.onclick=()=>adventure(b.dataset.trip));
- $('playSound').onclick=()=>{open('');if(!audio.sound)pulse('KeyB');else audio.shout(0,true)};
+ $('playSound').onclick=()=>{open('');if(!audio.sound)pulse('KeyB');else audio.ring()};
  $('audio').onclick=()=>pulse('KeyB');$('pause').onclick=()=>open('pause');
  $('menuMap').onclick=$('radar').onclick=$('objective').onclick=()=>open('map');
  $('start').onclick=beginTour;$('free').onclick=()=>setPin(null);

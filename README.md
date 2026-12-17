@@ -17,7 +17,7 @@ Press **G** or tap the gold **Street Life** button for a shortcut to an event or
 - Watch for running pedestrians and sudden bus stops. Monsoon weather reduces speed, traction and braking. Select **Rain mode** to play in the rain until you clear it.
 - In **Desi Clash**, dodge flying bottles, brick pieces and paper packets on Mirpur Road. The crowd slows vehicles and police spray and smoke arrive after 15 seconds. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.
 - Impacts knock people off balance and dent vehicle panels. Low HP limits speed and zero HP stops the vehicle. **R** repairs it. Each bus stop pays ৳100. Cash, clothes and aura last for the current session.
-- Enable sound with **B** or **Street sounds**. The six Bangla voice lines were synthesized with eSpeak NG. Horns, rickshaw bells, whistles, crowd noise and engines use Web Audio.
+- Enable sound with **B** or **Street sounds**. Bangla dialogue appears as text only, even with sound on. Horns, rickshaw bells, whistles, crowd noise and engines use Web Audio.
 
 ## Explore Dhaka
 
@@ -67,7 +67,7 @@ Hold a phone in landscape. Fullscreen will request landscape lock where supporte
 
 ## Run locally
 
-For offline play, download [Dhanmondi-Drive.html](docs/Dhanmondi-Drive.html) using GitHub’s **Download raw file** button and open it in a browser. All artwork, fonts, voices and game code are embedded.
+For offline play, download [Dhanmondi-Drive.html](docs/Dhanmondi-Drive.html) using GitHub’s **Download raw file** button and open it in a browser. All artwork, fonts and game code are embedded.
 
 To work on the source, use Node.js 20 or later and npm. Run the following commands from the repository root.
 
@@ -82,7 +82,7 @@ Open the generated `docs/Dhanmondi-Drive.html` directly, or serve the web build 
 ## Project layout
 
 - `src/` contains the world, bus models, simulation, controls, rendering and audio.
-- `docs/a/` holds the game textures, synthesized voices, fonts and [third-party notices](docs/a/licenses.txt). Keep this directory when rebuilding.
+- `docs/a/` holds the game textures, fonts and [third-party notices](docs/a/licenses.txt). Keep this directory when rebuilding.
 - `check.mjs` checks the bus models, geometry, traffic and routing.
 - `build.mjs` bundles the browser and offline editions with esbuild.
 

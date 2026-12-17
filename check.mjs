@@ -78,7 +78,11 @@ assert.equal(standRick.model.tires.length,3);
 assert.equal(motorbike.model.tires.length,2);
 assert.equal(new Set(stalls.map(s=>s.id)).size,products.length);
 for(const s of stalls)assert.equal(shopNear({x:s.x+1.56,z:s.z}).id,s.id);
-for(let i=0;i<6;i++)assert(fs.statSync('docs/a/voice'+i+'.mp3').size>1000);
+const {caption}=await import('./src/audio.js');
+for(let i=0;i<6;i++)assert(caption(i).length>0);
+for(const path of ['src/audio.js','src/main.js','src/streetlife.js','build.mjs']){
+ assert.doesNotMatch(fs.readFileSync(path,'utf8'),/new Audio\(|speechSynthesis|data:audio\/mpeg|a\/voice/);
+}
 const mesh=depots[0].model.bodyModel.children.find(o=>o.isMesh),original=mesh.geometry;
 const vertices=original.attributes.position.array.slice();
 damage(depots[0],38);

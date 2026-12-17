@@ -3,7 +3,7 @@ import {traffic,gap} from './vehicles.js';
 import {damage} from './impact.js';
 import * as audio from './audio.js';
 
-// Absolute event times keep animation, traffic lights and speech in sync at any frame rate.
+// Absolute event times keep animation, traffic lights and captions in sync at any frame rate.
 export const life={time:776,rush:null,rally:null,cross:null,wet:false,bubbles:[],smoke:false,
  nextCross:6,nextStorm:124,clearAt:0,nextClash:65,lastCall:-1,steppedOut:null};
 const students=Array.from({length:224},()=>({}));
@@ -20,7 +20,7 @@ export function dismount(v,t){
  life.steppedOut={x:v.x-1.17*cos(v.yaw),z:v.z+1.17*sin(v.yaw),a:v.yaw+pi/2,t}
 }
 export function clash(t){
- life.rally={start:t,last:-1,next:t+.25,i:0,peace:0};
+ life.rally={start:t,next:t+.25,i:0,peace:0};
  for(let w of teams)delete w.hit;
  if(!shots.length)for(let i=0;i<15;i++){
    const b=new Batch();
@@ -48,7 +48,7 @@ export const inClash=p=>!!life.rally&&near(p,0,centre,26);
 export function calm(t,p){
  if(!inClash(p)||life.rally.peace)return false;
  life.rally.peace=t+1.42;
- audio.whistle();audio.shout(2,true);return true
+ audio.whistle();return true
 }
 export function stepClock(t,dt,p,sky,toast,allowEvents=true){
  const before=floor(life.time);
@@ -109,11 +109,10 @@ function incident(out,t,dt,p,v,callbacks){
    out.push(actor);leaders.push(actor)
  }
  const call=floor(u/4.72);
- if(a.last!==call&&!a.peace&&d<48){a.last=call;audio.shout(3+call%3)}
  if(!a.peace){
    const bus=traffic.find(o=>o.type===2&&near(o,0,centre,18));
    const speaker=call%3===1&&bus?bus:leaders[call%3===2?13:2];
-   life.bubbles.push({x:speaker.x,y:speaker===bus?3.74:2.29,z:speaker.z,line:audio.speech(3+call%3)})
+   life.bubbles.push({x:speaker.x,y:speaker===bus?3.74:2.29,z:speaker.z,line:audio.caption(3+call%3)})
  }
  if(v&&d<8.6&&!a.peace){
    v.hp=max(0,v.hp-dt*1.22);callbacks.slow(Math.exp(-.54*dt))
