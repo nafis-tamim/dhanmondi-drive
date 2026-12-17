@@ -154,7 +154,7 @@ function adventure(k){
    stationary=false;camTilt=drive?.21:.103;
    toast('Desi Clash  ·  Dodge or blow the whistle',2500)
  }else if(k==='tea'){walkTo(-11.92,-5.54,pi/2);camTilt=.015}
- else if(k==='market'){walkTo(-12.92,115.9,.871);camTilt=.047}
+ else if(k==='market'){walkTo(-13.365,115.94,.69);camTilt=.037}
  else if(k==='moto'){board(motorbike)}
  else if(k==='taxi'){
    const v=traffic.find(v=>v.type===3&&!v.controlled&&abs(v.z-24)<.1&&abs(v.x+9.54)<.1)||standRick;
@@ -509,7 +509,13 @@ function pulse(k){
  if(k==='KeyG'){open(menu==='life'?'':'life');return}
  if(k==='KeyM'){open(menu==='map'?'':'map');return}
  if(menu)return;
- if(k==='KeyB'){audio.toggle();icon($('audio'),audio.sound?'audio':'muted');if(audio.sound)audio.shout(0,true);return}
+ if(k==='KeyB'){
+   audio.toggle();icon($('audio'),audio.sound?'audio':'muted');
+   $('audio').setAttribute('aria-pressed',String(audio.sound));
+   if(audio.sound){audio.shout(0,true);toast(audio.speech(0))}
+   else toast('Sound off',1250);
+   return
+ }
  if(k==='KeyE'){interact();return}
  if(k==='KeyF'){swap();return}
  if(/^(Digit|Numpad)[1-7]$/.test(k)){selectBus(Number(k.at(-1))-1);return}
@@ -517,7 +523,7 @@ function pulse(k){
   if(abs(speed)>.67){toast('Stop the bus to use the door');return}
   speed=0;doors(!doorTarget);return
  }
- if(k==='KeyH'){if(!audio.sound){audio.toggle();icon($('audio'),'audio')}if(drive&&ride.type===3)audio.ring();else audio.horn()}
+ if(k==='KeyH'){if(!audio.sound){audio.toggle();icon($('audio'),'audio');$('audio').setAttribute('aria-pressed',String(audio.sound))}if(drive&&ride.type===3)audio.ring();else audio.horn()}
  if(k==='KeyC'){
    camMode=(camMode+1)%(drive?3:2);stationary=false;
    camTilt=camMode===1&&drive?.332:camMode===0?(drive?.178:.138):drive?.111:.03;
@@ -547,7 +553,7 @@ function setup(){
  $('events').onclick=$('menuLife').onclick=()=>open('life');
  $('talk').onclick=()=>pulse('KeyE');
  all('[data-trip]').forEach(b=>b.onclick=()=>adventure(b.dataset.trip));
- $('playSound').onclick=()=>{if(!audio.sound)pulse('KeyB');else audio.shout(0,true);open('')};
+ $('playSound').onclick=()=>{open('');if(!audio.sound)pulse('KeyB');else audio.shout(0,true)};
  $('audio').onclick=()=>pulse('KeyB');$('pause').onclick=()=>open('pause');
  $('menuMap').onclick=$('radar').onclick=$('objective').onclick=()=>open('map');
  $('start').onclick=beginTour;$('free').onclick=()=>setPin(null);

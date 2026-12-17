@@ -219,7 +219,7 @@ h3{margin:0 0 12px;font-size:18px}
 #smoke{position:fixed;pointer-events:none;inset:0;background:radial-gradient(ellipse 46% 72% at 67% 55%,#d9d5cfe8 0,#d0c9bd90 55%,transparent 100%),radial-gradient(ellipse 53% 42% at 25% 64%,#e4dedabc,transparent 100%);animation:plume 4s ease-in-out infinite alternate}
 @keyframes plume{from{transform:translateX(-12%) scale(1.25);opacity:.57}to{transform:translateX(11%) scale(1.26);opacity:.86}}
 #portrait{display:none}
-@media(max-width:1110px) and (min-width:761px) and (pointer:fine){
+@media(max-width:1240px) and (min-width:761px) and (pointer:fine){
  #busBar{left:50%}#busBar span{display:none}#busBar button{padding:6px;font-size:13px}
  #events kbd{display:none}#events{padding:7px 9px}#objective{min-width:0;gap:9px;padding:12px}
 }
@@ -274,6 +274,22 @@ h3{margin:0 0 12px;font-size:18px}
  #portrait svg{width:72px;height:72px;color:#ffcc43}#rotate{margin-top:14px}
 }
 
+#hud:has(#toast.show) #speech{visibility:hidden}
+@media(min-width:931px) and (max-width:1240px) and (pointer:fine){
+ #busBar{left:51%}
+ #events{padding-inline:10px;font-size:14px}
+ #events kbd{display:inline-flex}
+ #busBar button{padding:7px 8px}
+}
+@media(min-width:931px) and (max-width:1024px) and (pointer:fine){
+ #events kbd{display:none}
+ #busBar button{font-size:12px;padding-inline:6px}
+}
+@media(max-height:430px){
+ #context.two:not([hidden]){bottom:calc(var(--base,12px) + 94px)}
+ #context.two{padding:6px 10px}
+ #toast.show{top:25%}
+}
 </style>
 </head>
 <body>
@@ -306,7 +322,7 @@ h3{margin:0 0 12px;font-size:18px}
  <div id="stats"><span id="wallet">৳900</span><span id="aura">0 AURA</span><span id="health" hidden></span><span id="eventTag" hidden></span></div>
  <div class="top">
   <button class="circle" id="pause" title="Pause and settings (P)" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
-  <button class="circle" id="audio" title="Sound (B)" aria-label="Toggle sound"><svg><use href="#i-muted"/></svg></button>
+  <button class="circle" id="audio" title="Sound (B)" aria-label="Toggle sound" aria-pressed="false"><svg><use href="#i-muted"/></svg></button>
   <button class="circle" id="full" title="Full screen" aria-label="Full screen"><svg><use href="#i-full"/></svg></button>
  </div>
  <button id="events" title="Street Life (G)"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M14 1 3 14h7l-1 9 12-14h-8z"/></svg>Street Life<kbd>G</kbd></button>
@@ -394,5 +410,5 @@ h3{margin:0 0 12px;font-size:18px}
 <div id="portrait"><svg viewBox="0 0 64 64"><rect x="10" y="18" width="44" height="28" rx="5" transform="rotate(-32 32 32)"/><path d="M5 27C6 13 19 4 29 4l-6-3m36 36C57 50 45 60 34 60l6 3M47 20l4 7"/></svg><h1>PLAY IN <i>LANDSCAPE</i></h1><p id="rotateHint">ফোনটা আড়াআড়ি করে ধরো।</p><button id="rotate">Full screen</button></div>
 <div id="loading"><div><div class="eyebrow">DHAKA &nbsp; / &nbsp; STREET LIFE</div><h1>DHANMONDI <i>DRIVE</i></h1><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a><div class="progress"></div><p id="status">Loading Mirpur Road…</p></div></div>
 <script>window.addEventListener('error',()=>{const s=document.getElementById('status');if(s)s.textContent='Could not load the city. Reload to try again.'})</script>
-<script src="play.js?v=69dc8661391d"></script>
+<script src="play.js?v=cec74873d7f6"></script>
 </body></html>
