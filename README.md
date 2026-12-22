@@ -6,6 +6,14 @@ Start on Mirpur Road in a white Dhaka City College uniform with an ID card and a
 
 Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
 
+## Driving and graphics
+
+Each vehicle has its own mass, wheelbase, tyre grip and braking. Buses lean out of a turn and take longer to stop when full. Bikes lean into corners. Try the same bend in dry weather and in Monsoon. Braking and steering share traction, and standing water makes it easier to slide. Drive straight to slow down before a sharp turn. Watch for the bus wipers in the driver’s seat and tyre marks after a hard stop on dry roads.
+
+Press **P** and select **High** under **Graphics** to keep the most detailed lighting. WebGL 2 draws moving shadows, nearby reflections and softer shading where objects touch. **Auto** adjusts to the device, and **Performance** reduces resolution and effects. Browsers without WebGL 2 use a simpler software renderer. The physics are tuned for play, with approximate dimensions, forces and damage.
+
+The student has a modelled face, hair, glasses, uniform, shoes and a backpack that moves with each step. Drag to face the student, then use the mouse wheel or pinch with two fingers to zoom in third person.
+
 ## Street Life
 
 Press **G** or tap the gold **Street Life** button for a shortcut to an event or destination. Use **E** or tap the gold prompt for the available action.
@@ -54,6 +62,7 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Drive or walk | W A S D or arrow keys |
 | Stop at a marker or jump on foot | Space |
 | Change camera | C · press twice while driving for the driver's seat |
+| Zoom in third person | Scroll wheel or pinch |
 | Look around or behind | Drag the view or hold V |
 | Open or close the door while stopped | O |
 | Enter or leave a nearby vehicle | F |
@@ -83,7 +92,7 @@ Open the generated `docs/Dhanmondi-Drive.html` directly, or serve the web build 
 
 - `src/` contains the world, bus models, simulation, controls, rendering and audio.
 - `docs/a/` holds the game textures, fonts and [third-party notices](docs/a/licenses.txt). Keep this directory when rebuilding.
-- `check.mjs` checks the bus models, geometry, traffic and routing.
+- `check.mjs` checks the bus models, geometry, traffic, routing, braking, load transfer and collision response.
 - `build.mjs` bundles the browser and offline editions with esbuild.
 
 GitHub Pages serves `/docs` on `main`. Commit the rebuilt files with source changes to update the playable version.

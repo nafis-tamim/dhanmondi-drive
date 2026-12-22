@@ -171,9 +171,9 @@ export function getMark(){
 }
 const dash=$('gauge').getContext('2d');
 let lastVal=-1;
-export function gauge(kph,brake){
+export function gauge(kph,brake,gear){
  let v=round(abs(kph));
- $('gear').textContent=kph<-.48?'R':v<1?'N':min(6,1+floor(v/15));
+ $('gear').textContent=kph<-.48?'R':v<1?'N':gear||'D';
  $('speed').textContent=v;
  if(v===lastVal)return;lastVal=v;
  let g=dash;g.setTransform(1,0,0,1,240,240);g.clearRect(-240,-240,480,480);

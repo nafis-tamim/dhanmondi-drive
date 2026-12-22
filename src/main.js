@@ -1,5 +1,7 @@
+import {tracks} from './traces.js';
+import {motion,contact,integrate,impulse} from './dynamics.js';
 import {T,scene,camera,canvas,software,renderer,loadArt,resize,render,U,lighting,modes,captureEnv,setShadows,V,min,max,pi,tau,round,cos,sin,floor,clamp,mix,damp,angle,abs,hypot} from './render.js';
-import {initWorld,places,solid,seeBlocks} from './world.js';
+import {initWorld,places,solid,nearby,seeBlocks} from './world.js';
 import {inCampus,inLake,districtName,roadAt} from './streets.js';
 import {fleet} from './buses.js';
 import {addTraffic,animateTraffic,traffic,depots,closest,gap,take,standRick,motorbike} from './vehicles.js';
@@ -146,7 +148,7 @@ function adventure(k){
      let found=false;
      for(let x of [6.35,-6.16,1.74])for(let z of [83,80,78]){
        if(found||collision(x,z,pi))continue;
-       playerPos.set(x,0,z);speed=steer=0;camYaw=yaw=pi;camMode=0;
+       chassis=motion();playerPos.set(x,0,z);speed=steer=0;camYaw=yaw=pi;camMode=0;
        syncRide();found=true;doors(false);door=0;clearRoute();dragUntil=0
      }
      if(!found)walkTo(-5.6,87.86,pi+.31)
@@ -244,7 +246,7 @@ function leave(){
  if(!drive)return;
  if(passenger){passenger=null;waypoint=null;ride.unmanned=false}
  driver.group.visible=false;
- syncRide();take(ride,false);drive=false;
+ syncRide();bodyPose(motion());take(ride,false);drive=false;
  speed=steer=walk=jump=vz=0;gas=brake=false;
  doors(false);door=0;
  for(let d of car.doors)d.o.position.z=car.doorZ+d.s*.259;
@@ -257,7 +259,7 @@ function board(v,quick=false){
  const savedPin=stage===-1?waypoint:null;
  if(drive&&ride!==v)leave();
  if(v.type===3&&!v.unmanned&&!v.controlled){dismount(v,clock);v.unmanned=true}
- ride=v;take(v);drive=true;
+ chassis=motion();ride=v;take(v);drive=true;lookZoom=1;
  yaw=v.yaw;playerPos.set(v.x,v.model.group.position.y,v.z);
  car=v.model;car.group.visible=true;syncRide();
  if(bus()){
@@ -287,7 +289,7 @@ function walkTo(x,z,a,quiet=false){
  leave();clearRoute();autoRoute=true;
  const q=safeFoot(x,z);
  walker.set(q.x,0,q.z);walker.y=onSidewalk(walker)?.12:0;
- walk=jump=vz=speed=steer=0;camYaw=heroYaw=a;camTilt=quiet?-.137:.066;camMode=0;
+ landing=airborne=0;lookZoom=1;walk=jump=vz=speed=steer=0;camYaw=heroYaw=a;camTilt=quiet?-.137:.066;camMode=0;
  stationary=quiet;dragUntil=0;hero.group.visible=true;hero.group.position.copy(walker);
  hero.group.rotation.y=heroYaw;hero.step(0,0);updateControls();updateTabs();clearKeys();tipsAt=clock
 }
@@ -309,7 +311,7 @@ function visit(pin){
 }
 function recover(){
  if(!drive){home();return}
- repair(ride);
+ chassis=motion();repair(ride);
  const q=snap(playerPos),e=q.e;
  const dir=cos(yaw-e.angle)>0?1:-1;
  const desired=e.angle+(dir===1?0:pi);
@@ -589,17 +591,36 @@ function setup(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!menu&&!stationary)open('pause')});
  addEventListener('resize',()=>{setScale(scale);if(menu==='map')open('map')});
  let mx=0,my=0;
+ const fingers=new Map();
+ const zoomBy=k=>{lookZoom=clamp(lookZoom*k,drive?.65:.48,1.68)};
+ const spread=()=>{
+   const [a,b]=fingers.values();
+   return max(12,hypot(a.x-b.x,a.y-b.y))
+ };
  canvas.onpointerdown=e=>{
+  if(fingers.size>=2)return;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   canvas.setPointerCapture(e.pointerId);mouse=e.pointerId;mx=e.clientX;my=e.clientY;
   if(!menu&&stationary){if(drive)camYaw=yaw+introYaw;stationary=false;}
  };
  canvas.onpointermove=e=>{
+  if(!fingers.has(e.pointerId))return;
+  const r=fingers.size===2?spread():0;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(r){zoomBy(r/spread());dragUntil=clock+1.6;return}
   if(mouse!==e.pointerId)return;
   camYaw-=(e.clientX-mx)*.0054;camTilt=clamp(camTilt+(e.clientY-my)*.0035,drive&&camMode<2?-.074:-.95,1.18);
   mx=e.clientX;my=e.clientY;dragUntil=clock+1.6;
  };
- canvas.onlostpointercapture=()=>{mouse=false};
+ canvas.onlostpointercapture=e=>{
+  fingers.delete(e.pointerId);mouse=false;
+  for(let [id,p] of fingers){mx=p.x;my=p.y;mouse=id}
+ };
  canvas.oncontextmenu=e=>e.preventDefault();
+ canvas.onwheel=e=>{
+   if(menu)return;e.preventDefault();
+   zoomBy(Math.exp(e.deltaY*.0009));
+ };
  all('[data-key],[data-act]').forEach(b=>{
   let k=b.dataset.key||b.dataset.act;
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);key[k]=true;pressed[k]=true;b.classList.add('active');pulse(k)};
@@ -609,65 +630,99 @@ function setup(){
 function onSidewalk(p){
  const nearest=snap(p);return nearest.d>nearest.e.width;
 }
-function collision(x,z,a,r=ride.width*.464){
- const fx=sin(a),fz=cos(a),span=ride.len*.5-r;
- if(x< -14&&x> -36&&abs(z)<4.2)return true;
- for(let t of [-span,-span*.5,0,span*.5,span]){
-   if(blocked(x+fx*t,z+fz*t,r))return true
+// Static world and traffic use the same oriented hull for placement and motion.
+function contacts(x,z,a){
+ const range=ride.len*.54+ride.width*.32;
+ let best=null;
+ function test(o){
+   let hit=contact(ride,x,z,a,o);
+   if(hit&&(!best||hit.depth>best.depth))best=hit
  }
- return false
+ for(const o of traffic)if(o!==ride&&abs(o.x-x)<range+6&&abs(o.z-z)<range+6)test(o);
+ const cells=nearby(x,z);
+ for(const o of cells)test(o);
+ if(ride.len>5)for(const side of [-1,1]){
+   const rest=nearby(x+sin(a)*side*3.55,z+cos(a)*side*3.55);
+   if(rest!==cells)for(const o of rest)test(o)
+ }
+ if(x<-9&&x>-38&&abs(z)<11)test({x:-23,z:0,w:6.15,d:4.21,c:1,s:0});
+ const q=snap({x,z});
+ if(q.d>q.e.width+16||inLake(x,z)){
+   const len=max(.01,q.d);
+   best={nx:(q.x-x)/len,nz:(q.z-z)/len,depth:.02,hx:0,hz:-ride.len*.44,x,z}
+ }
+ return best
 }
+function collision(x,z,a){return !!contacts(x,z,a)}
+let chassis=motion(),airborne=0,landing=0,lookZoom=1;
+function bodyPose(d){
+ const body=car.bodyModel;
+ body.rotation.order='YXZ';
+ body.rotation.z=d.roll;body.rotation.x=d.pitch;
+ body.position.y=d.heave;
+ for(let t of car.tires){
+   t.restY??=t.hub.position.y;
+   const axle=t.hub.position;
+   axle.y=t.restY+clamp(-d.heave+d.pitch*t.z-d.roll*axle.x,-.16,.16)
+ }
+}
+function advance(p,step,A,W,hand){
+ const flood=water(p),pavement=onSidewalk(p);
+ if((W||hand)&&!boarding&&doorTarget)doors(false);
+ let d=chassis;
+ d.speed=speed;
+ if(boarding>0||door>.08||ride.hp<=0){
+   d.speed=d.side=d.rate=0;W=0;hand=true
+ }
+ integrate(d,ride,step,A,W,hand,weather===2,flood,passengers,pavement);
+ steer=d.steer;gas=!!W&&!d.braking;brake=d.braking;
+ let next=yaw+step*d.rate;
+ let x=p.x+step*(-sin(next)*d.speed+cos(next)*d.side);
+ let z=p.z+step*(-cos(next)*d.speed-sin(next)*d.side);
+ let h=contacts(x,z,next);
+ if(h){
+   const strike=impulse(d,ride,next,h,passengers);
+   if(h.closing>3.65&&clock-damageAt>.58){
+     crash(ride,speed,clock,h,strike);
+     damageAt=clock;
+     toast(ride.hp<=0?'Wrecked  ·  Repair with R':'Crash  ·  '+Math.ceil(ride.hp)+' HP',1700)
+   }
+   // Keep the component sliding along the wall. Reject turns into a second obstacle.
+   x+=h.nx*(h.depth+.003);z+=h.nz*(h.depth+.003);
+   if(h.depth>.63||contacts(x,z,next)){d.rate*=.44;x=p.x;z=p.z;next=yaw}
+ }
+ p.x=x;p.z=z;yaw=next;speed=d.speed;
+ const up=pavement?.113:0;
+ if(abs(up-p.y)>.102&&abs(speed)>1){
+    d.heaveV+=(up-p.y)*3;d.pitchV+=(up-p.y)*1.5
+ }
+ p.y=damp(p.y,up,18,step);
+}
+
 function physics(step){
  const A=+act('KeyA')-act('KeyD'),W=+act('KeyW')-act('KeyS'),hand=act('Space');
  let p=point();
  if(A||W){if(stationary){stationary=false;dragUntil=0;if(drive)camYaw=yaw+introYaw}if(drive&&stage>=0)started=true}
  if(bridgeTour)walkBridge(step);
  else if(passenger)chauffeur(step);
- else if(drive){
-   let s=abs(speed);
-   const flood=water(p),grip=flood?.51:weather===2?.71:1,limit=ride.speed*(flood?.52:weather===2?.74:1)*(.53+.47*ride.hp/100);
-   if((W||hand)&&!boarding&&doorTarget)doors(false);
-   steer=damp(steer,A,7.35*grip,step);
-   brake=speed>.43&&W<0||speed<-.43&&W>0||hand;
-   gas=W===1;
-   if(boarding>0||door>.08||ride.hp<=0){speed=0;gas=false;brake=true}
-   else if(hand)speed=Math.sign(speed)*max(0,s-step*10.9*grip);
-   else if(W) {
-    let rev=W*speed<0;speed+=step*W*(rev?11.3*grip:W>0?(ride.acc-s*.099)*grip:3.48*grip);
-   }else speed=Math.sign(speed)*max(0,s-step*(1.16+s*.069));
-   if(speed>limit)speed=damp(speed,limit,flood?3.8:2.9,step);
-   speed=clamp(speed,ride.type===3?-2.42:-5.2,ride.speed);
-   if(onSidewalk(p)&&abs(speed)>10)speed*=Math.exp(-1.45*step);
-   let yawRate=steer*(.58+.42*grip)*clamp(speed*ride.steer,-1.17,1.17)*clamp(1.21-s*.023,.68,1);
-   let next=yaw+yawRate*step;
-   let dx=-sin(next)*speed*step,dz=-cos(next)*speed*step;
-   if(!collision(p.x+dx,p.z+dz,next)){
-    p.x+=dx;p.z+=dz;yaw=next;
-   }else{
-    let slide=false;
-    if(!collision(p.x+dx,p.z,next,ride.width*.456)){p.x+=dx;yaw=next;slide=abs(dx)>abs(dz)*2}
-    else if(!collision(p.x,p.z+dz,next,ride.width*.456)){p.z+=dz;yaw=next;slide=abs(dz)>abs(dx)*2}
-    if(s>4.4&&clock-damageAt>.94){
-     crash(ride,speed,clock);damageAt=clock;
-     toast(ride.hp<=0?'Wrecked  ·  Repair with R':'Crash  ·  '+Math.ceil(ride.hp)+' HP',1800)
-    }
-    speed*=slide?.82:-.183;
-   }
-   playerPos.y=damp(playerPos.y,onSidewalk(p)?.114:0,19,step);
- }else{
+ else if(drive)advance(p,step,A,W,hand);
+ else{
    camYaw+=A*step*2.42;
-   if(A||W)heroYaw=camYaw;
+   if(A||W)heroYaw+=angle(camYaw-heroYaw)*(1-Math.exp(-17*step));
    if(W&&!mouse&&clock>dragUntil)camTilt=damp(camTilt,.108,3,step);
    run=!!(act('ShiftLeft')||act('ShiftRight')||touch&&W>0);
-   walk=damp(walk,W,15,step);
+   walk=damp(walk,W,jump>.01?3:W?9.8:13.5,step);
    let pace=walk*(run?5.79*(clock<boostUntil?sprintMult:1):2.86)*(water(p)?.55:weather===2?.75:1)*(clock<stagger?.33:1);
-   let dx=-sin(camYaw)*step*pace,dz=-cos(camYaw)*step*pace;
+   let dx=-sin(heroYaw)*step*pace,dz=-cos(heroYaw)*step*pace;
    const good=(x,z)=>!blocked(x,z,.29);
    if(good(p.x+dx,p.z))p.x+=dx;
    if(good(p.x,p.z+dz))p.z+=dz;
-   walkTime+=abs(pace)*step*(run?2.32:3.67);
-   if(floor(walkTime/pi)>prevPace){prevPace=floor(walkTime/pi);if(jump<.01)audio.step(run)}
-   vz-=step*13.2;jump=max(0,jump+step*vz);if(jump===0)vz=0;
+   walkTime+=Math.sign(walk)*abs(pace)*step*(run?2.06:3.67);
+   if(floor(walkTime/pi)!==prevPace){prevPace=floor(walkTime/pi);if(jump<.01)audio.step(run)}
+   airborne=jump;
+   vz-=step*10.8;jump=max(0,jump+step*vz);
+   if(jump===0){if(airborne>0){landing=1;audio.step(true)}vz=0}
+   landing=max(0,landing-step*3.65);
    walker.y=onSidewalk(walker)?.121:0;
  }
  if(drive)syncRide();
@@ -678,13 +733,14 @@ function cameraUpdate(){
  const fov=max(!drive?stationary?68:63:camMode===2?68:54,camera.aspect<.9?min(85,57+(.96-camera.aspect)*61):54)+abs(speed)*.194;
  if(abs(fov-camera.fov)>.016){camera.fov=fov;camera.updateProjectionMatrix()}
  if(!drive){
-  hero.group.visible=camMode===0;hero.group.position.copy(walker);hero.group.rotation.y=heroYaw;
-  hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,jump)
+  hero.group.visible=camMode===0;hero.group.position.copy(walker);hero.group.rotation.set(0,heroYaw,0,"YXZ");
+  hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,jump,clock,landing)
  }else if(ride.type===3||ride.type===4){
   hero.group.visible=camMode!==2;
   let shift=passenger?.606:ride.type===4?.128:-.117;
   hero.group.position.set(p.x+shift*sin(yaw),p.y,p.z+shift*cos(yaw));
-  hero.group.rotation.y=yaw;
+  hero.group.rotation.set(ride.type===4?chassis.pitch:0,yaw,chassis.roll,'YXZ');
+  hero.group.position.y+=chassis.heave;
   walkTime+=speed*dt*2.83;
   if(passenger){placeDriver(ride,walkTime);hero.sit()}
   else if(ride.type===4)hero.sit(true);
@@ -713,11 +769,12 @@ function cameraUpdate(){
   }
   camera.position.y+=drive?ride.eye:1.611+jump+.026*abs(walk)*sin(walkTime*2)
  }else{
-  let distance=drive?(camMode===1?14.71:stationary?12.71:11.65)*(bus()?1:ride.type===0?.674:.525):stationary?3.85:3.27;
+  let distance=drive?(camMode===1?14.71:stationary?12.71:11.65)*(bus()?1:ride.type===0?.674:.525):stationary?3.59:3.27;
   if(bridgeTour)distance=2.45;
   if(camera.aspect<.8&&drive)distance*=1.15;
+  distance*=lookZoom;
   if(!drive&&tilt<-.19&&abs(walk)<.01)distance+=clamp((-tilt-.19)*13.8,0,2.7);
-  let h=drive?(bus()?camMode===1?2.15:stationary?2.61:2.79:1.55):stationary?1.707:1.312+jump*.65;
+  let h=drive?(bus()?camMode===1?2.15:stationary?2.61:2.79:1.55):stationary?1.654:1.312+jump*.65;
   let ex=distance*cos(tilt),ey=distance*sin(tilt);
   for(let i=.5;i<ex;i+=.27){
     if(!bridgeTour&&blocked(p.x+i*dx,p.z+i*dz,.185,false)){
@@ -745,11 +802,16 @@ function cameraUpdate(){
   }
   camera.position.set(p.x+dx*ex,max(.42,p.y+h+ey),p.z+dz*ex);
  }
+ if(drive&&!passenger){
+    const f=camMode===2?1:.26;
+    camera.position.y+=chassis.heave*f;
+    tilt-=chassis.pitch*f*.66;
+ }else if(!drive)camera.position.y-=.081*sin(pi*landing);
  if(damageAt+.46>clock){
     const k=1-(clock-damageAt)/.46;
     camera.position.y+=sin(clock*69)*.14*k;camera.position.x+=cos(clock*41)*.103*k
  }
- camera.rotation.order='YXZ';camera.rotation.set(-tilt,az,0,'YXZ');
+ camera.rotation.order='YXZ';camera.rotation.set(-tilt,az,drive&&!passenger?chassis.roll*(first?.37:.065):0,'YXZ');
  if(drive&&stationary&&camera.aspect>=1.22)camera.rotation.y=az+.074;
  if(!drive&&stationary&&camera.aspect>1.2)camera.rotation.y=az-.032;
  camera.updateMatrixWorld()
@@ -760,26 +822,31 @@ function visuals(){
  syncRide();
  car.bodyModel.visible=!(drive&&camMode===2);if(car.cab)car.cab.visible=drive&&camMode===2&&!act('KeyV');
  if(car.steering)car.steering.rotation.z=steer*(ride.type===1?.24:2.2);
+ for(const [j,wiper] of car.wipers.entries()){
+   const a=weather===2?1.39-.676*(1-cos(clock*6.58)):1.39;
+   wiper.rotation.z=damp(wiper.rotation.z,j?a:-a,28,dt)
+ }
  if(car.hands.length){
  car.hands[0].rotation.z=.66-4.47*abs(speed)/24;
- car.hands[1].rotation.z=.45-3.88*((abs(speed)%5.2)/7+(gas?.11:0));
+ car.hands[1].rotation.z=.45-3.88*chassis.rev;
  }
  door=damp(door,doorTarget,7.4,dt);
  for(let {o,s} of car.doors)o.position.z=car.doorZ+s*(.259+.455*door);
- if(car.brakes)car.brakes.visible=brake&&drive;car.group.rotation.z=damp(car.group.rotation.z,clamp(steer*speed*(ride.type===4?.016:.00165),-.38,.38),7,dt);
+ if(car.brakes)car.brakes.visible=brake&&drive;bodyPose(chassis);
  for(let t of car.tires){
   t.o.rotation.x-=speed*dt/(car.radius||.482)*t.i;
-  if(t.z<0)t.hub.rotation.y=(t.i<0?pi:0)+steer*.37
+  if(t.z<0)t.hub.rotation.y=(t.i<0?pi:0)+chassis.delta
  }
  U.hd.value.set(-sin(yaw),0,-cos(yaw));U.head.value.copy(playerPos).addScaledVector(U.hd.value,ride.len*.39);
  }else U.head.value.set(0,-100,0);
  U.time.value=clock;platform(boarding,playerPos,yaw,stage===2,car.doorZ);
  updateStreet();cameraUpdate();bubbles();
  marker(waypoint,p,clock);
+ tracks(drive&&!passenger?ride:null,chassis,p,yaw,clock,weather===2,fastMode());
  seeBlocks(p,fastMode());setShadows(p);
- render(!fastMode());
+ render(!fastMode(),p);
  if(weather===2)rainfall();
- if(drive)gauge(speed*3.6,brake);
+ if(drive)gauge(speed*3.6,brake,ride.type===3?null:chassis.gear);
  if(clock-lastNavigation>.071||lastNavigation<0){navView();streetUI();lastNavigation=clock}
  $('tips').style.opacity=(stationary||clock-tipsAt<4.7&&abs(speed)<7)?1:0
 }
@@ -818,11 +885,11 @@ function loop(t){
  }
  wasMoving=moving;
  stepClock(clock,dt,point(),sky,toast,!stationary);
- let steps=max(1,Math.ceil(dt*70));
+ let steps=max(1,Math.ceil(dt*100));
  for(let i=0;i<steps;i++)physics(dt/steps);
  mission();visuals();
  for(let k in pressed)pressed[k]=false;
- audio.updateAudio(speed,gas,drive&&act('Space')&&abs(speed)>4,drive&&ride.type!==3,weather)
+ audio.updateAudio(speed,gas,drive&&chassis.slip>.52&&abs(speed)>4,drive&&ride.type!==3,weather,chassis.rpm,ride.type)
 }
 async function init(){
  await Promise.all([loadArt(),document.fonts.load('bold 24px BN','ঢাকা'),document.fonts.load('800 20px Barlow'),document.fonts.load('italic 700 18px Sport'),document.fonts.load('600 18px Barlow')]);

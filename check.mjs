@@ -56,6 +56,8 @@ scene.traverse(o=>{
  if(m.fragmentShader)programs[m.name||'sky']=[m.fragmentShader,m.vertexShader,m.defines];
  triangles+=o.geometry.index.count/3;
 });
+const {finishMaterial}=await import('./src/finish.js');
+programs.finish=[finishMaterial.fragmentShader,finishMaterial.vertexShader,{}];
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(programs));
 const focus={x:-11.42,z:.36};
 for(let frame=0;frame<800;frame++)animateTraffic(.05,frame*.05,focus,null,focus);
@@ -113,3 +115,54 @@ assert(life.smoke);assert(calm(67,science));assert(!calm(67.1,science));
 extras(69,.1,science,null,callbacks);extras(70,.1,science,null,callbacks);
 assert.equal(awards,1);assert(!life.rally&&!life.smoke);
 console.log('Street Life checks passed');
+
+// Vehicle tests run independently of rendering speed and the traffic clock.
+const {motion,integrate,contact,impulse,massOf}=await import('./src/dynamics.js');
+const bus=depots[0],sedan=traffic.find(v=>v.type===0);
+function stop(v,wet=false,flood=false,load=0,dt=.01){
+ const state=motion();
+ state.speed=10;
+ for(let j=0;j<650&&state.speed>0;j++)integrate(state,v,dt,0,-1,false,wet,flood,load);
+ assert.equal(state.speed,0);
+ return state.travel
+}
+const dry=stop(bus),rain=stop(bus,true),car=stop(sedan);
+assert(car<dry&&dry<rain&&rain<stop(bus,true,true));
+assert(stop(bus,false,false,32)>dry);
+assert(Math.abs(stop(bus,false,false,0,1/120)-dry)<.04);
+for(let i=0;i<5;i++){
+ const v=traffic.find(v=>v.type===i);
+ const d=motion();
+ for(let j=0;j<440;j++)integrate(d,v,.01,j<335?0:.4,1,false,false,false);
+ assert(d.rate>0&&d.speed>0&&d.speed<=v.speed);
+ assert(i===4?d.roll>0:d.roll<0);
+ for(let j=0;j<630;j++)integrate(d,v,.01,0,0,true,true,false);
+ assert.equal(d.speed,0);
+ for(let j=0;j<100;j++)integrate(d,v,.01,0,-1,false,false,false);
+ assert(d.speed<0&&d.speed>=-5.2);
+ assert(Object.values(d).every(x=>typeof x==='boolean'||Number.isFinite(x)));
+}
+assert(massOf(bus)>massOf(sedan));
+const barrier={x:0,z:-4.7,w:2,d:.5,c:1,s:0};
+assert(!contact(bus,0,0,Math.PI/2,barrier));
+const wall=contact(bus,0,0,0,barrier);
+assert(wall&&wall.nz>.999);
+const state=motion();state.speed=10;
+assert(impulse(state,bus,0,wall)>=10&&state.speed<0);
+assert.equal(impulse(state,bus,0,wall),0);
+function rearEnd(v,other){
+ const d=motion();d.speed=10;
+ const hit=contact(v,0,0,0,{...other,x:.34,z:-(v.len+other.len)*.47,yaw:0,vel:0});
+ assert(hit&&hit.depth>0);
+ let change=impulse(d,v,0,hit);
+ assert(Math.abs(change*massOf(v)-hit.push*massOf(other))<.0001);
+ assert(Math.abs(d.rate)>0);
+ return change
+}
+assert(rearEnd(bus,sedan)<rearEnd(sedan,bus));
+for(let v of depots){
+ assert.equal(v.model.wipers.length,2);
+ assert(v.model.wipers.every(o=>o.parent===v.model.cab))
+}
+console.log('36 km/h stopping distance in metres',{bus:dry,busWet:rain,sedan:car,sedanWet:stop(sedan,true)});
+console.log('Vehicle handling, braking and impact checks passed');

@@ -19,7 +19,7 @@ function get(t){
 export function cpu(canvas,world,cam,U){
  const ctx=canvas.getContext('2d',{alpha:false}),clip=new T.Frustum(),pv=new T.Matrix4(),mv=new T.Matrix4(),temp=new T.Sphere();
  let W,H,hw,hh,focal,horizon,img,pixels,depth,res=0;
- let mode=0,tex=null,cr=1,cg=1,cb=1,fog=0,fr=0,fg=0,fb=0;
+ let mode=0,tile=false,tex=null,cr=1,cg=1,cb=1,fog=0,fr=0,fg=0,fb=0;
  let uvB=false,drop=false,CX,CZ,headX,headZ,dirX,dirZ,rain,night,offset=0;
  const sunmap=new Float32Array(1600*1600);let sx=-1000000,sz=-1000000;
  function bake(p){
@@ -46,9 +46,9 @@ export function cpu(canvas,world,cam,U){
      let a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
      let ya=pt[a+1],yb=pt[b+1],yc=pt[c+1];
      if(max(ya,yb,yc)<.3)continue;
-     let ax=(pt[a]-ox-.5854*ya)*9+800,az=(pt[a+2]-oz+.4146*ya)*9+800;
-     let bx=(pt[b]-ox-.5854*yb)*9+800,bz=(pt[b+2]-oz+.4146*yb)*9+800;
-     let cx=(pt[c]-ox-.5854*yc)*9+800,cz=(pt[c+2]-oz+.4146*yc)*9+800;
+     let ax=(pt[a]-ox-.9014*ya)*9+800,az=(pt[a+2]-oz+.6197*ya)*9+800;
+     let bx=(pt[b]-ox-.9014*yb)*9+800,bz=(pt[b+2]-oz+.6197*yb)*9+800;
+     let cx=(pt[c]-ox-.9014*yc)*9+800,cz=(pt[c+2]-oz+.6197*yc)*9+800;
      let x1=max(0,ceil(min(ax,bx,cx))),x2=min(1599,floor(max(ax,bx,cx)));
      let z1=max(0,ceil(min(az,bz,cz))),z2=min(1599,floor(max(az,bz,cz)));
      if(x1>x2||z1>z2)continue;
@@ -97,8 +97,16 @@ export function cpu(canvas,world,cam,U){
        else{tx=min(tw-1,max(0,tx));ty=min(th-1,max(0,ty+th))}
        let t=dat[ty*tw+tx];
        if(mode===1&&(t>>>24)<105)continue;
-       if(drop){let k=1-(t>>>24)*.00332,old=pixels[i];pixels[i]=packed((old&255)*k,((old>>>8)&255)*k,((old>>>16)&255)*k);continue}
-       pixels[i]=packed((t&255)*cr+fr,((t>>>8)&255)*cg+fg,((t>>>16)&255)*cb+fb);
+       if(drop){let k=1-(t>>>24)*.00238,old=pixels[i];pixels[i]=packed((old&255)*k,((old>>>8)&255)*k,((old>>>16)&255)*k);continue}
+       let mul=1;
+       if(tile){
+        const m=cam.matrixWorld.elements,h=(hh-y)/focal,f=(i%W-hw)/focal;
+        const x0=CX+zz*(m[0]*f+m[4]*h-m[8]),z0=CZ+zz*(m[2]*f+m[6]*h-m[10]);
+        const id=floor((x0-sx-.11)*9+800)+1600*floor((z0-sz+.069)*9+800);
+        const shade=(+(sunmap[id]>.35))+(sunmap[id+1]>.35)+(sunmap[id+1600]>.35)+(sunmap[id+1601]>.35);
+        mul=.968-.093*shade*(1-night*.63)-.105*rain
+       }
+       pixels[i]=packed((t&255)*cr*mul+fr,((t>>>8)&255)*cg*mul+fg,((t>>>16)&255)*cb*mul+fb);
       }
       depth[i]=q;
     }
@@ -128,9 +136,9 @@ export function cpu(canvas,world,cam,U){
   let mat=o.matrixWorld.elements;
   let a=mv.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).elements;
   const v=geo.position.array,N=geo.normal.array,uv=geo.uv.array,colors=geo.tint?.array,indices=g.index.array;
-  let isTree=n==='leaves',bright=n==='glow',sign=n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
+  let isTree=n==='leaves',bright=n==='glow'||n==='dials',sign=n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
   drop=!colors;tex=get(m.uniforms?.atlas?.value||m.map);
-  mode=isTree?1:0;uvB=n==='pave'||n==='brick';
+  mode=isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
   let env=U.ambience.value,light=U.sunlight.value,sky=U.mist.value;
   let sx1=hw/focal,sy1=hh/focal;
   for(let i=0;i<v.length;i+=3){
@@ -152,15 +160,21 @@ export function cpu(canvas,world,cam,U){
      const nx=mat[0]*N[p]+mat[4]*N[p+1]+mat[8]*N[p+2],ny=mat[1]*N[p]+mat[5]*N[p+1]+mat[9]*N[p+2],nz=mat[2]*N[p]+mat[6]*N[p+1]+mat[10]*N[p+2];
      let xx=(v[p]+v[q]+v[r])/3,yy=(v[p+1]+v[q+1]+v[r+1])/3,zz=(v[p+2]+v[q+2]+v[r+2])/3;
      let wx=mat[0]*xx+mat[4]*yy+mat[8]*zz+mat[12],wy=mat[1]*xx+mat[5]*yy+mat[9]*zz+mat[13],wz=mat[2]*xx+mat[6]*yy+mat[10]*zz+mat[14];
-     let idx=floor((wx-sx-.5854*wy)*9+800)+1600*floor((wz-sz+.4146*wy)*9+800);
-     let sh=sunmap[idx]>wy+.46?.16:1;
+     let idx=floor((wx-sx-.9014*wy)*9+800)+1600*floor((wz-sz+.6197*wy)*9+800);
+     let sh=tile?1:sunmap[idx]>wy+.46?.136:1;
      let amb=(.86+.14*ny)*(.82+.18*min(1,wy/4));
-     let direct=sh*(.24+.92*max(0,nx*.48+ny*.82-nz*.34));
+     let direct=sh*(.24+.92*max(0,nx*.608+ny*.675-nz*.418));
      if(isTree){amb=.88;direct=.58}
      let tr=(amb*env.x+light.x*direct),tg=amb*env.y+light.y*direct,tb=amb*env.z+light.z*direct;
      if(bright)tr=tg=tb=1;
      if(sign){let f=.36+.52*night;tr+=f*(1-tr);tg+=f*(1-tg);tb+=f*(1-tb)}
      let r0=colors[p]*tr,g0=colors[p+1]*tg,b0=colors[p+2]*tb;
+     if(n==='skin'||n==='weave'||n==='hair'){
+       let dx=CX-wx,dy=cam.position.y-wy,dz=CZ-wz;
+       let rim=1-min(1,abs(nx*dx+ny*dy+nz*dz)/sqrt(dx*dx+dy*dy+dz*dz+.001));
+       let f=rim*rim*(n==='skin'?.114:n==='hair'?.062:.082);
+       r0+=f;g0+=f*(n==='skin'?.57:.98);b0+=f*(n==='skin'?.36:1.09);
+     }
      if(spec){
        let ex=CX-wx,ey=cam.position.y-wy,ez=CZ-wz;
        let id=1/sqrt(ex*ex+ey*ey+ez*ez),ndv=(ex*nx+ey*ny+ez*nz)*id;

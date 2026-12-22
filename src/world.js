@@ -1,3 +1,4 @@
+import {campusArt,paving,curbDetails} from './details.js';
 import {bazaar} from './bazaar.js';
 import {T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white} from './render.js';
 import {edges,nodes,streets,snap,project,inLake} from './streets.js';
@@ -55,11 +56,9 @@ function initAtlas(){
    g.fillStyle='hsl('+range(10,20)+', '+range(41,55)+'%, '+range(40,52)+'%)';g.fillRect(j*102.4+(i%2)*51.2,32*i,100.5,30);
   }}
  }),true);
- texture('pave',paint(512,512,(g,w,h)=>{
-   g.fillStyle='#504f4c';g.fillRect(0,0,w,h);for(let i=0;i<8;i++)for(let j=-1;j<5;j++){
-   let x=j*128+(i%2)*64,y=i*64;g.fillStyle='hsl(34,8%,'+range(54,64)+'%)';g.fillRect(x+1,y+1,126,62);g.fillStyle='#f2ede567';g.fillRect(x+2,y+1,125,2);
-  }
- }),true);
+ campusArt();
+ const tint=Array.from({length:48},()=>range(54,64));
+ texture('pave',paint(1024,1024,(g,w,h)=>paving(g,w,h,tint)),true);
 }
 const tile=(i,n,m,gap=.0014)=>[i%n/n+gap,1-(floor(i/n)+1)/m+gap,(i%n+1)/n-gap,1-floor(i/n)/m-gap];
 export function sign(b,i,x,y,z,w,h){
@@ -72,7 +71,15 @@ function tree(b,x,z,h,w=h*.94){
  let a=range(-.47,.47),f=range(.78,1.08);
  b.frame(x,z,a);b.wall(0,.496*h,0,w,h,[f,f*.986,f*.98],'leaves');
  b.frame(x,z,pi/2+a);b.wall(0,.496*h,0,w*.93,h,[f,f,f],'leaves');
- b.frame();b.rod([x,0,z],[x-.08,.406*h,z],.022*h,0x574636,'base',6,.014*h,false);
+ b.frame();
+ if(h>5&&abs(x)<45){
+   for(let j=0;j<5;j++){
+    let dx=cos(j*2.4+a),dz=sin(j*2.4+a);
+    b.rod([x-.06,h*(.21+.025*j),z],[x+dx*w*.209,h*.54,z+dz*w*.209],h*.012,0x56463a,'base',5,h*.004,false);
+    b.rod([x,.55,z],[x+dx*h*.044,.047,z+dz*h*.045],h*.015,0x645345,'base',5,h*.008,false)
+   }
+ }
+ b.rod([x,0,z],[x-.08,.406*h,z],.022*h,0x574636,'base',6,.014*h,false);
 }
 function lamp(b,x,z,a,full=false){
  collider(x,z,.22,.22,false,true);
@@ -194,6 +201,7 @@ function roadside(e){
    if(!major)b.flat(s*.14,.012,0,.091,length,0xe5ad43,'mark');
    const low=k===0&&e.a.links.length>=3?start-2:0,top=k===n-1&&e.b.links.length>=3?e.length-end-2:0;
    let sidewalk=length-low-top;
+   curbDetails(b,w,s,low-length/2,sidewalk,major&&main);
    b.flat(s*(w+3.46),.112,(low-top)/2,6.96,sidewalk,white,'pave',[0,0,2.28,sidewalk/3]);
    b.box(s*(w+.048),.072,(low-top)/2,.23,.144,sidewalk,0xcdc7b3,'base',false);
    if(main||major){

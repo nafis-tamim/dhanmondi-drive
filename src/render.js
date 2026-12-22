@@ -1,3 +1,4 @@
+import {setupFinish} from './finish.js';
 import {cpu} from './soft.js';
 import * as T from "three";
 export {T};
@@ -11,7 +12,7 @@ export const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.06,460);
 export const canvas=document.querySelector('#game');
 const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
 export const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false}):null;
-const tex={}, mats={}, lightDir=V(.48,.82,-.34).normalize();
+const tex={}, mats={}, lightDir=V(.64,.71,-.44).normalize();
 export function paint(w,h,draw){
  let c=document.createElement("canvas");c.width=w;c.height=h;
  let cx=c.getContext('2d'); draw(cx,w,h);
@@ -22,7 +23,7 @@ export const U={
  sky:{value:V(.21,.52,.73)}, mist:{value:V(1.,.886,.725)}, sun:{value:V(1,.82,.61)}, 
  light:{value:lightDir}, ambience:{value:V(.62,.72,.84)}, sunlight:{value:V(.58,.45,.25)},
  wet:{value:.6}, night:{value:0}, time:{value:0}, view:{value:new T.Vector2()}, 
- shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
+ movingDepth:{value:null},movingMatrix:{value:new T.Matrix4()},nearActive:{value:0},shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
  simple:{value:0}, rain:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
 };
 export const software=gl?null:cpu(canvas,scene,camera,U);
@@ -30,6 +31,9 @@ let mirror=new T.WebGLRenderTarget(512,320,{magFilter:T.LinearFilter,minFilter:T
 let cubeRT=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
 export const env=cubeRT.texture;
 const mirrorCam=camera.clone(),cubeCam=new T.CubeCamera(.2,300,cubeRT);
+const finish=renderer&&setupFinish(renderer);
+const moving=new T.WebGLRenderTarget(1024,1024,{depthTexture:new T.DepthTexture(1024,1024,T.UnsignedIntType)});
+const nearCam=new T.OrthographicCamera(-18,18,18,-18,.2,86);
 const size=2048, shadowBuf=new T.WebGLRenderTarget(size,size,{depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType)});
 const shadowCam=new T.OrthographicCamera(-91,91,91,-91,.5,320);
 const lightGrid=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
@@ -37,7 +41,21 @@ const shared=`
 uniform vec3 sky, mist, sun, light, ambience, sunlight, head, hd;
 uniform float night, time, wet, simple, rain;
 uniform sampler2D shadowTex, grit;
-uniform mat4 sm;
+uniform mat4 sm,movingMatrix;
+uniform sampler2D movingDepth;
+uniform float nearActive;
+float movingShade(vec3 p){
+ if(nearActive<.5)return 1.;
+ vec3 q=(movingMatrix*vec4(p,1.)).xyz;
+ float edge=max(abs(q.x-.5),abs(q.y-.5));
+ if(edge>.499||q.z>1.||q.z<0.)return 1.;
+ vec2 a=vec2(.00084,.00034),b=vec2(-a.y,a.x);
+ float z=q.z-.00054;
+ float v=step(z,texture2D(movingDepth,q.xy).r)*2.;
+ v+=step(z,texture2D(movingDepth,q.xy+a).r)+step(z,texture2D(movingDepth,q.xy-a).r);
+ v+=step(z,texture2D(movingDepth,q.xy+b).r)+step(z,texture2D(movingDepth,q.xy-b).r);
+ return mix(v/6.,1.,smoothstep(.397,.496,edge));
+}
 float sat(float t){return clamp(t,0.,1.);}
 float shade(vec3 p){
   vec3 q=(sm*vec4(p,1.)).xyz;
@@ -62,7 +80,9 @@ float beam(vec3 p){
 vec3 haze(vec3 color,vec3 pos){
  vec3 v=pos-cameraPosition;
  float dist=length(v);
- float k=1.-exp(-pow(dist*.0077,1.56));
+ float k=1.-exp(-pow(dist*(.00705+rain*.0046),1.49));
+ float shafts=pow(max(0.,dot(normalize(v),light)),7.);
+ color+=sun*shafts*(.065+k*.22)*(1.-night)*(.98-rain*.72);
  return mix(color, mix(mist,sky,sat(normalize(v).y)*.77),k);
 }
 `;
@@ -91,10 +111,16 @@ function surface(name='base'){
  if(name==='leaves')defs.FOLIAGE=1;
  if(name==='districtSigns'||name==='bazaar'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
  if(name.startsWith('bus'))defs.COACH=1;
- if(name==='glow')defs.GLOW=1;
+ if(name==='glow'||name==='dials')defs.GLOW=1;
  if(name==='walls')defs.WINDOWS=1;
  if(name==='metal'||name==='glass'||name==='paint')defs.REFLECT=1;
  if(name==='glass')defs.GLASS=1;
+ if(name==='metal')defs.CHROME=1;
+ if(name==='weave')defs.CLOTH=1;
+ if(name==='skin')defs.SKIN=1;
+ if(name==='hair')defs.HAIR=1;
+ if(name==='mark')defs.PAINTLINE=1;
+ if(name==='pave')defs.TILE=1;
  if(name==='base'||name==='brick'||name==='pave')defs.STONE=1;
  if(name==='road'||name==='lake')defs.WATER=1;
  if(name==='lake')defs.LAKE=1;
@@ -120,18 +146,53 @@ function surface(name='base'){
     #ifdef STONE
      vec2 st=vec2(vP.x+vP.z,vP.y);
      if(abs(N.y)>.7)st=vP.xz;
-     base*=.805+texture2D(grit,st*.092).r*.365;
+     float stain=texture2D(grit,st*vec2(.24,.068)).r;
+     float grain=texture2D(grit,st*.68).g;
+     base*=.67+.37*stain+.35*grain;
+     base*=mix(.75+.4*(stain-.4),1.,smoothstep(.07,.57,vP.y));
+     #ifdef TILE
+      base*=1.19-rain*.23;
+     #endif
+    #endif
+    #ifdef PAINTLINE
+     float wear=texture2D(grit,vP.xz*.22).r;
+     if(wear<.25)discard;
+     base*=mix(.49,1.,smoothstep(.24,.49,wear))*(1.-wet*.225);
     #endif
     vec3 eye=normalize(cameraPosition-vP);
     float ndl=sat(dot(N,light));
-    float sh=shade(vP+N*.044);
-    float ao=.78+.22*smoothstep(.0,5.8,vP.y);
-    vec3 lit=ambience*(.86+.14*N.y)*ao+sunlight*sh*(.22+ndl*.91)+vec3(1.,.98,.83)*beam(vP)*.66;
+    float sh=shade(vP+N*.049)*movingShade(vP+N*.023);
+    float ao=.825+.175*smoothstep(.0,3.6,vP.y);
+    vec3 fill=vec3(.103,.071,.047)*max(0.,.46-N.y)*(1.-night);
+    vec3 lit=ambience*(.84+.16*N.y)*ao+fill+sunlight*sh*(.166+ndl*.97)+vec3(1.,.98,.83)*beam(vP)*.66;
     vec3 c=base*lit;
+    float edge=1.-sat(abs(dot(N,eye)));
+    vec3 halfWay=normalize(eye+light);
+    float spec=sat(dot(N,halfWay));
+    #ifdef SKIN
+     float warm=pow(sat((dot(light,N)+.41)/1.41),1.35);
+     c=base*(ambience*.935+sunlight*sh*(.23+.91*warm)+fill);
+     c+=vec3(.098,.047,.029)*edge*edge*(.41+.59*sh)+sun*pow(spec,34.)*.119*sh;
+    #endif
+    #ifdef CLOTH
+     float fibre=sin(vUv.x*578.)*sin(vUv.y*699.);
+     c*=1.+.033*fibre*(1.-smoothstep(.0002,.005,length(fwidth(vUv))));
+     c+=vec3(.083,.095,.123)*edge*edge*(.49+sh*.51)+sun*pow(spec,13.)*.047*sh;
+    #endif
+    #ifdef HAIR
+     c+=sun*(.074*pow(spec,8.)+.076*pow(spec,38.))*sh;
+     c+=vec3(.059,.057,.067)*pow(edge,2.);
+    #endif
+    #ifdef TILE
+     c+=sun*sh*pow(spec,26.)*(.025+.25*rain);
+    #endif
     #ifdef WINDOWS
      float win=step(.065,base.b-base.r)*step(.24,base.b);
      float on=step(.68,fract(sin(dot(floor(vP.xy/3.+vec2(vP.z/3.,0.)),vec2(13.54,59.2)))*870.2));
-     c+=win*(vec3(.045,.072,.087)+vec3(.83,.52,.19)*night*on*.8);
+     vec3 reflected=reflect(-eye,N);
+     vec3 skyline=mix(mist,sky,sat(reflected.y*1.62));
+     c=mix(c,skyline*(.52+.2*edge),win*(.13+.33*edge));
+     c+=win*(vec3(.031,.06,.079)+vec3(.83,.52,.19)*night*on*.8);
     #endif
     #ifdef FOLIAGE
       c=base*(ambience*.95+sunlight*(sh*.5+.37))*(.81+.18*vUv.y);
@@ -146,8 +207,10 @@ function surface(name='base'){
      vec3 rBus=reflect(-eye,normalize(N+vec3(0.,.12+vUv.y*.13,0.)));
      vec3 street=textureCube(localSky,rBus).rgb;
      float fresnel=pow(1.-min(1.,abs(dot(eye,N))),3.);
-     c=mix(c,c*.48+street*.76,(.24+fresnel*.31)*glassMask+.09);
-     c+=sun*pow(max(0.,dot(rBus,light)),108.)*sh*.54;
+     c=mix(c,c*.48+street*.76,(.49+fresnel*.36)*glassMask+.058);
+     float dirt=(1.-smoothstep(.38,1.09,vP.y))*(.23+.27*texture2D(grit,vUv*vec2(8.,3.)).r);
+     c=mix(c,vec3(.249,.205,.161)*lit,dirt*(1.-rain*.58));
+     c+=sun*(pow(spec,121.)*.21+pow(max(0.,dot(rBus,light)),108.)*.57)*sh;
     #endif
     #ifdef GLOW
      c=base;
@@ -155,11 +218,15 @@ function surface(name='base'){
     #ifdef REFLECT
      vec3 r=reflect(-eye,N);
      vec3 env=textureCube(localSky,r).rgb;
-     float f=pow(1.-abs(dot(N,eye)),3.);
+     float f=edge*edge*edge;
      #ifdef GLASS
-       c=base*.45+env*(.36+f*.55)+vec3(.016,.034,.043);
+       c=base*.53+env*(.415+f*.44)+vec3(.012,.036,.043);
+       c+=sun*pow(spec,256.)*.76*sh;
+     #elif defined(CHROME)
+       c=mix(c,env*(.71+f*.25),.47)+sun*pow(spec,117.)*.93*sh;
      #else
-       c=mix(c,c*.65+env*.48,.24+.66*f);
+       c=mix(c,c*.62+env*.5,.28+.7*f);
+       c+=sun*pow(spec,46.)*.16*sh;
        c+=env*(.085+f*.33)+sun*pow(max(0.,dot(r,light)),84.)*sh*1.4;
      #endif
     #endif
@@ -168,7 +235,7 @@ function surface(name='base'){
       uv.y=1.-uv.y;
       vec2 p=vP.xz;
       vec3 grain=texture2D(grit,p*.14).rgb;
-      float patchiness=texture2D(grit,p*.041).r;
+      float patchiness=texture2D(grit,p*.041).r*.63+texture2D(grit,p.yx*vec2(.012,.17)).g*.37;
       float fres=pow(1.-abs(eye.y),2.);
       vec2 offset=vec2(grain.b-.43,grain.r-.45);
       #ifdef LAKE
@@ -180,12 +247,17 @@ function surface(name='base'){
        uv+=offset*vec2(.029,.12);
        float gloss=(.08+.53*wet)*(.17+.83*fres)*(.56+.57*smoothstep(.395,.56,patchiness));
        c=vec3(.87,.92,.97)*grain*lit*(.8-wet*.21);
-       c*=.82+.34*patchiness;
+       c*=.72+.57*patchiness;
+       c*=.83+.365*texture2D(grit,p*vec2(.32,.019)).g;
        if(rain>.01){
         float depth=smoothstep(.55,.92,.34*sin(p.x*.85)+.41*sin(p.y*.18)+patchiness*.89)*rain;
-        uv+=depth*.006*sin(p*.98+time*5.);
+        vec2 ripple=p*2.12;
+        float wave=fract(time*1.52+fract(dot(floor(ripple),vec2(.137,.516))));
+        vec2 local=fract(ripple)-.5;
+        float ring=1.-smoothstep(.0,.054,abs(length(local)-wave*.45));
+        uv+=depth*(.006*sin(p*.98+time*5.)+.037*local*ring*(1.-wave));
         c=mix(c,vec3(.145,.22,.26),depth*.5);
-        gloss=mix(gloss,.69,depth);
+        gloss=mix(gloss,.69,depth);c+=vec3(.19)*ring*depth*(1.-wave);
        }
        c+=vec3(1.,.94,.8)*beam(vP)*(.28+.34*grain.r);
       #endif
@@ -211,7 +283,7 @@ export function texture(name,t,repeat=false){
 export async function loadArt(){
  await Promise.all(['walls','store','leaves','asphalt'].map(async n=>{texture(n,await texLoad.loadAsync(window.ART?.['a/'+n+'.webp']||'a/'+n+'.webp'),n==='asphalt')}));
  U.grit.value=tex.asphalt;
- U.shadowTex.value=shadowBuf.depthTexture;
+ U.shadowTex.value=shadowBuf.depthTexture;U.movingDepth.value=moving.depthTexture;
  U.reflection.value=mirror.texture;
  const noise=paint(512,512,(g,w,h)=>{
   let dat=g.createImageData(w,h);for(let i=0;i<dat.data.length;i+=4){
@@ -227,7 +299,7 @@ export async function loadArt(){
    void main(){
     vec3 d=normalize(v);
     float a=sat(d.y);
-    float s=sat(dot(d,normalize(vec3(.41,.32,-.86))));
+    float s=sat(dot(d,light));
     vec3 color=mix(mist,sky,pow(a,.56));
     vec2 p=d.xz/(a+.062)*2.5+vec2(time*.011,3.);
     float cloud=n(p)*.50+n(p*2.31)*.27+n(p*5.1)*.14+n(p*10.)*.065+n(p*22.)*.025;
@@ -238,7 +310,7 @@ export async function loadArt(){
  }));dome.frustumCulled=false;dome.renderOrder=6;scene.add(dome);dome.layers.enable(2);
 }
 export const modes=[
- ['Golden hour',[.16,.49,.75],[.97,.858,.731],[1,.78,.55],[.69,.774,.885],[.62,.47,.29],.61,0],
+ ['Golden hour',[.16,.49,.75],[.97,.858,.731],[1,.78,.55],[.685,.761,.869],[.685,.526,.344],.29,0],
  ['Daylight',[.09,.425,.75],[.827,.922,.969],[1,.97,.89],[.786,.84,.89],[.53,.48,.393],.13,0],
  ['Monsoon',[.164,.22,.31],[.52,.627,.68],[.23,.265,.31],[.59,.682,.766],[.16,.149,.14],1,.33],
  ['Blue hour',[.019,.055,.156],[.36,.324,.397],[.65,.323,.16],[.322,.372,.56],[.195,.123,.096],.87,1]
@@ -273,14 +345,24 @@ export function setShadows(point){
  renderer.setRenderTarget(shadowBuf);renderer.render(scene,shadowCam);renderer.setRenderTarget(null);
  saved.forEach(([o,m])=>o.material=m);
 }
+const lastProbe=V(1000,0,1000);
 export function captureEnv(pos){
  if(software)return;
- cubeCam.position.copy(pos);cubeCam.position.y=2.05;
+ lastProbe.copy(pos);cubeCam.position.copy(pos);cubeCam.position.y=2.05;
  cubeCam.layers.set(2);cubeCam.update(renderer,scene);
 }
-export function render(reflect=true){
+export function render(reflect=true,focus=camera.position){
  if(software)return software.render();
- U.simple.value=reflect?0:1;
+ U.simple.value=reflect?0:1;U.nearActive.value=0;
+ if(reflect){
+   if(lastProbe.distanceTo(focus)>74)captureEnv(focus);
+   nearCam.position.copy(focus).addScaledVector(lightDir,44);
+   nearCam.lookAt(focus);nearCam.layers.set(4);nearCam.updateMatrixWorld();
+   U.movingMatrix.value.copy(lightGrid).multiply(nearCam.projectionMatrix).multiply(nearCam.matrixWorldInverse);
+   scene.overrideMaterial=depths;renderer.setRenderTarget(moving);
+   renderer.render(scene,nearCam);scene.overrideMaterial=null;renderer.setRenderTarget(null);
+   U.nearActive.value=1
+ }
  if(reflect){
  mirrorCam.copy(camera);mirrorCam.position.y*=-1;
  let p=camera.getWorldDirection(V());p.y*=-1;
@@ -288,7 +370,8 @@ export function render(reflect=true){
  mirrorCam.layers.disable(3);mirrorCam.layers.set(0);
  renderer.setRenderTarget(mirror);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);
  }
- camera.layers.enable(3);renderer.render(scene,camera);
+ camera.layers.enable(3);
+ if(reflect)finish(scene,camera,U.view.value);else renderer.render(scene,camera);
 }
 const cache={};
 function rgb(c){
@@ -352,13 +435,13 @@ export class Batch {
   else if(stat){
     if(cast&&name!=='glow')mesh.layers.enable(1);
     if(!['metal','paint','glass'].includes(name))mesh.layers.enable(2);
-  }
+  }else if(cast&&name!=='glow')mesh.layers.enable(4);
  }
  if(parent)parent.add(group);
  return group;
  }
 }
-export function shadow(x,z,w,d,alpha=.73){
+export function shadow(x,z,w,d,alpha=.58){
  if(!tex.shadow)texture('shadow',paint(96,96,(g,w,h)=>{let grd=g.createRadialGradient(48,48,10,48,48,48);grd.addColorStop(0,'#000');grd.addColorStop(.49,'#000d');grd.addColorStop(.8,'#0004');grd.addColorStop(1,'#0000');g.fillStyle=grd;g.fillRect(0,0,w,h)}))
  let o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex.shadow,transparent:true,opacity:alpha,depthWrite:false,color:0x0c1016}));
  o.rotation.x=-pi/2;o.position.set(x,.038,z);o.layers.set(3);return o;

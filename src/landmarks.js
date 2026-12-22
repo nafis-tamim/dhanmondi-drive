@@ -1,3 +1,4 @@
+import {portico} from './details.js';
 import {Batch,scene,paint,texture,white,pi,tau,cos,sin} from './render.js';
 const blue=0x1d3c68,bone=0xedece3,slate=0x39444b,wood=0x955736;
 export function crest(g,x,y,scale){
@@ -126,7 +127,7 @@ function classroom(b,block){
  b.frame()
 }
 export function campus(b,block,tree){
- b.frame(-17.7,0,pi/2);
+ b.frame(-17.7,0,pi/2);portico(b);
  const brick=0xa9523c;
  b.box(0,14.3,-6.88,38,19.8,13.4,0xcdbca5);
  for(let i=0;i<6;i++){
@@ -164,7 +165,7 @@ export function campus(b,block,tree){
     let z=-1.85-i*3.4;
     b.box(3.41*s,.48,z,.085,.91,3.42,0x49647a);
     b.box(3.37*s,2.12,z,.105,1.68,2.49,blue);
-    for(let l=-1;l<=1;l++)b.box(3.3*s,2.22,z+l*.756,.04,1.13,.62,0xece3ce);
+    for(let l=-1;l<=1;l++)b.box(3.29*s,2.149,z+l*.737,.058,1.213,.683,0xd0c6ad);
     b.box(1.8*s,3.994,z,1.26,.093,.215,0xfff8d1,'glow')
   }
   b.box(s*3.11,.54,1.64,.24,1.1,.24,0x202d34);b.box(s*3.11,.84,1.64,.25,.25,.25,0xfec438);

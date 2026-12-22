@@ -1,3 +1,4 @@
+import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
 import {T,scene,Batch,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
 import {gap,traffic} from './vehicles.js';
 import {solid} from './world.js';
@@ -33,76 +34,23 @@ function form(b,levels,color,cx=0,parts=18,m='trim'){
    prev=row
  }
 }
-function student(b,tone){
- const shirt=0xf7f7f6,grey=0xe8eaef,navy=0x17202b,hair=0x17171b,m='trim';
- form(b,[[.80,.14,.124],[.922,.177,.131],[.95,.18,.14],[.989,.186,.14],[1.043,.175,.124],[1.267,.211,.143],[1.373,.236,.128],[1.414,.184,.114],[1.454,.091,.085]],shirt);
- form(b,[[.832,.167,.13],[.94,.18,.135],[.98,.18,.14,0,0x121517]],0x21242c);
- b.box(0,.954,-.142,.079,.042,.012,0x8a8a85,'metal');
- form(b,[[1.41,.072,.064],[1.54,.073,.072,-.011]],tone);
- form(b,[[1.488,.024,.024,-.066],[1.514,.073,.081,-.04],[1.56,.094,.101,-.018],[1.617,.101,.109,-.014],[1.683,.102,.106,-.005],[1.735,.083,.09]],tone,0,20);
- form(b,[[1.577,.076,.053,.054],[1.644,.11,.084,.029],[1.696,.111,.13,-.007],[1.741,.108,.127,-.014],[1.779,.079,.099,-.011],[1.793,0,0,0]],hair,0,20);
- for(let i=-5;i<=5;i++){
-   let x=i*.017;
-   b.rod([x,1.704+abs(i)*.004,-.11+.00085*i*i],[x+.038,1.77,-.043],.019,i%3?hair:0x201c1b,m,8,.028);
- }
- b.box(0,1.58,-.124,.021,.046,.023,tone,m);
- b.box(0,1.548,-.119,.043,.006,.006,0x794133,m);
- b.box(0,1.621,-.139,.036,.006,.006,navy,m);
- b.box(0,1.18,-.139,.028,.4,.012,grey,m);
- for(let i=0;i<5;i++)b.box(0,1.35-i*.075,-.147,.009,.009,.008,0xbac1c8,m);
- for(let s of [-1,1]){
-   const x=.047*s;
-   b.box(s*.102,1.59,0,.023,.049,.032,tone,m);
-   b.box(x,1.622,-.113,.027,.009,.008,0x30211b,m);
-   for(let y of [1.598,1.644])b.box(x,y,-.135,.076,.006,.007,navy,m);
-   for(let t of [-1,1])b.box(x+t*.036,1.62,-.135,.006,.046,.007,navy,m);
-   b.rod([s*.084,1.64,-.135],[s*.111,1.619,.008],.004,navy,m);
-   b.rod([.044*s,1.474,-.052],[.104*s,1.391,-.081],.027,shirt,m,7,.035);
-   b.quad([0,1.393,-.135],[.065*s,1.328,-.15],[.112*s,1.413,-.107],[.051*s,1.474,-.078],grey,m);
-   b.rod([.099*s,1.422,-.12],[.015*s,1.1,-.162],.009,0x192133,m,6);
- }
- b.frame(0,0,pi);b.wall(-.091,1.27,.141,.064,.067,white,'emblem',[0,0,.5,1/3]);
- b.box(0,1.067,.172,.091,.117,.01,navy,m);b.wall(0,1.068,.18,.086,.111,white,'emblem',[.501,.005,.997,.331]);b.frame();
- const bag=0x151c29;
- form(b,[[.87,.093,.054,.222],[.9,.159,.092,.214],[.98,.188,.104,.214],[1.286,.189,.114,.2],[1.376,.164,.084,.197],[1.412,.107,.068,.177],[1.431,.018,.011,.159]],bag);
- for(let s of [-1,1]){
-   b.rod([s*.134,1.418,-.103],[s*.158,1.059,-.082],.031,bag,m,8,.021);
-   b.rod([s*.158,1.059,-.082],[s*.157,.963,.192],.021,bag,m,8);
-   b.rod([s*.133,1.416,-.108],[s*.137,1.386,.203],.028,bag,m,7,.035);
-   b.rod([s*.176,1.317,.244],[s*.171,.951,.267],.009,0x303846,m,6);
-   b.rod([s*.041,1.398,.194],[s*.038,1.456,.174],.009,navy,m);
-   b.box(s*.167,1.018,.191,.059,.173,.151,0x222b36,m)
- }
- b.rod([-.04,1.456,.174],[.04,1.456,.174],.009,navy,m);
- b.box(0,1.096,.29,.333,.34,.059,bag,m);
- b.wall(0,1.087,.324,.32,.319,white,'emblem',[.01,.344,.99,.999]);
- for(let y of [1.245,1.309])b.rod([-.152,y,.32],[.152,y,.32],.006,0x414c5b,m);
- b.box(.103,1.21,.329,.012,.062,.008,0x888b84,'metal')
-}
-
 const skin=[0x925734,0xb7744e,0xae7356,0x824d33],denim=[0x1b2839,0x363534,0x212831,0x53677a];
 export function figure(top,trousers,tone,player=false,long=false){
  const group=new T.Group(),body=new T.Group();group.add(body);group.add(shadow(0,0,1.14,.87));
- let face=0x2c201f,hair=0x211b19,bag=player||rand()<.28;
+ let hair=0x211b19,bag=player||rand()<.28;
  let b=new Batch(),m='trim';
- if(player)student(b,tone);else{
- b.rod([0,.825,0],[0,1.37,0],.168,top,m,9,.213);
- b.rod([0,1.34,0],[0,1.442,0],.217,top,m,9,.108);
- b.rod([0,1.398,0],[0,1.539,0],.079,tone,m,7);
- b.rod([0,1.482,-.018],[0,1.588,-.011],.081,tone,m,10,.117);
- b.rod([0,1.588,-.011],[0,1.703,-.006],.117,tone,m,10,.105);
- b.rod([0,1.648,.008],[0,1.742,-.004],.124,hair,m,10,.103);
- b.rod([0,1.737,-.004],[0,1.78,.012],.105,hair,m,9,.05);
- b.box(0,1.612,.069,.179,.158,.102,hair,m);
- b.box(0,1.575,-.128,.028,.039,.028,tone,m);
- for(let i of [-1,1]){
-  b.box(i*.047,1.612,-.119,.033,.015,.011,face,m);b.box(i*.112,1.58,0,.028,.056,.042,tone,m);
-  b.rod([i*.036,1.482,-.069],[i*.158,1.391,0],.037,top,m,5)
- }
+ let pack,neck;
+ if(player){
+   uniform(b,tone);pack=satchel(body);
+   neck=new T.Group();neck.position.y=1.47;body.add(neck);
+   const skull=new Batch();head(skull,tone);
+   const faceGroup=skull.build(neck);faceGroup.position.y=-1.47
+ }else{
+ pedestrian(b,tone,top,m);
  if(top===0xf5f7fc){
-   for(let s of [-1,1])b.rod([.094*s,1.424,-.112],[.009*s,1.138,-.207],.012,0x1a5687,m,5);
-   b.box(0,1.1,-.202,.083,.108,.024,0xe2edff,m);
-   b.box(-.096,1.302,-.199,.061,.065,.014,0x1e699b,m)
+   for(let s of [-1,1])b.rod([.094*s,1.424,-.112],[.009*s,1.138,-.161],.012,0x1a5687,m,5);
+   b.box(0,1.1,-.162,.083,.108,.024,0xe2edff,m);
+   b.box(-.096,1.302,-.132,.061,.065,.014,0x1e699b,m)
  }
  if(long){b.rod([0,.552,0],[0,1.052,0],.23,top,m,9,.181);b.box(0,1.482,.106,.23,.384,.105,hair,m)}
  if(bag){
@@ -124,19 +72,23 @@ export function figure(top,trousers,tone,player=false,long=false){
   thigh.position.set(.102*s,.89,0);calf.position.set(0,-.414,0);
   arm.position.set(s*.213,1.348,0);forearm.position.set(0,-.308,0);
   arm.rotation.z=s*.127;
-  b=new Batch();if(player)form(b,[[-.43,.074,.077],[-.384,.081,.08],[-.33,.079,.085],[-.166,.089,.094],[.04,.093,.113]],trousers);else b.rod([0,.021,0],[0,-.43,0],.098,trousers,m,7,.077);b.build(thigh);
-  b=new Batch();if(player)form(b,[[-.374,.059,.068],[-.302,.065,.068,.005],[-.273,.061,.068,.006],[-.137,.071,.081,.005],[.016,.077,.078]],trousers);else b.rod([0,.033,0],[0,-.397,0],.077,trousers,m,7,.053);
-  b.box(0,-.405,-.049,.139,.088,.244,player?0x191b1f:0x292622,m);
-  b.box(0,-.452,-.049,.146,.03,.251,player?0x34363d:0x302f2d,m);b.build(calf);
-  b=new Batch();b.rod([0,.037,0],[0,-.246,0],.081,top,m,7,.068);
-  b.rod([0,-.233,0],[0,-.32,0],.064,player?top:tone,m,7,.052);b.build(arm);
-  b=new Batch();b.rod([0,.016,0],[0,-.242,0],.056,tone,m,7,.041);
-  b.rod([0,-.231,0],[0,-.344,-.013],.047,tone,m,7,.039);
-  if(player){
-    b.rod([0,.013,0],[0,-.113,0],.066,top,m,12,.061);
-    b.rod([0,-.098,0],[0,-.133,0],.067,0xe8e8e9,m,12,.064);
-    if(s===-1){b.rod([0,-.183,0],[0,-.213,0],.049,0x222632,m,9);b.box(-.046,-.198,0,.021,.046,.043,0x818788,'metal')}
-   }
+  b=new Batch();
+  if(player)leg(b,trousers,true);else b.rod([0,.021,0],[0,-.43,0],.095,trousers,m,8,.072);
+  b.build(thigh);
+  b=new Batch();
+  if(player)leg(b,trousers,false);else{
+    b.rod([0,.033,0],[0,-.397,0],.074,trousers,m,8,.053);
+    b.box(0,-.409,-.049,.132,.088,.238,0x292622,m);
+    b.box(0,-.452,-.049,.139,.03,.251,0x302f2d,m)
+  }
+  b.build(calf);
+  b=new Batch();
+  if(player)detailedArms(b,s,top,tone,true);
+  else{b.rod([0,.037,0],[0,-.211,0],.08,top,m,8,.066);b.rod([0,-.206,0],[0,-.324,0],.061,tone,m,7,.046)}
+  b.build(arm);
+  b=new Batch();
+  if(player)detailedArms(b,s,top,tone,false);
+  else{b.rod([0,.016,0],[0,-.239,0],.052,tone,m,7,.031);b.rod([0,-.228,0],[0,-.355,-.022],.036,tone,m,7,.026)}
   b.build(forearm);limbs.push({s,thigh,calf,arm,forearm});
  }
  scene.add(group);
@@ -164,20 +116,20 @@ export function figure(top,trousers,tone,player=false,long=false){
        b.box(0,-.411,-.048,.153,.031,.09,0x354e6a,m)
      })
    }
-   apparel(6,body,b=>{for(let i of [-1,1]){
-     b.box(i*.047,1.621,-.14,.085,.061,.013,0x091828,'metal');
-     b.box(i*.047,1.651,-.143,.084,.007,.016,0xe4b557,m)
+   apparel(6,neck,b=>{for(let i of [-1,1]){
+     b.box(i*.034,.124,-.125,.064,.044,.009,0x091828,'metal');
+     b.box(i*.034,.146,-.128,.066,.006,.014,0xe4b557,m)
    }})
  }
  return {group,body,limbs,wear(id,on){for(const o of outfit[id]||[])o.visible=on},
  sit(motor=false){
-   body.rotation.set(motor?-.164:.026,0,0);body.position.y=motor?-.12:.074;
+   body.position.z=0;body.rotation.set(motor?-.164:.026,0,0);body.position.y=motor?-.12:.074;
    for(let {thigh,calf,arm,forearm} of limbs){
     thigh.rotation.x=motor?1.01:1.42;calf.rotation.x=motor?-1.72:-1.48;
     arm.rotation.x=motor?1.135:.49;forearm.rotation.x=motor?.445:.835
    }
  },pedal(phase){
-   body.position.y=.071;
+   body.position.set(0,.071,0);body.rotation.z=0;
    body.rotation.y=0;
    body.rotation.x=-.121;
    for(let {s,thigh,calf,arm,forearm} of limbs){
@@ -186,16 +138,29 @@ export function figure(top,trousers,tone,player=false,long=false){
     arm.rotation.x=1.09;
     forearm.rotation.x=.17;
    }
- },step(phase,stride=1,run=0,jump=0){
-   body.rotation.z=0;body.rotation.x=0;
-   body.position.y=jump+stride*.038*(1-abs(cos(phase)));
-   body.rotation.y=.064*stride*cos(phase);
+ },step(phase,stride=1,run=0,jump=0,t=0,land=0){
+   const breathe=sin(2.58*t),bounce=sin(pi*land),idle=1-stride;
+   const sway=player?.015*sin(t*1.12)*idle:0;
+   body.rotation.z=sway-.019*stride*cos(phase);
+   body.rotation.x=-.039*stride-.076*run-.098*bounce-.085*jump;
+   body.position.z=-.85*body.rotation.x;
+   body.position.y=jump+stride*(.024+.029*run)*(1-abs(cos(phase)))-.017*stride-.092*bounce+.004*breathe*idle;
+   body.rotation.y=.084*stride*cos(phase)+sway*2;
+   if(player){
+     neck.rotation.y=-.68*body.rotation.y+.106*idle*sin(.81*t);
+     neck.rotation.x=-.57*body.rotation.x+.012*breathe;
+     pack.position.x=.01*sin(phase-.47)*stride;
+     pack.position.y=.006*breathe+.024*stride*sin(phase*2-.92)+.034*bounce;
+     pack.rotation.y=-.034*sin(phase+.48)*stride
+   }
    for(let {s,thigh,calf,arm,forearm} of limbs){
-    let q=s*sin(phase)*stride;
-    thigh.rotation.x=q*(.483+run*.37)+.075*stride+jump*.41*s;
-    calf.rotation.x=-(.084+max(0,-cos(phase)*s)*(.52+.54*run))*stride-jump*.49;
-    arm.rotation.x=-q*(.42+run*.46)-.068;
-    forearm.rotation.x=.2+.28*stride+run*.67;
+    const q=s*sin(phase)*stride,release=max(0,-cos(phase)*s);
+    thigh.rotation.x=q*(.49+run*.34)+(.061+.173*run)*stride+jump*.45*s+.41*bounce;
+    calf.rotation.x=-(.096+release*(.61+.68*run))*stride-jump*.49-.89*bounce-.044*idle;
+    arm.rotation.x=-q*(.51+run*.33)-.137+.052*s+.02*breathe*idle;
+    arm.rotation.z=s*(.091+.052*stride+.16*jump);
+    forearm.rotation.x=.241+.32*stride+run*.67+.17*release*stride+.52*jump;
+    forearm.rotation.z=-s*.051
    }
  }};
 }

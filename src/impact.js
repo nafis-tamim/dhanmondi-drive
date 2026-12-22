@@ -5,7 +5,7 @@ import * as audio from './audio.js';
 
 const debris=[],shoved=new Set();
 // The fleet shares geometry until an individual vehicle is damaged.
-export function damage(v,power,front=true){
+export function damage(v,power,front=true,point=null){
  if(!v||v.hp<=0)return;
  const strength=min(1,power/55);
  v.hp=max(0,v.hp-power);
@@ -22,13 +22,16 @@ export function damage(v,power,front=true){
    for(let i=0;i<attr.count;i++){
      const {position:base}=orig.attributes;
      const x=base.getX(i),z=base.getZ(i),y=base.getY(i);
-     const weight=clamp((end*z/v.len-.265)*4.35,0,1)**2*strength;
+     const side=point&&abs(point.hz)<.4*v.len;
+     const edge=side?Math.sign(point.hx)*x/v.width:end*z/v.len;
+     const distance=point?(side?abs(z-point.hz)/v.len:abs(x-point.hx)/v.width):0;
+     const weight=clamp((edge-.252)*4.5,0,1)**2*strength*(.13+.87*Math.exp(-distance*distance*4.2));
      if(!weight)continue;
      let fold=(.5+.5*cos(x*9+y*7+z*3));
-     attr.setXYZ(i,attr.getX(i)*(1-.101*weight),max(.141,attr.getY(i)+(.27*fold-.113*y)*weight),
-      attr.getZ(i)-end*weight*min(.88,v.len*.112)*(.41+fold*.56))
+     attr.setXYZ(i,attr.getX(i)*(1-(side?.51:.108)*weight),max(.141,attr.getY(i)+(.27*fold-.113*y)*weight),
+      attr.getZ(i)-(side?.035:end)*weight*min(.88,v.len*.112)*(.41+fold*.56))
    }
-   attr.needsUpdate=true;geom.computeBoundingSphere()
+   attr.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingSphere()
  }
 }
 export function repair(v){
@@ -37,23 +40,20 @@ export function repair(v){
  for(let [mesh,base] of v.panels||[]){mesh.geometry.dispose();mesh.geometry=base}
  v.panels=null;shoved.delete(v)
 }
-export function crash(v,speed,t){
- const s=abs(speed),d=Math.sign(speed),x=-sin(v.yaw)*d,z=-cos(v.yaw)*d;
- const nose={x:v.x+x*v.len*.48,z:v.z+z*v.len*.48};
- let other=null,nearest=v.width*.61;
- for(let a of traffic)if(a!==v&&abs(a.z-v.z)<13&&abs(a.x-v.x)<13){
-   let g=gap(a,nose);
-   if(g<nearest){nearest=g;other=a}
- }
- const delta=s-(other?cos(other.yaw-v.yaw)*other.vel*d:0);
- const power=clamp((delta-2)*(other?2.31:2.7),6,77);
- damage(v,power,speed>0);
+export function crash(v,speed,t,point=null,deltaV=abs(speed)){
+ const d=Math.sign(speed)||1,x=point?-point.nx:-sin(v.yaw)*d,z=point?-point.nz:-cos(v.yaw)*d;
+ const nose=point||{x:v.x+x*v.len*.48,z:v.z+z*v.len*.48};
+ const other=point?.other;
+ const power=clamp((deltaV-1.1)*3.4+(point?.closing||0)*.62,3,85);
+ damage(v,power,point?point.hz<=0:speed>0,point);
  if(other){
-   damage(other,power*.76,(nose.x-other.x)*sin(other.yaw)+(nose.z-other.z)*cos(other.yaw)<0);
+   const dx=nose.x-other.x,dz=nose.z-other.z,c=cos(other.yaw),s=sin(other.yaw);
+   const hit={hx:dx*c-dz*s,hz:dx*s+dz*c};
+   damage(other,clamp(point.push*3.34+point.closing*.44,2,80),hit.hz<=0,hit);
    other.vel=0;other.hitAt=t;
    if(other.parked){
-     const impulse=min(7,(v.type===2?1.05:.53)*s)*(other.type===2?.35:1);
-     other.sx=x*impulse;other.sz=z*impulse;shoved.add(other)
+     const kick=min(10,point.push);
+     other.sx=x*kick;other.sz=z*kick;shoved.add(other)
    }
  }
  audio.crash();
@@ -72,7 +72,8 @@ export function crash(v,speed,t){
 export function fragments(dt,t){
  for(let a of shoved){
    let x=a.x+dt*a.sx,z=a.z+dt*a.sz;
-   if(a.controlled||solid(x,z,a.width*.47)||abs(a.sx)+abs(a.sz)<.22){shoved.delete(a);continue}
+   if(a.controlled||solid(x,z,a.width*.47)||abs(a.sx)+abs(a.sz)<.22||
+      traffic.some(b=>b!==a&&abs(b.x-x)<8&&abs(b.z-z)<8&&gap(b,{x,z})<a.width*.46)){shoved.delete(a);continue}
    a.x=x;a.z=z;a.sx*=Math.exp(-3*dt);a.sz*=Math.exp(-3*dt);
    a.model.group.position.set(x,0,z)
  }
