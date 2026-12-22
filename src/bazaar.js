@@ -1,3 +1,4 @@
+import {cityX,dcZ,marketZ} from './streets.js';
 import {pi,tau,cos,sin,white,Batch,texture,paint,scene} from './render.js';
 export const products=[
  ['মামার চা','রঙ চা',10,'Two minutes of extra sprint speed',0xa11d23],
@@ -15,7 +16,8 @@ export const stalls=[
  [4,-14.87,712],[5,-14.84,715.55],[3,-14.82,719.2],[0,-14.81,722.68],
  [1,-14.82,737],[6,-14.88,740.5],[2,-14.79,744],
  [0,-14.8,412],[2,-14.81,429.2]
-].map(([id,x,z])=>({id,x,z}));
+].map(([id,x,z],i)=>i<3?{id,x:cityX-z,z:x,a:0}:
+ {id,x,z:z>600?marketZ+z-730:z>400?dcZ+z-421:z,a:pi/2});
 export function shopNear(p){
  let result=null,best=3.4;
  for(const q of stalls){const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<best){result=q;best=d}}
@@ -130,10 +132,10 @@ export function bazaar(block,finish){
   }
  }));
  const batches={};
- for(const {x,z,id} of stalls){
+ for(const {x,z,id,a} of stalls){
    let bucket=Math.round(z/88),b=batches[bucket]??=new Batch();
-   b.frame(x,z,pi/2);drawStall(b,id);b.frame();
-   block(x,z,1.12,id<3?1.95:2.56,false,true)
+   b.frame(x,z,a);drawStall(b,id);b.frame();
+   block(x,z,1.12,id<3?1.95:2.56,false,true,a-pi/2)
  }
  for(let [i,b] of Object.entries(batches))finish(b,-14,i*88,false)
 }

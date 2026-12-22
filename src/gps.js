@@ -25,7 +25,7 @@ export function route(p,d){
  function push(p){
   const v=path.at(-1),u=path.at(-2);
   if(v&&dist(v,p)<.01)return;
-  if(u&&Math.abs(dist(u,v)+dist(v,p)-dist(u,p))<.012)path.pop();
+  if(u&&Math.abs(dist(u,v)+dist(v,p)-dist(u,p))<1e-7)path.pop();
   path.push({x:p.x,z:p.z})
  }
  push(a);

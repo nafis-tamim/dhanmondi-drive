@@ -1,8 +1,10 @@
+import {plaques,trainingGate,dhakaCollege,universityGate,shops} from './gates.js';
+import {coast,dcZ,ttcZ,marketZ,labaidZ,bridgeZ,duGate} from './streets.js';
 import {campusArt,paving,curbDetails} from './details.js';
 import {bazaar} from './bazaar.js';
 import {T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white} from './render.js';
 import {edges,nodes,streets,snap,project,inLake} from './streets.js';
-import {campus,frontage,dhakaCollege,newMarket,initBoards,badge} from './landmarks.js';
+import {campus,frontage,newMarket,initBoards,badge} from './landmarks.js';
 export {places,roadAt} from './streets.js';
 export const bounds=[],mapBuildings=[],chunks=[];
 const cells=new Map();
@@ -117,7 +119,7 @@ function cables(b,x,z,len,a){
 function bridge(b,x,z){
  b.frame(x,z);
  const metal=0x314444;
- if(z===115){
+ if(z===bridgeZ){
   for(let i=-6;i<=6;i++){b.box(i*1.99,8.377,0,.063,.11,2.82,0x2c5343);for(let d of [-1,1])b.box(i*1.99,7.41,d*1.4,.077,2.28,.11,0x134036)}
   b.box(0,8.606,0,26.24,.134,3.5,0x1d614c);
   for(let t of [-1,1]){b.box(0,8.46,t*1.69,26.24,.36,.11,0x547a54);for(let j=-11;j<12;j++)b.rod([j,5.39,t*1.46],[j+1,6.86,t*1.46],.041,0x365547)}
@@ -133,7 +135,7 @@ function bridge(b,x,z){
  }
  b.box(0,5.41,0,25.36,.54,3,metal);
  b.box(-4.62,5.96,1.54,7.78,1.73,.16,0xeee9db);
- sign(b,22,-4.62,5.96,1.645,7.68,1.63);
+ sign(b,z===bridgeZ?22:23,-4.62,5.96,1.645,7.68,1.63);
  b.box(4.62,5.96,-1.54,7.78,1.73,.16,0xeee9db);
  b.frame(x,z,pi);sign(b,21,-4.62,5.96,1.645,7.68,1.63);
  b.frame();
@@ -172,12 +174,12 @@ function unit(b,x,z,angle,w,main){
  collider(px,pz,w,d+.34,false,false,angle);b.frame()
 }
 function reserved(e,p){
- if(p.x> -94&&p.x<0&&p.z> -32&&p.z<34)return true;
- if(p.x> -40&&p.x<0&&p.z> -96&&p.z< -42)return true;
- if(p.x>0&&p.x<45&&(p.z> -37&&p.z<38||abs(p.z+244)<27))return true;
- if(p.x<0&&p.x> -201&&(abs(p.z-421)<89||abs(p.z-730)<94))return true;
- if(p.x> -615&&p.x< -403&&p.z<202)return true;
- if(p.x>414&&p.x<883&&p.z>781&&p.z<1022)return true;
+ if(p.x<0&&p.x> -134&&p.z> -118&&p.z<49)return true;
+ if(p.x<0&&p.x> -201&&(abs(p.z-ttcZ)<54||abs(p.z-dcZ)<85||abs(p.z-marketZ)<99))return true;
+ if(p.x>0&&p.x<50&&(abs(p.z-labaidZ)<31||abs(p.z-606)<37||abs(p.z-659)<39))return true;
+ if(p.x> -725&&p.x< -411&&p.z<224)return true;
+ if(p.x>215&&p.x<291&&abs(p.z-duGate[1])<37)return true;
+ if(p.x>410&&p.x<911&&p.z>745&&p.z<966)return true;
  return false
 }
 function finish(b,x,z,cast=true){
@@ -201,11 +203,12 @@ function roadside(e){
    if(!major)b.flat(s*.14,.012,0,.091,length,0xe5ad43,'mark');
    const low=k===0&&e.a.links.length>=3?start-2:0,top=k===n-1&&e.b.links.length>=3?e.length-end-2:0;
    let sidewalk=length-low-top;
+   if(sidewalk<.21)continue;
    curbDetails(b,w,s,low-length/2,sidewalk,major&&main);
    b.flat(s*(w+3.46),.112,(low-top)/2,6.96,sidewalk,white,'pave',[0,0,2.28,sidewalk/3]);
    b.box(s*(w+.048),.072,(low-top)/2,.23,.144,sidewalk,0xcdc7b3,'base',false);
    if(main||major){
-    let steps=round(sidewalk/2.18),len=sidewalk/steps;
+    let steps=max(1,round(sidewalk/2.18)),len=sidewalk/steps;
     for(let j=0;j<steps;j++)b.box(s*(w-.022),.084,(low-top)/2+(j+.5-steps/2)*len,.187,.163,len,j%2?0x3c454a:0xd7cca3,'base',false)
    }
    for(let at of [lo,hi])if((at===0&&low>0||at===e.length&&top>0)&&s===1){
@@ -222,7 +225,7 @@ function roadside(e){
   b.frame();
   if(major&&length>56){
     let lampPoint=e.at(lo+length*.53);
-    if(abs(lampPoint.z)>25||!main)lamp(b,lampPoint.x,lampPoint.z,e.angle,true)
+    if((abs(lampPoint.z)>25||!main)&&hypot(lampPoint.x-duGate[0],lampPoint.z-duGate[1])>13)lamp(b,lampPoint.x,lampPoint.z,e.angle,true)
   }
   for(let s of [-1,1]){
    const first=max(lo,start),last=min(hi,end),units=round((last-first)/(main?18.6:24));
@@ -252,10 +255,9 @@ function roadside(e){
 }
 function lakeDistrict(){
  let b=new Batch();
- const coast=[[-423,-529,-471],[-330,-490,-445],[-276,-486,-425],[-171,-533,-473],[-82,-521,-457],[-41,-532,-442],[12,-543,-463],[53,-539,-482],[91,-533,-479],[136,-531,-460],[167,-495,-476]];
  for(let j=1;j<coast.length;j++){
    const [z,a,c]=coast[j-1],[zz,d,f]=coast[j];
-   if(z===53)continue;
+   if(z===-24)continue;
    b.quad([a,.094,z],[d,.094,zz],[f,.094,zz],[c,.094,z],white,'lake');
    for(let s of [-1,1]){
     let x=s===1?c:a,X=s===1?f:d;
@@ -267,14 +269,14 @@ function lakeDistrict(){
     }
    }
  }
- for(let z of [63,84]){
-  let s=z===63?-1:1;
-  b.box(-506,.425,z,115,.542,.7,0xb3aba0);
-  b.box(-506,1.27,z,115,.09,.11,0x2f6a56);collider(-506,z,115,.65,true);
-  for(let x=-562;x< -449;x+=2.49)b.box(x,.94,z,.151,.7,.149,0x255450);
-  b.frame(-511,z,s===-1?0:pi);sign(b,20,0,1.92,.44,7.68,1.59);b.frame()
+ for(let z of [-22,9]){
+  let s=z===-22?-1:1;
+  b.box(-631,.425,z,115,.542,.7,0xb3aba0);
+  b.box(-631,1.27,z,115,.09,.11,0x2f6a56);collider(-631,z,115,.65,true);
+  for(let x=-686;x< -575;x+=2.49)b.box(x,.94,z,.151,.7,.149,0x255450);
+  b.frame(-631,z,s===-1?0:pi);sign(b,20,0,1.92,.44,7.68,1.59);b.frame()
  }
- finish(b,-500,-114);
+ finish(b,-590,-114);chunks.at(-1).span=530;
 }
 function streetLabel(b,x,z,a,id){
  b.frame(x,z,a);
@@ -283,18 +285,22 @@ function streetLabel(b,x,z,a,id){
  b.frame(x,z,a+pi);badge(b,id,0,3.14,.146,6.76,1.4);b.frame()
 }
 export function initWorld(){
- initAtlas();initBoards();
+ initAtlas();initBoards();plaques();
  let b=new Batch();b.flat(224,0,360,3090,2442,white,'road');b.build(scene,true,false);
- b=new Batch();campus(b,collider,tree);frontage(b,collider,tree);finish(b,-10,-21);
- b=new Batch();dhakaCollege(b,collider,tree);finish(b,-60,421);
- b=new Batch();newMarket(b,collider,tree);finish(b,-40,731);
+ b=new Batch();campus(b,collider,tree);finish(b,-62,-34);
+ b=new Batch();frontage(b,collider,tree);finish(b,-48,-134);chunks.at(-1).span=405;
+ b=new Batch();trainingGate(b,collider,tree);finish(b,-48,ttcZ);
+ b=new Batch();dhakaCollege(b,collider,tree);finish(b,-60,dcZ);
+ b=new Batch();newMarket(b,collider,tree);finish(b,-40,marketZ);
+ b=new Batch();universityGate(b,collider);finish(b,...duGate);
+ b=new Batch();shops(b,collider);finish(b,23,634);
  lakeDistrict();
  for(const e of edges)roadside(e);
  bazaar(collider,finish);
- for(let z of [115,567,834]){
+ for(let z of [bridgeZ,605,784]){
    b=new Batch();bridge(b,0,z);finish(b,0,z)
  }
- for(let [x,z,a,id] of [[-12.74,57,0,33],[12.35,184,pi,17],[43,172,pi/2,35],[12.62,904,0,19],[-725,58,-pi/2,21],[745,298,pi/2,18],[1244,437,pi/2,20],[618,1003,pi/2,22]]){
+ for(let [x,z,a,id] of [[-28,13,pi/2,33],[12.88,61,pi,17],[44,102,pi/2,35],[12.62,788,0,19],[-721,4,-pi/2,21],[743,264,pi/2,18],[1206,432,pi/2,20],[633,876,pi/2,22]]){
    b=new Batch();streetLabel(b,x,z,a,id);finish(b,x,z)
  }
  for(let n of nodes)if(n.links.length===1){
@@ -306,15 +312,15 @@ export function initWorld(){
    collider(n.x,n.z,36,2,false,false,a);b.frame();edge(b,n.x,n.z,131,a);
    finish(b,n.x,n.z)
  }
- for(let j=0;j<4;j++){
-  b=new Batch();const x=466+102*j;b.flat(x,.091,906,102,189,0x618848);
-  for(let i=0;i<27;i++)tree(b,x+range(-46,48),range(832,966),range(9,17));
-  finish(b,x,898)
+ for(let j=0;j<3;j++){
+  b=new Batch();const x=461+92*j;b.flat(x,.091,798,92,101,0x618848);
+  for(let i=0;i<27;i++)tree(b,x+range(-46,48),range(756,838),range(9,17));
+  finish(b,x,798)
  }
 }
 export function seeBlocks(p,fast=false){
  const radius=fast?184:266;
- for(let c of chunks)c.obj.visible=abs(c.x-p.x)<radius&&abs(c.z-p.z)<(c.x===-500?530:radius)
+ for(let c of chunks)c.obj.visible=abs(c.x-p.x)<radius&&abs(c.z-p.z)<(c.span||radius)
 }
 
 function edge(b,x,z,l,a){

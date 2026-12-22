@@ -1,6 +1,6 @@
 import {abs,min,max,clamp,floor,round,hypot,sin,cos,pi,tau,angle,V,scene,Batch} from './render.js';
 import {mapBuildings} from './world.js';
-import {roadAt,districtName,edges,lakeShape,places,northUp,local,bearing,inCampus,snap} from './streets.js';
+import {roadAt,districtName,edges,lakeShape,places,mapOrder,northUp,local,bearing,inCampus,snap} from './streets.js';
 import {route,dist} from './gps.js';
 export {route,dist,snap};
 const $=id=>document.getElementById(id);
@@ -27,11 +27,11 @@ const span=2500,origin={x:266,z:265},pixels=base.width/span;
 export function buildMap(){
  let g=board;g.translate(base.width/2,base.height/2);g.scale(pixels,pixels);g.translate(-origin.x,-origin.z);
  rect(g,origin.x,origin.z,span,span,'#16242e');
- for(let [x,z,w,h]of [[-94,420,152,170],[-496,-85,177,517],[625,893,383,169]])rect(g,x,z,w,h,'#264f46');
+ for(let [x,z,w,h]of [[-69,324,97,84],[-94,453,152,140],[-598,-137,162,569],[625,794,383,102]])rect(g,x,z,w,h,'#264f46');
  g.fillStyle='#237794';g.beginPath();for(let [x,z]of lakeShape)g.lineTo(x,z);g.fill();
  for(let {x,z,w,d,yaw} of mapBuildings){
    g.save();g.translate(x,z);g.rotate(-yaw);
-   const focus=x<0&&x> -81&&z> -24&&z<26;
+   const focus=inCampus(x,z)||x< -17&&x> -64&&z> -70&&z< -17;
    rect(g,0,0,w-.8,d-.8,focus?'#968668':'#334654');g.restore()
  }
  for(let j=0;j<3;j++)for(let e of edges){
@@ -54,7 +54,7 @@ export function unproject(rx,ry){
  let v=northUp(mapCenter);
  return local({x:v.x+mapSpan*(rx-.5),z:v.z+mapSpan*(ry-.5)})
 }
-const iconOffset=i=>zoomed?[0,0]:({0:[-19,0],4:[-12,-20],6:[21,0],5:[0,12]})[i]||[0,0];
+const iconOffset=i=>zoomed?[0,0]:({0:[-28,-5],4:[-7,-23],6:[-29,26],5:[29,16],13:[-18,-4],3:[-15,4],1:[6,-27],7:[-3,31]})[i]||[0,0];
 export function mapTap(x,y){
  let point=unproject(x,y),match=null,threshold=mapSpan*.026;
  for(const [i,l] of places.entries()){
@@ -80,33 +80,36 @@ export function mapUI(p,yaw,nav,where,parked){
   g.save();g.translate(...drawPoint({x,z}));g.rotate(rot-bearing);label(g,title,0,0,sz,tone,true);g.restore();
  }
  if(!zoomed){
-  tag('DHANMONDI',-481,-465,bearing,36,'#8ec0b7');
-  tag('KALABAGAN',271,-352,bearing,28);
-  tag('MIRPUR ROAD',62,455,pi/2,22);tag('GREEN ROAD',270,-123,-1.27,20);
-  tag('ROAD NO. 2',-222,44,0,19);tag('NEW ELEPHANT ROAD',495,155,.28,18);
-  tag('NILKHET ROAD',290,1006,.111,20);tag('AZIMPUR',-179,1136,bearing,27);
-  tag('KATABON RD',483,594,-.68,20);label(g,'SHAHBAG',972,465,21,'#a8bfcd',true);
-  label(g,'DHAKA COLLEGE',283,660,21,'#a8bfcd',true);label(g,'NEW MARKET',337,788,21,'#a8bfcd',true);
-  label(g,'UDVASH',295,409,19,'#ffb5a2',true);label(g,'POPULAR',547,425,18,'#abecff',true);
-  label(g,'CITY COLLEGE',268,455,21,'#f5cd5e',true);label(g,'SCIENCE LAB',542,560,18,'#a8bfcd',true);
-  label(g,'JIGATOLA',94,602,22,'#a8bfcd',true);
-  tag('DHAKA UNIVERSITY',695,1130,bearing,22,'#91bfa7');
-  label(g,'KATABON',823,567,21,'#a8bfcd',true);
+  tag('DHANMONDI',-429,-481,bearing,34,'#8ec0b7');
+  tag('KALABAGAN',344,-348,bearing,26);
+  tag('MIRPUR ROAD',82,430,pi/2,20);
+  tag('GREEN ROAD',256,-170,-1.05,17);
+  tag('NEW ELEPHANT ROAD',495,119,.25,18);
+  tag('AZIMPUR',-100,1101,bearing,26);
+  tag('KATABON RD',483,550,-.68,18);
  }else{
-  tag('MIRPUR ROAD',34,287,pi/2,20);
-  tag('ROAD NO. 2',-180,79,0,19);tag('ROAD NO. 3',-221,-72,0,18);
-  tag('NEW ELEPHANT ROAD',183,218,.155,18);
+  tag('MIRPUR ROAD',34,256,pi/2,20);
+  tag('ROAD NO. 2',-227,-19,0,18);tag('ROAD NO. 3',-217,-138,0,18);
+  tag('NEW ELEPHANT ROAD',171,84,.122,18);
+  tag('NAEM ROAD',-129,390,0,17);tag('NILKHET ROAD',113,849,.126,17)
+ }
+ const names=['CITY COLLEGE','DHANMONDI LAKE','NEW MARKET','DHAKA COLLEGE','HAPPY ARCADE • UDVASH','SCIENCE LAB','POPULAR MEDICAL','JIGATOLA','NILKHET','KATABON','SHAHBAG','LABAID','DHAKA UNIVERSITY','TEACHERS’ TRAINING COLLEGE','DU GATE'];
+ for(const [i,l] of places.entries()){
+   const [x,y]=drawPoint({x:l.dx,z:l.dz}),[dx,dy]=iconOffset(i);
+   if(dx||dy)line(g,[{x,z:y},{x:x+dx,z:y+dy}],l.color,2.5)
  }
  for(let [i,l] of places.entries()){
    let [x,y]=drawPoint({x:l.dx,z:l.dz});
    const [dx,dy]=iconOffset(i);x+=dx;y+=dy;
    if(l===where)dot(g,x,y,31,'#ffcf423d','#ffcb43',4);
-   dot(g,x,y,19,l.color,'#101d27',4);label(g,i+1,x,y,24,'#101f2a');
-   if(zoomed){
-     const left=l.dx<0;
-     g.font='800 21px Barlow,sans-serif';const labelX=x+(left?-1:1)*(30+g.measureText(l.name).width/2);
-     label(g,l.name,labelX,y,21,'#f8f8ec',true)
-   }
+   dot(g,x,y,19,l.color,'#101d27',4);label(g,mapOrder.indexOf(i)+1,x,y,24,'#101f2a');
+   const text=zoomed?l.name:names[i],size=zoomed?21:18;
+   const left=zoomed?l.dx<0:[0,2,3,4,6,8,13].includes(i);
+   g.font='800 '+size+'px Barlow,sans-serif';
+   let labelX=x+(left?-1:1)*(28+g.measureText(text).width/2);
+   const row=zoomed?0:({1:-48,7:9,9:40,10:40,12:39,14:10})[i]||0;
+   if(!zoomed&&[1,9,10,12].includes(i))labelX=x;
+   label(g,text,labelX,y+row,size,zoomed?'#f8f8ec':l.color,true)
  }
  if(where&&!places.includes(where))dot(g,...drawPoint(where),17,'#ffcb42','#101a24',3);
  if(parked&&(zoomed||dist(p,parked)>90)){

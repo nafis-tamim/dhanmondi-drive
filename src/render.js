@@ -109,7 +109,7 @@ function surface(name='base'){
  let defs={};
  if(tex[name])defs.TEX=1;
  if(name==='leaves')defs.FOLIAGE=1;
- if(name==='districtSigns'||name==='bazaar'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
+ if(name==='heritage'||name==='districtSigns'||name==='bazaar'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
  if(name.startsWith('bus'))defs.COACH=1;
  if(name==='glow'||name==='dials')defs.GLOW=1;
  if(name==='walls')defs.WINDOWS=1;

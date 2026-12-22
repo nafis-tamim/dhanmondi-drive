@@ -136,7 +136,7 @@ export function cpu(canvas,world,cam,U){
   let mat=o.matrixWorld.elements;
   let a=mv.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).elements;
   const v=geo.position.array,N=geo.normal.array,uv=geo.uv.array,colors=geo.tint?.array,indices=g.index.array;
-  let isTree=n==='leaves',bright=n==='glow'||n==='dials',sign=n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
+  let isTree=n==='leaves',bright=n==='glow'||n==='dials',sign=n==='heritage'||n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
   drop=!colors;tex=get(m.uniforms?.atlas?.value||m.map);
   mode=isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
   let env=U.ambience.value,light=U.sunlight.value,sky=U.mist.value;

@@ -2,7 +2,8 @@ import {tracks} from './traces.js';
 import {motion,contact,integrate,impulse} from './dynamics.js';
 import {T,scene,camera,canvas,software,renderer,loadArt,resize,render,U,lighting,modes,captureEnv,setShadows,V,min,max,pi,tau,round,cos,sin,floor,clamp,mix,damp,angle,abs,hypot} from './render.js';
 import {initWorld,places,solid,nearby,seeBlocks} from './world.js';
-import {inCampus,inLake,districtName,roadAt} from './streets.js';
+import {animateGates} from './gates.js';
+import {cityX,ttcZ,dcZ,marketZ,arcadeZ,duGate,mapOrder,inCampus,inLake,districtName,roadAt} from './streets.js';
 import {fleet} from './buses.js';
 import {addTraffic,animateTraffic,traffic,depots,closest,gap,take,standRick,motorbike} from './vehicles.js';
 import {initPeople,crowd,platform,driver,placeDriver} from './people.js';
@@ -71,7 +72,7 @@ function chauffeur(step){
  if(d<.55){
   passenger.path.shift();
   if(!passenger.path.length){
-   speed=0;leave();walkTo(31,169.1,.09);audio.ring();toast('সায়েন্সল্যাব  ·  Ride complete!');
+   speed=0;leave();walkTo(31,100,.09);audio.ring();toast('সায়েন্সল্যাব  ·  Ride complete!');
   }
   return
  }
@@ -140,7 +141,7 @@ function adventure(k){
  if(k==='weather'){sky(weather===2?0:2);toast(life.wet?'Rain mode  ·  Rickshaw fare ৳60':'Dry roads  ·  Rickshaw fare ৳30');return}
  if(k==='one'||k==='four'){
    const dc=k==='four';dismissal(clock,dc);
-   walkTo(-8.32,dc?421:0,pi/2);camTilt=.043;
+   dc?walkTo(-8.32,dcZ,pi/2):walkTo(cityX,-8.32,0);camTilt=.043;
    toast((dc?'Dhaka College  ·  4 PM':'City College  ·  1 PM')+'  /  কলেজ ছুটি!');
  }else if(k==='clash'){
    clash(clock);
@@ -155,7 +156,7 @@ function adventure(k){
    }else if(!drive||passenger)walkTo(-5.6,87.86,pi+.31);
    stationary=false;camTilt=drive?.21:.103;
    toast('Desi Clash  ·  Dodge or blow the whistle',2500)
- }else if(k==='tea'){walkTo(-11.92,-5.54,pi/2);camTilt=.015}
+ }else if(k==='tea'){walkTo(cityX+5.54,-11.92,0);camTilt=.015}
  else if(k==='market'){walkTo(-13.365,115.94,.69);camTilt=.037}
  else if(k==='moto'){board(motorbike)}
  else if(k==='taxi'){
@@ -166,9 +167,10 @@ function adventure(k){
    }
    streetRide(v)
  }else if(k==='rickshaw'){board(standRick)}
- else if(k==='newMarket'){walkTo(-12.1,715.6,pi/2)}
+ else if(k==='newMarket'){walkTo(-12.1,marketZ-14.4,pi/2)}
  else if(k==='bridge'){walkTo(-12.4,104.22,pi+.44);camTilt=-.177}
  else if(k==='gate')home();
+ else if(k==='view')viewpoint(13.84,-19.8,1.017,-.299,53,places[0].name)
 }
 function streetUI(){
  const p=point(),action=streetAction(),n=floor(life.time);
@@ -259,7 +261,7 @@ function board(v,quick=false){
  const savedPin=stage===-1?waypoint:null;
  if(drive&&ride!==v)leave();
  if(v.type===3&&!v.unmanned&&!v.controlled){dismount(v,clock);v.unmanned=true}
- chassis=motion();ride=v;take(v);drive=true;lookZoom=1;
+ arrivalLens=0;chassis=motion();ride=v;take(v);drive=true;lookZoom=1;
  yaw=v.yaw;playerPos.set(v.x,v.model.group.position.y,v.z);
  car=v.model;car.group.visible=true;syncRide();
  if(bus()){
@@ -282,9 +284,11 @@ function safeFoot(x,z){
   let px=x+cos(a*tau/12)*k*.52,pz=z+sin(a*tau/12)*k*.52;
   if(!blocked(px,pz,.307))return {x:px,z:pz}
  }
- return {x:-12.21,z:0}
+ return {x:cityX-.36,z:-11.42}
 }
+let arrivalLens=0,arrivalName='';
 function walkTo(x,z,a,quiet=false){
+ arrivalLens=0;
  bridgeTour=null;
  leave();clearRoute();autoRoute=true;
  const q=safeFoot(x,z);
@@ -297,15 +301,24 @@ function home(){
  if(!ride){
   ride=depots[0];car=ride.model;playerPos.set(ride.x,0,ride.z);yaw=ride.yaw
  }
- walkTo(-11.42,.36,pi/2-.009,true);
+ walkTo(cityX-.36,-11.42,-.009,true);
+}
+// Frame street-level landmarks without the backpack covering the inscriptions.
+// Walking or changing cameras returns to the normal view.
+function viewpoint(x,z,yaw,tilt,fov,name){
+ walkTo(x,z,yaw);camTilt=tilt;arrivalLens=fov;arrivalName=name
 }
 function visit(pin){
  const a=snap(pin),e=a.e,side=a.lane>0?1:-1;
  const q=e.at(a.t,side*(e.width+1.16));
  if(pin===places[0])home();
- else if(pin===places[4]){walkTo(-11.52,-55.6,.536);camTilt=-.342}
- else if(pin===places[6]){walkTo(-11.57,.42,-pi/2+.17);camTilt=-.125}
- else if(pin===places[3]||pin===places[2]){walkTo(-11.48,pin.z,pi/2);camTilt=-.257}
+ else if(pin===places[1])viewpoint(-612,-16,.285,.045,61,pin.name);
+ else if(pin===places[4])viewpoint(12.6,arcadeZ,pi/2,-.245,49,pin.name);
+ else if(pin===places[6])viewpoint(-101,-11.55,pi,-.229,49,pin.name);
+ else if(pin===places[11])viewpoint(-12.13,pin.z,-pi/2,-.306,55,pin.name);
+ else if(pin===places[13])viewpoint(11.92,pin.z,pi/2,-.124,27,pin.name);
+ else if(pin===places[3]||pin===places[2])viewpoint(11.92,pin.z,pi/2,-.136,36,pin.name);
+ else if(pin===places[14])viewpoint(duGate[0]-24,duGate[1]-16,-2.16,-.151,36,pin.name);
  else walkTo(q.x,q.z,e.angle+side*pi/2);
  open('');toast(pin.name);
 }
@@ -391,8 +404,8 @@ function navView(){
    let label=nearby?.name;
    if(nearby?.type===2)label=nearby.name+' bus';
    if(nearby)msg=touch?'Tap to ride  ·  '+label:'F   ·   Enter '+label;
-   else if(inside)msg=walker.x< -56?'Room 101   ·   Physics':walker.x< -31?'DCC   ·   Courtyard':'Dhaka City College   ·   Main hall';
-   else if(walker.x< -9&&walker.x> -18&&abs(walker.z)<5)msg='Walk through the college gate';
+   else if(inside)msg=walker.z< -56?'Room 101   ·   Physics':walker.z< -31?'DCC   ·   Courtyard':'Dhaka City College   ·   Main hall';
+   else if(walker.z< -9&&walker.z> -18&&abs(walker.x-cityX)<5)msg='Walk through the college gate';
    $('context').hidden=!msg;
    text('context',msg);
    if(!waypoint){
@@ -400,11 +413,12 @@ function navView(){
     text('place',inside?roadAt(walker.x,walker.z):nearby?nearby.name:districtName(walker.x,walker.z));
     text('distance',inside?'Open city map':nearby?'Enter vehicle  ·  '+(touch?'Tap':'F'):'Explore the city');
    }
-   if(!waypoint&&walker.x< -9&&walker.x>= -16&&abs(walker.z)<5&&sin(camYaw)>.35){
+   if(!waypoint&&walker.z< -9&&walker.z>= -16&&abs(walker.x-cityX)<5&&cos(camYaw)>.35){
      text('place','Dhaka City College');
      text('distance',touch?'Walk through the gate':'W  ·  Walk into campus')
    }
-   if(!waypoint&&abs(walker.z)<5&&walker.x< -9&&sin(camYaw)<-.63)text('place','Popular Medical');
+   if(!waypoint&&abs(walker.x-cityX)<34&&walker.z< -9&&walker.z> -17&&cos(camYaw)<-.63)text('place','Popular Medical');
+   if(!waypoint&&arrivalLens)text('place',arrivalName);
    if(!waypoint&&roadAt(walker.x,walker.z)==='Happy Arcade')text('place','Happy Arcade • Udvash');
    text('action',nearby?'Enter':'Find vehicle')
  }else if(!bus()){
@@ -442,7 +456,7 @@ function swap(){
 function blocked(x,z,r,moving=true){
  if(solid(x,z,r,moving))return true;
  if(!moving)return false;
- const courtyard=inCampus(x,z)||x<0&&x> -182&&abs(z-421)<84||x<0&&x> -105&&abs(z-730)<88;
+ const courtyard=inCampus(x,z)||x<0&&x> -182&&abs(z-dcZ)<72||x<0&&x> -130&&abs(z-ttcZ)<43||x<0&&x> -105&&abs(z-marketZ)<88;
  const q=snap({x,z});
  if(inLake(x,z)||!courtyard&&q.d>q.e.width+19)return true;
  for(let a of traffic){
@@ -472,7 +486,7 @@ function open(panel){
   text('best',record?'Best '+fmt(record):'');
   text('start',stage>=0?'Restart route':'Start route');
   text('routeInfo',fleet[vehicle].name+'  ·  '+sequence.map(n=>places[n].name).join(' / ')+'. Stop inside each marker to board passengers.');
-  all('#places button').forEach((b,i)=>b.classList.toggle('active',waypoint===places[i]));
+  all('#places button').forEach((b,i)=>b.classList.toggle('active',waypoint===places[mapOrder[i]]));
  }
  if(menu){$(menu==='pause'?'menu':menu==='life'?'life':'mapView').scrollTop=0}
  else{canvas.focus({preventScroll:true});last=performance.now();lastNavigation=-1}
@@ -527,6 +541,7 @@ function pulse(k){
  }
  if(k==='KeyH'){if(!audio.sound){audio.toggle();icon($('audio'),'audio');$('audio').setAttribute('aria-pressed',String(audio.sound))}if(drive&&ride.type===3)audio.ring();else audio.horn()}
  if(k==='KeyC'){
+   if(arrivalLens){arrivalLens=0;return}
    camMode=(camMode+1)%(drive?3:2);stationary=false;
    camTilt=camMode===1&&drive?.332:camMode===0?(drive?.178:.138):drive?.111:.03;
    if(drive)camYaw=yaw;
@@ -573,7 +588,8 @@ function setup(){
  options('lights',modes.map(a=>a[0]),sky,0);
 
  options('quality',['Auto','Performance','High'],setQuality,quality);
- for(let [i,l]of places.entries()){
+ for(const [i,id] of mapOrder.entries()){
+  const l=places[id];
   let b=document.createElement('button');b.innerHTML='<b style="background:'+l.color+'">'+(i+1)+'</b>'+l.name;
   b.onclick=()=>mapVisit?visit(l):setPin(l);$('places').appendChild(b)
  }
@@ -592,7 +608,7 @@ function setup(){
  addEventListener('resize',()=>{setScale(scale);if(menu==='map')open('map')});
  let mx=0,my=0;
  const fingers=new Map();
- const zoomBy=k=>{lookZoom=clamp(lookZoom*k,drive?.65:.48,1.68)};
+ const zoomBy=k=>{arrivalLens=0;lookZoom=clamp(lookZoom*k,drive?.65:.48,1.68)};
  const spread=()=>{
    const [a,b]=fingers.values();
    return max(12,hypot(a.x-b.x,a.y-b.y))
@@ -645,7 +661,7 @@ function contacts(x,z,a){
    const rest=nearby(x+sin(a)*side*3.55,z+cos(a)*side*3.55);
    if(rest!==cells)for(const o of rest)test(o)
  }
- if(x<-9&&x>-38&&abs(z)<11)test({x:-23,z:0,w:6.15,d:4.21,c:1,s:0});
+ if(z<-9&&z>-38&&abs(x-cityX)<11)test({x:cityX,z:-23,w:4.21,d:6.15,c:1,s:0});
  const q=snap({x,z});
  if(q.d>q.e.width+16||inLake(x,z)){
    const len=max(.01,q.d);
@@ -702,6 +718,7 @@ function advance(p,step,A,W,hand){
 function physics(step){
  const A=+act('KeyA')-act('KeyD'),W=+act('KeyW')-act('KeyS'),hand=act('Space');
  let p=point();
+ if(A||W||hand||drive)arrivalLens=0;
  if(A||W){if(stationary){stationary=false;dragUntil=0;if(drive)camYaw=yaw+introYaw}if(drive&&stage>=0)started=true}
  if(bridgeTour)walkBridge(step);
  else if(passenger)chauffeur(step);
@@ -730,10 +747,11 @@ function physics(step){
 }
 function cameraUpdate(){
  let p=point();
- const fov=max(!drive?stationary?68:63:camMode===2?68:54,camera.aspect<.9?min(85,57+(.96-camera.aspect)*61):54)+abs(speed)*.194;
+ const viewing=!drive&&arrivalLens;
+ const fov=viewing?min(85,max(arrivalLens,arrivalLens/max(.46,camera.aspect)*1.25)):max(!drive?stationary?68:63:camMode===2?68:54,camera.aspect<.9?min(85,57+(.96-camera.aspect)*61):54)+abs(speed)*.194;
  if(abs(fov-camera.fov)>.016){camera.fov=fov;camera.updateProjectionMatrix()}
  if(!drive){
-  hero.group.visible=camMode===0;hero.group.position.copy(walker);hero.group.rotation.set(0,heroYaw,0,"YXZ");
+  hero.group.visible=camMode===0&&!viewing;hero.group.position.copy(walker);hero.group.rotation.set(0,heroYaw,0,"YXZ");
   hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,jump,clock,landing)
  }else if(ride.type===3||ride.type===4){
   hero.group.visible=camMode!==2;
@@ -758,7 +776,7 @@ function cameraUpdate(){
  }
  if(!drive&&stationary&&camera.aspect<.91)tilt=-.155;
  let dx=sin(az),dz=cos(az);
- const first=drive?camMode===2:camMode===1;
+ const first=drive?camMode===2:camMode===1||viewing;
  if(first){
   camera.position.copy(p);
   if(drive){
@@ -843,7 +861,7 @@ function visuals(){
  updateStreet();cameraUpdate();bubbles();
  marker(waypoint,p,clock);
  tracks(drive&&!passenger?ride:null,chassis,p,yaw,clock,weather===2,fastMode());
- seeBlocks(p,fastMode());setShadows(p);
+ animateGates(p,dt,life.rush);seeBlocks(p,fastMode());setShadows(p);
  render(!fastMode(),p);
  if(weather===2)rainfall();
  if(drive)gauge(speed*3.6,brake,ride.type===3?null:chassis.gear);
@@ -866,7 +884,7 @@ function loop(t){
  if(menu||document.hidden||rotateScreen.matches){last=t;return}
  let raw=(t-last)/1000;if(raw<.0021)return;
  last=t;dt=clamp(raw,.001,.31);clock+=dt;frame++;
- const moving=!stationary||life.rush&&abs(point().z-life.rush.z)<46||inClash(point());
+ const moving=(!stationary&&!arrivalLens)||life.rush&&abs(point().z-life.rush.z)<46||inClash(point());
  if(quality===0){
    // Adapt within the first few movement frames on a slow device.
    // Keep still shots sharp and give the new scale time to settle.

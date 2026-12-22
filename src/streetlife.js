@@ -1,3 +1,4 @@
+import {cityX,dcZ} from './streets.js';
 import {Batch,pi,sin,cos,floor,min,max,abs,clamp,hypot} from './render.js';
 import {traffic,gap} from './vehicles.js';
 import {damage} from './impact.js';
@@ -13,7 +14,7 @@ const centre=100;
 const near=(p,x,z,d)=>hypot(p.x-x,p.z-z)<d;
 export function dismissal(t,dc){
  life.time=dc?960:780;
- life.rush={start:t,z:dc?421:0,dc};
+ life.rush={start:t,z:dc?dcZ:0,dc};
  for(let w of students)delete w.hit
 }
 export function dismount(v,t){
@@ -72,7 +73,7 @@ function rush(out,t,p){
  const r=life.rush;if(!r)return;
  let age=t-r.start;
  if(age>48){life.rush=null;return}
- if(!near(p,-8,r.z,90))return;
+ if(!near(p,r.dc?-8:cityX,r.z,90))return;
  for(let i=0;i<students.length;i++){
    const w=students[i],lane=i%7,row=floor(i/7),u=age-row*.84-(i%4)*.16;
    if(u<0||u>21)continue;
@@ -80,13 +81,15 @@ function rush(out,t,p){
    const turn=34.85+(i%3)*.59,side=(row+lane)%2===0?1:-1;
    let x=-23+min(turn,progress),z=r.z+z0*(1+clamp((x+14)*.15,0,1.4))+side*max(0,progress-turn);
    if(progress>turn)z+=side*.37*sin(i*5);
-   // Bend around waiting vehicles instead of walking into their sides.
+   // Resolve parked traffic in the gate's local coordinates.
    for(const a of traffic){
-     if(!a.parked||a.controlled||abs(a.z-r.z)>11||abs(a.x-x)>3)continue;
+     const ax=r.dc?a.x:a.z,az=r.dc?a.z:cityX-a.x;
+     if(!a.parked||a.controlled||abs(az-r.z)>11||abs(ax-x)>3)continue;
      const h=a.len*.5+.39;
-     if(abs(z-a.z)<h)z+=(a.z>r.z?-1:1)*(h-abs(z-a.z))*clamp((3-abs(a.x-x))/(2.69-a.width*.5),0,1)
+     if(abs(z-az)<h)z+=(az>r.z?-1:1)*(h-abs(z-az))*clamp((3-abs(ax-x))/(2.69-a.width*.5),0,1)
    }
-   out.push({w,uniform:true,x,z,yaw:progress<turn?-pi/2:side>0?pi:0,phase:u*9+i,run:true,raise:i%17===0})
+   if(!r.dc)[x,z]=[cityX-z,x];
+   out.push({w,uniform:true,x,z,yaw:(progress<turn?-pi/2:side>0?pi:0)-(r.dc?0:pi/2),phase:u*9+i,run:true,raise:i%17===0})
  }
 }
 function incident(out,t,dt,p,v,callbacks){
@@ -176,6 +179,6 @@ export function extras(t,dt,p,v,callbacks){
      out.push({w:a.queue[i],x:a.x+x*cos(a.yaw)+z*sin(a.yaw),z:a.z+z*cos(a.yaw)-x*sin(a.yaw),yaw:a.yaw-pi/2,phase:u*16})
    }
  }
- audio.ambience(t,bell,bus,inClash(p),!!life.rush&&abs(p.z-life.rush.z)<48);
+ audio.ambience(t,bell,bus,inClash(p),!!life.rush&&near(p,life.rush.dc?-8:cityX,life.rush.z,48));
  return out
 }

@@ -1,6 +1,6 @@
 import {T,V,scene,pi,tau,cos,sin,rand,range,pick,abs,hypot,max,min,floor,clamp,dark,white,Batch,shadow} from './render.js';
 import {sign,solid} from './world.js';
-import {streets,along,inLake} from './streets.js';
+import {cityX,ttcZ,dcZ,marketZ,streets,along,inLake} from './streets.js';
 import {coach,fleet} from './buses.js';
 const rubber=0x14161b,trim=0x1b2227,glass=0x0b1820,chrome=0xbac4c4,red=0xff2315;
 export function wheel(r=.362,w=.284,detail=true,coach=false){
@@ -368,18 +368,18 @@ export function addTraffic(){
   scene.add(model.group);traffic.push(v);return v
  }
  // The student starts between the coach stop and the open gate.
- depots.push(add(2,-6.44,-6.33,0,0),add(2,-6.44,15.82,pi,1),add(2,6.44,-11.87,pi,2),
-   add(2,6.47,418,pi,3),add(2,-8.88,111,0,4),add(2,-8.88,124,0,5),add(2,-8.88,137,0,6));
+ depots.push(add(2,cityX+6.33,-6.44,-pi/2,0),add(2,-6.44,19.82,pi,1),add(2,6.44,-17.87,pi,2),
+   add(2,6.47,dcZ+14,pi,3),add(2,-8.88,111,0,4),add(2,-8.88,124,0,5),add(2,-8.88,137,0,6));
  motorbike=add(4,-9.61,-15.44,0);
- add(4,9.27,8.53,pi);add(4,-9.39,427,0);add(4,8.75,152,pi);
- for(let z of [95,98.1,101.2,104.3,147,150,153,157,426,434,691,695]){
-   if(z!==426)add(3,z>440?-9.45:9.34,z,pi)
+ add(4,9.27,27.53,pi);add(4,-9.39,dcZ-13,0);add(4,8.75,152,pi);
+ for(let z of [95,98.1,101.2,104.3,147,150,153,157,dcZ+9,dcZ+13,marketZ+9,marketZ+13]){
+   add(3,z>440?-9.45:9.34,z,pi)
  }
- add(0,-9.03,5.78,0);add(1,9.25,3.8,pi);add(1,-9.16,-45.87,0);
+ add(0,-9.03,31.78,0);add(1,9.25,-27.8,pi);add(1,-9.16,-45.87,0);
  add(0,8.92,14.81,pi);add(0,-9,-70,0);
- for(let [x,z,yaw]of [[-9.54,24,0],[-9.63,-56.97,-.08],[9.4,22,pi],[-9.22,417,.14],[9.3,727,pi],[-9.2,706,0],[-317,70,pi/2],[224,185,1.71],[10,-78,pi]])add(3,x,z,yaw);
+ for(let [x,z,yaw]of [[-9.54,24,0],[-9.63,-56.97,-.08],[9.4,22,pi],[-9.22,dcZ-22,.14],[9.3,marketZ-7,pi],[-9.2,marketZ-24,0],[-317,-8,pi/2],[10,-78,pi]])add(3,x,z,yaw);
  standRick=traffic.find(o=>o.type===3&&o.z===24);
- for(let z of [-447,-227,-152,42,193,298,386,429,507,661,719,764,868]){
+ for(let z of [-447,-227,-152,42,193,298,391,410,507,661,719,775]){
    for(let i of [-1,1])add(rand()<.49?0:1,i*9.14,z+i*2.9,i<0?0:pi)
  }
  for(const way of streets){
@@ -390,6 +390,7 @@ export function addTraffic(){
     let pos=(k+range(.15,.84))*way.length/total,lane=side*(main?3.52:way.width*.49);
     let type=busy&&k%4===2?2:rand()<.43?1:0;
     let {x,z,angle}=along(way,pos,lane);
+    if(way.id===1&&x> -154)continue;
     if(main&&abs(z)<53){pos+=112;({x,z,angle}=along(way,pos,lane))}
     if(traffic.some(v=>hypot(v.x-x,v.z-z)<7.8)||solid(x,z,1))continue;
     let cruise=(type===2?7.8:type===1?6.45:9.56)+range(-.58,2.86);
@@ -425,10 +426,11 @@ export function animateTraffic(dt,t,focus,player,ped,fast=false,crossing=null,ra
     goal=min(goal,max(0,(df-(a.len+len*f+wid*g)*.5-(walk?2.44:1.09))*1.31));
    };
    if(ped)check(ped.x,ped.z,.65,.65,0,true);
+   if(way.id===1&&crossing?.dc===false&&abs(a.x-cityX)<29)check(cityX,a.z,3,.6,0,true);
    if(way.id===0){
-    if(crossing&&Math.abs(a.z-crossing.z)<29)check(a.x,crossing.z,.6,3,0,true);
+    if(crossing&&crossing.dc!==false&&Math.abs(a.z-crossing.z)<29)check(a.x,crossing.z,.6,3,0,true);
     if(a.type===2){
-     const stop=[-92,17,121,410,724].find(z=>Math.abs(z-a.z)<6.5&&a.stop!==z);
+     const stop=[-92,17,121,ttcZ,dcZ,marketZ].find(z=>Math.abs(z-a.z)<6.5&&a.stop!==z);
      if(stop!==undefined&&side*(stop-a.z)>=0){a.hold=t+4.3;a.stop=stop}
      if(t<a.hold)goal=0;
      const open=t<a.hold-.37&&a.vel<.56;

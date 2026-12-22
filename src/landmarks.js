@@ -1,3 +1,5 @@
+import {campusOnRoad2,cityCorner} from './gates.js';
+import {marketZ,labaidZ,arcadeZ} from './streets.js';
 import {portico} from './details.js';
 import {Batch,scene,paint,texture,white,pi,tau,cos,sin} from './render.js';
 const blue=0x1d3c68,bone=0xedece3,slate=0x39444b,wood=0x955736;
@@ -127,6 +129,10 @@ function classroom(b,block){
  b.frame()
 }
 export function campus(b,block,tree){
+ campusOnRoad2(b,block,tree,building);
+ cityCorner(b,block,tree)
+}
+function building(b,block,tree){
  b.frame(-17.7,0,pi/2);portico(b);
  const brick=0xa9523c;
  b.box(0,14.3,-6.88,38,19.8,13.4,0xcdbca5);
@@ -204,7 +210,7 @@ function glassTower(b,x,z,w,stories,face,block,shade=0x356081){
  let height=5+stories*3.18;
  b.frame(x,z,face);
  b.box(0,height*.5,-10.5,w,height,18.6,0xc8d0d2);
- block(x-Math.sin(face)*10.5,z,18.6,w);
+ block(x-Math.sin(face)*10.5,z-Math.cos(face)*10.5,w,18.6,false,false,face);
  b.wall(0,2,-1.153,w-.2,3.75,0x1a313e,'glass');
  for(let k=0;k<6;k++)b.box((k/5-.5)*(w-1.3),2.19,-.7,.54,4.38,1.55,0xe9e6df);
  for(let i=0;i<stories;i++){
@@ -226,7 +232,7 @@ function glassTower(b,x,z,w,stories,face,block,shade=0x356081){
 }
 export function frontage(b,block,tree){
  // Happy Arcade on the next corner, shared sign over the shops.
- glassTower(b,-17.45,-68,38.2,7,pi/2,block,0xb7c8ce);
+ glassTower(b,-17.45,arcadeZ,38.2,7,pi/2,block,0xb7c8ce);
  b.box(0,4.5,.43,37.9,2.03,1.1,0x1e2332);
  badge(b,8,0,4.49,1.01,14.13,1.85);
  b.box(0,9.75,.4,34,3,.91,0xddd9c8);
@@ -236,15 +242,15 @@ export function frontage(b,block,tree){
  badge(b,11,13.16,9.76,.91,5.97,2.81);
  badge(b,11,-13.16,9.76,.91,5.97,2.81);
  for(let j=0;j<6;j++)b.wall((j-2.5)*6.15,1.81,.087,5.17,3.15,white,'store',[(j%4)/4,.5,(1+(j%4))/4,1]);
- for(const z of [-52,-84]){
+ for(const z of [arcadeZ+16,arcadeZ-16]){
   b.frame(-15.14,z,0);b.box(0,6.8,0,5.86,3.17,.30,blue);
   b.frame(-15.14,z+.18,0);badge(b,9,0,6.79,0,5.8,3.14);
  b.frame(-15.14,z-.18,pi);badge(b,9,0,6.79,0,5.8,3.14);
  }
  b.frame();
  for(let k=0;k<2;k++){
-   let z=k===0?10:-18,w=k===0?30:25;
-   glassTower(b,17,z,w,k===0?10:9,-pi/2,block,k===0?0xc6ecff:0x9acce2);
+   let x=k===0?-105:-76,w=k===0?30:26;
+   glassTower(b,x,16.35,w,k===0?10:9,pi,block,k===0?0xc6ecff:0x9acce2);
    b.box(0,5.61,.505,w-.8,2.84,.59,0x145449);
    badge(b,k===0?3:4,0,6.05,.815,w-4,1.77);badge(b,k===0?5:6,0,4.72,.82,4.25,.9);
    badge(b,k===0?38:29,0,3.53,.78,w-4,.89);
@@ -261,48 +267,18 @@ export function frontage(b,block,tree){
    }
  }
  b.frame();
- glassTower(b,16.7,-244,30,10,-pi/2,block,0xcde6f1);
+ glassTower(b,16.7,labaidZ,30,10,-pi/2,block,0xcde6f1);
  badge(b,16,0,4.55,.73,12.2,2.47);
  b.frame();
- for(let [x,z,h]of [[-12.44,18,9.7],[-12.1,-21,11.32],[-13,-91,10.3],[12.44,24,9.7],[13,-36,10.3],[13,-214,11.6]])tree(b,x,z,h);
- // Bracketed street banner visible from the campus.
- b.frame(-12.68,-17.79,0);b.box(0,4.5,0,.13,8.8,.13,slate);b.box(0,5.5,0,3.19,1.43,.12,slate);
+ for(let [x,z,h]of [[-134,-13,9.7],[-112,-13,10.6],[-53,-13,11.32],[-13,-106,8.3],[-124,13,9.7],[-59,13,10.3],[13,-278,11.6]])tree(b,x,z,h);
+ b.frame(-13.21,-71,0);b.box(0,4.5,0,.13,8.8,.13,slate);b.box(0,5.5,0,3.19,1.43,.12,slate);
  badge(b,9,0,5.5,.073,3.14,1.39);
- b.frame(-12.68,-17.79,pi);badge(b,9,0,5.5,.073,3.14,1.39);b.frame()
-}
-export function dhakaCollege(b,block,tree){
- b.frame(-16.4,421,pi/2);
- for(let i of [-1,1]){
-  b.box(i*6.41,3.45,0,1.71,6.9,2.24,wood);
-  b.wall(i*6.41,3.48,1.136,1.63,6.72,white,'brick',[0,0,.85,4]);
-  b.box(i*6.41,6.96,0,2.24,.24,2.61,bone);
-  b.box(i*6.41,1.09,0,2.05,2.18,2.57,0xd8c7a7);
-  b.box(43*i,.88,-.39,72.4,1.76,.53,0xb78469);
-  for(let j=0;j<26;j++){
-   let x=i*(7.94+j*2.79);
-   b.box(x,1.42,-.35,.476,2.84,.69,wood);
-   for(let t=0;t<6;t++)b.box(x+i*t*.46,2.16,-.29,.046,1.49,.084,slate)
-  }
-  b.box(43*i,2.69,-.31,72,.1,.11,slate);block(-16.7,421-i*42.6,1.54,74.31);
- }
- b.box(0,5.41,.24,11.28,2.51,1.81,0x224839);
- badge(b,12,0,5.95,1.17,10.98,1.38);badge(b,13,0,4.73,1.17,9.81,.94);
- b.box(0,6.77,.21,12,.27,2.27,0xffebc3);
- b.flat(0,.085,-93,161,184,0x688641);
- b.flat(0,.127,-75,9.5,153,white,'pave',[0,0,3,45]);
- b.box(0,6.24,-135,113,12.48,16,0xe8d9ae);block(-151.4,421,16,113);
- for(let y of [2,6,10])windowRow(b,110,2.46,-126.94,y,26);
- for(let j=-6;j<=6;j++)b.box(j*5.82,6.71,-125.74,.62,13.42,1.95,bone);
- b.box(0,13.65,-125,74,.86,4.1,bone);
- badge(b,13,0,12.83,-122.9,21,2.11);
- b.frame();
- for(let i=0;i<16;i++)for(let s of [-1,1])tree(b,-23-i*6.22,421+s*(8.34+(i%3)*1.38),13+(i%4));
- for(let j=0;j<15;j++)for(let s of [-1,1])tree(b,-24,421+s*(15+j*4.3),10+j%4)
+ b.frame(-13.21,-71,pi);badge(b,9,0,5.5,.073,3.14,1.39);b.frame()
 }
 export function newMarket(b,block,tree){
- b.frame(-16,730,pi/2);
+ b.frame(-16,marketZ,pi/2);
  for(let s of [-1,1]){
-  b.box(47*s,4,-11,80,8,22,0xe8c7a5);block(-27,730-47*s,22,80);
+  b.box(47*s,4,-11,80,8,22,0xe8c7a5);block(-27,marketZ-47*s,22,80);
   for(let j=0;j<14;j++){
     let x=s*(10+j*5.64);
     b.wall(x,1.93,.01,5.3,3.62,white,'store',[j%4/4,.5,(1+j%4)/4,1]);
@@ -317,7 +293,7 @@ export function newMarket(b,block,tree){
  b.box(0,9.51,0,18,2.74,3.12,0xd8c195);badge(b,14,0,9.6,1.59,15.4,2.32);
  b.flat(0,.121,-45,174,90,white,'pave',[0,0,32,21]);
  for(let j=-5;j<=5;j++){
-  b.box(j*9,3,-45,8.91,6,12,0xf6dab4);block(-61,730-j*9,12,8.91);
+  b.box(j*9,3,-45,8.91,6,12,0xf6dab4);block(-61,marketZ-j*9,12,8.91);
   b.wall(j*9,2,-38.93,8.8,3.67,white,'store',[(j+5)%4/4,0,((j+5)%4+1)/4,.5])
  }
  b.frame()

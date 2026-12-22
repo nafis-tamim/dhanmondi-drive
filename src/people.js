@@ -2,7 +2,7 @@ import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
 import {T,scene,Batch,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
 import {gap,traffic} from './vehicles.js';
 import {solid} from './world.js';
-import {edges} from './streets.js';
+import {edges,cityX} from './streets.js';
 import {paint,texture,tau} from './render.js';
 import {crest,udLogo} from './landmarks.js';
 function kit(){
@@ -210,6 +210,10 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
  if(!walkers.length){
    for(let i=0;i<4;i++)walkers.push({h:false,start:-21,end:27,fixed:-12.7-i*.38,v:i%2?.76:-.85,pos:-18+i*11.33,a:i*2.2});
    for(let i=0;i<5;i++)walkers.push({h:i>2,start:i>2?-51:-8,end:i>2?-34:8,fixed:i>2?7:-33-i*9,v:i%2?.63:-.77,pos:i>2?-41:2.77*i,a:i});
+   for(let w of walkers){
+    if(w.h){w.fixed=cityX-w.fixed;w.h=false}
+    else{const start=w.start;w.start=cityX-w.end;w.end=cityX-start;w.pos=cityX-w.pos;w.v*=-1;w.h=true}
+   }
    for(const e of edges)for(let i=0;i<Math.ceil(e.length/(e.width>8?29:59));i++){
      let side=i%2===0?1:-1;
      walkers.push({e,start:8,end:e.length-8,fixed:side*(e.width+range(1.32,3.25)),v:pick([-1,1])*range(.74,1.37),pos:range(9,e.length-9),a:range(-pi,pi)})

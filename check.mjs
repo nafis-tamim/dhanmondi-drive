@@ -9,12 +9,12 @@ const {mapBuildings,initWorld,solid}=await import('./src/world.js');
 const {fleet}=await import('./src/buses.js');
 const {depots,addTraffic,animateTraffic,traffic,closest,take,gap}=await import('./src/vehicles.js');
 const {route,dist}=await import('./src/gps.js');
-const {places,edges,snap,geo,latlon,streets}=await import('./src/streets.js');
+const {cityX,ttcZ,dcZ,marketZ,places,edges,snap,geo,latlon,streets,gates,roadAt,inCampus,mapOrder}=await import('./src/streets.js');
 const {initPeople}=await import('./src/people.js');
 initWorld();addTraffic();initPeople();scene.updateMatrixWorld();
 assert.equal(depots.length,7);
 assert.equal(new Set(traffic.map(v=>v.model.group)).size,traffic.length);
-assert.equal(closest({x:-11.42,z:.36}),depots[0]);
+assert.equal(closest({x:cityX-.36,z:-11.42}),depots[0]);
 for(const v of depots){
  assert.equal(v.model.tires.length,4);
  assert.equal(v.model.doors.length,2);
@@ -26,10 +26,27 @@ for(const v of depots){
  }
 }
 // The starting walk leads continuously through the hall to Room 101.
-for(let x=-11.42;x> -69;x-=.25)assert(!solid(x,.36+(x+11.42)*.009,.31));
+for(let z=-11.42;z> -69;z-=.25)assert(!solid(cityX-.36-(z+11.42)*.009,z,.31));
+assert(inCampus(cityX,-35)&&roadAt(cityX,-58)==='Classroom 101');
+assert(gates.city[1]<0&&gates.popular[1]>0);
+assert.equal(snap(places[0]).e.way.name,'Road No. 2');
+assert.equal(snap(places[6]).e.way.name,'Road No. 2');
+assert.deepEqual([...mapOrder].sort((a,b)=>a-b),places.map((_,i)=>i));
+const south=mapOrder.slice(0,9).map(i=>places[i]);
+for(let i=1;i<south.length;i++)assert(south[i-1].z<south[i].z);
+for(const z of [ttcZ,dcZ,marketZ])for(let x=-12;x> -41;x-=.25)assert(!solid(x,z,.32));
+assert.equal(snap(places[14]).e.way.name,'Nilkhet Road');
+assert.equal(snap(places[5]).e.way.name,'New Elephant Road');
+const campusRoute=route(places[0],places[2]).path;
+assert(campusRoute.some(p=>dist(p,{x:0,z:0})<.1));
+// The street-level reference is on Road No. 2 in front of Popular Medical.
+const panorama=geo(23.739372,90.3823403);
+assert.equal(snap(panorama).e.way.name,'Road No. 2');
+assert(snap(panorama).d<4&&Math.abs(panorama.x-gates.popular[0])<7);
+assert(dist(geo(23.73261952,90.3873802),{x:gates.du[0],z:gates.du[1]})<7);
 for(const e of edges)for(let t=12;t<e.length-12;t++)for(const s of [-1,1]){
  const p=e.at(t,s*e.width*.42);
- assert(!solid(p.x,p.z,1.27),e.way.name+' lane blocked');
+ assert(!solid(p.x,p.z,1.27),e.way.name+' lane blocked '+JSON.stringify(p));
 }
 for(const a of places){
  const {lat,lon}=latlon(a);
@@ -59,7 +76,7 @@ scene.traverse(o=>{
 const {finishMaterial}=await import('./src/finish.js');
 programs.finish=[finishMaterial.fragmentShader,finishMaterial.vertexShader,{}];
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(programs));
-const focus={x:-11.42,z:.36};
+const focus={x:cityX-.36,z:-11.42};
 for(let frame=0;frame<800;frame++)animateTraffic(.05,frame*.05,focus,null,focus);
 for(const v of traffic){
  assert(Number.isFinite(v.x+v.z+v.yaw));
@@ -79,7 +96,7 @@ const {motorbike,standRick}=await import('./src/vehicles.js');
 assert.equal(standRick.model.tires.length,3);
 assert.equal(motorbike.model.tires.length,2);
 assert.equal(new Set(stalls.map(s=>s.id)).size,products.length);
-for(const s of stalls)assert.equal(shopNear({x:s.x+1.56,z:s.z}).id,s.id);
+for(const s of stalls)assert.equal(shopNear({x:s.x+1.56*Math.sin(s.a),z:s.z+1.56*Math.cos(s.a)}).id,s.id);
 const {caption}=await import('./src/audio.js');
 for(let i=0;i<6;i++)assert(caption(i).length>0);
 for(const path of ['src/audio.js','src/main.js','src/streetlife.js','build.mjs']){
@@ -102,7 +119,7 @@ for(let dc of [true,false]){
  dismissal(1,dc);
  const seen=new Set();
  for(let t=1;t<=48;t+=.5){
-   const rows=extras(t,.5,{x:-10,z:dc?421:0},null,callbacks);
+   const rows=extras(t,.5,{x:dc?-10:cityX,z:dc?dcZ:-10},null,callbacks);
    for(const e of rows)if(e.uniform)seen.add(e.w)
  }
  assert.equal(seen.size,224)

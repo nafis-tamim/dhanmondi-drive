@@ -2,7 +2,7 @@
 
 **[Play in your browser](https://nafis-tamim.github.io/dhanmondi-drive/)** · [Download the offline game](https://github.com/nafis-tamim/dhanmondi-drive/raw/refs/heads/main/docs/Dhanmondi-Drive.html) · [Made by Nafis Tamim](https://nafis-tamim.github.io/)
 
-Start on Mirpur Road in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
+Start at the main entrance on Road No. 2 in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
 
 Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
 
@@ -29,11 +29,13 @@ Press **G** or tap the gold **Street Life** button for a shortcut to an event or
 
 ## Explore Dhaka
 
-Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on foot. Choose one of 13 places or click a street. Use **Zoom in** for a closer view. The blue P marks your last vehicle.
+Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on foot. Choose one of 15 places or click a street. Try **6** for Govt. Teachers’ Training College, **7** for Dhaka College and **10** for the DU gate. Move or press **C** to leave the arrival view. Use **Zoom in** for a closer view. The blue P marks your last vehicle.
 
 - Cross the road from the City College gate to find the glass frontage of Popular Medical.
 - Follow Mirpur Road north to Happy Arcade and look for the red উদ্ভাস sign.
-- Head south past Science Lab to Dhaka College, New Market and Nilkhet.
+- Use **G → City sign** for a view of the upper sign on the Mirpur Road side of the college.
+- Head south from Science Lab. The west side of Mirpur Road passes the entrance to Govt. Teachers’ Training College, then NAEM Road, Dhaka College, New Market and Nilkhet. The two college gates open as you approach.
+- Turn east onto Nilkhet Road for the twin arches of Mukti O Gonotontro Toron at the entrance to Dhaka University. Both lanes are driveable.
 - Take Road No. 2 towards Dhanmondi Lake or drive along New Elephant Road towards Katabon and Shahbag.
 
 ## Choose your route
@@ -99,6 +101,6 @@ GitHub Pages serves `/docs` on `main`. Commit the rebuilt files with source chan
 
 ## Map and artwork
 
-The game uses a hand-built street network of roughly 17 km. Major roads and landmarks follow the local geography. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. Events, fares and schedules are fictional. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
+The street network covers about 18.5 km of hand-built roads. The local metre grid starts at the Mirpur Road and Road No. 2 junction, with positive Z following Mirpur Road toward Nilkhet. The full map rotates to north. Marker labels identify buildings while navigation stops at the roadside. The main corridor was checked against [Google Maps](https://www.google.com/maps/@23.73701,90.3835,16z?hl=en) and street-level reference photos. Additional market positions were checked with [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta. No map tiles or Street View imagery are bundled. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. Events, fares and schedules are fictional. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
 
 Some landmark positions were checked using © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta, including [Happy Arcade](https://mapcarta.com/W161571246) and [Dhaka College](https://mapcarta.com/W380529177).
