@@ -1,19 +1,28 @@
 /* The home screen is usable before the city engine is loaded. */
 body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home #rain,body.home #game{display:none!important}
-#lobby{--edge:max(5.2vw,env(safe-area-inset-left));--bar:clamp(14px,4.4vh,58px);--field:clamp(44px,6.8vh,64px);position:fixed;inset:0;isolation:isolate;z-index:10;background:#071514;color:#fcf9ed;overflow:hidden}
-.skyline{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#010d10aa,transparent 57%),linear-gradient(0deg,#031012b8,transparent 27%,transparent 82%,#08151b42),url(a/sunset.webp) 64% 30%/cover no-repeat}
-.homeBar,.homeFoot{position:absolute;left:var(--edge);right:max(4.4vw,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center}
-.homeBar{top:max(var(--bar),env(safe-area-inset-top))}
-.homeFoot{bottom:max(var(--bar),env(safe-area-inset-bottom))}
-.cityStamp,.homeActions,.homeFoot a,.musicStrip{display:flex;align-items:center;gap:11px}
+#lobby{
+ --bar:clamp(14px,4.4vh,58px);--field:clamp(44px,6.8vh,64px);
+ position:fixed;inset:0;isolation:isolate;z-index:10;color:#fcf9ed;background:#071514;overflow:hidden;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:100%;
+ padding:max(var(--bar),env(safe-area-inset-top)) max(4.4vw,env(safe-area-inset-right)) max(var(--bar),env(safe-area-inset-bottom)) max(5.2vw,env(safe-area-inset-left))
+}
+.skyline,.skyline:after{position:absolute;inset:0}
+.skyline{z-index:-1;background:linear-gradient(90deg,#010d10aa,transparent 57%),linear-gradient(0deg,#031012df,transparent 29%,transparent 82%,#08151b42),url(a/sunset.webp) 64% 30%/cover no-repeat;transition:filter .35s}
+.skyline:after{content:""}
+#lobby[data-scene="1"] .skyline{filter:saturate(.82) brightness(1.13)}
+#lobby[data-scene="1"] .skyline:after{background:linear-gradient(165deg,#86ddff4d,transparent 65%)}
+#lobby[data-scene="2"] .skyline{filter:saturate(.5)}
+#lobby[data-scene="2"] .skyline:after{background:repeating-linear-gradient(103deg,transparent 0 12px,#c7e5ff0b 13px,transparent 14px 20px),linear-gradient(155deg,#1234499c,#081c2894)}
+#lobby[data-scene="3"] .skyline:after{background:linear-gradient(180deg,#0d1d75c9,#122a7488 45%,#0211329c);mix-blend-mode:hard-light}
+.homeBar,.homeFoot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cityStamp,.homeActions,.homeFoot a{display:flex;align-items:center;gap:11px}
 .cityStamp{font:800 clamp(11px,1vw,15px) Barlow,sans-serif;letter-spacing:.17em;text-shadow:0 1px 5px #000}
 .cityStamp span{color:var(--accent)}
 .cityStamp i{display:block;background:radial-gradient(circle at 46% 50%,#f42a41 0 29%,#007557 30%);width:27px;height:17px;border-radius:2px;box-shadow:0 0 0 1px #fff2}
 .homeActions button{height:43px;border:1px solid #fffcde42;background:#08161794;backdrop-filter:blur(10px);padding:0 17px;gap:9px;border-radius:6px;font-weight:800}
 .homeActions #homeSound{width:43px;padding:0}
 .homeActions button:hover,#preferences button:hover,#homeMusic:hover{color:var(--accent)}
-.homeActions button[aria-expanded=true]{background:#112224}
-.startBox{position:absolute;left:var(--edge);top:49.5%;transform:translateY(-50%);width:clamp(285px,26.5vw,420px)}
+.startBox{align-self:center;width:clamp(285px,26.5vw,420px)}
 #lobby .wordmark{font:italic 700 min(7.45vw,11.3vh,135px)/.85 Sport,Impact,sans-serif;letter-spacing:-.037em;margin:0 0 .5em -.016em;text-shadow:0 6px 16px #020d0e61;white-space:nowrap;color:#fffbed}
 .wordmark strong{display:flex;align-items:center;gap:.13em;font:inherit;font-size:1.49em;letter-spacing:-.04em;margin-left:-.028em;color:var(--accent)}
 .wordmark i{width:.39em;height:.665em;transform:skewX(-14deg) translateY(.05em);background:linear-gradient(90deg,#ffcc38 0 37%,transparent 37% 46%,#ffcc38 46% 70%,transparent 70% 79%,#ffcc38 79%);filter:drop-shadow(0 2px 8px #0003)}
@@ -28,46 +37,120 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
 #launch{background:var(--accent);color:#101a19;font:800 clamp(16px,1.35vw,22px) Barlow,sans-serif;letter-spacing:.075em;justify-content:space-between;padding:0 20px 0 23px;border-radius:6px;box-shadow:0 6px 22px #0002}
 #launch:hover{background:#ffdb70}#launch svg{width:26px;height:26px;stroke-width:2.45}
 #boot{color:#fff;line-height:1.4;font-size:15px}#boot progress{display:block;accent-color:var(--accent);width:100%;height:7px;margin:21px 0 7px}#retry{color:var(--accent);text-decoration:underline}
-#homeMusic{gap:12px;font-size:clamp(15px,1.22vw,19px);text-shadow:0 1px 4px #0008}
-.vinyl{color:#142322;background:var(--accent);padding:7px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 4px #ffc94c22}
-.vinyl svg{width:20px;height:20px}
-#skip{height:32px;width:32px}
-.homeFoot a{color:#e8e9e6;gap:5px;font-size:clamp(13px,1.15vw,17px);text-decoration:none;text-shadow:0 1px 4px #000}
-.homeFoot a svg{width:14px;height:14px}
-.homeFoot b{font-weight:800;color:white}
-#preferences{position:absolute;z-index:2;top:calc(var(--bar) + 54px);right:max(4.4vw,env(safe-area-inset-right));width:min(355px,91vw);max-height:calc(100% - var(--bar) - 63px);touch-action:pan-y;overflow:auto;background:#0a191bec;backdrop-filter:blur(20px);border:1px solid #fff3;padding:22px;border-radius:10px;box-shadow:0 15px 50px #0008}
-#preferences>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
-#preferences h2{font:800 25px Barlow,sans-serif;margin:0 0 18px}
-#settingsClose{align-self:flex-start;padding:4px}
-#preferences #tiers button,#preferences .soundRow button,#preferences .musicButton{border-radius:5px;padding:9px 11px;background:#ffffff14}
-#preferences #tiers button{flex:1}
-#preferences #tiers button[aria-pressed=true],#preferences .soundRow button[aria-checked=true]{background:var(--accent);color:#0a191b}
-#preferences .soundRow{border-block:1px solid #fff2;margin:18px 0;padding:13px 0}
-#preferences .soundRow button{min-width:62px}
-#preferences #songChoice{padding:0 11px;font-size:16px;height:42px}
-#preferences .musicButton{margin-top:8px;width:100%}
-#menu .actions .musicButton{color:var(--accent)}#menu .actions{flex-wrap:wrap}
-@media(max-height:540px) and (orientation:landscape){
- #lobby{--field:clamp(36px,10vh,46px);--bar:max(10px,3.2vh)}
- #lobby .wordmark{font-size:min(7.7vw,13.4vh);margin-bottom:.44em}
+.homeFoot a{color:#fff;gap:5px;font-size:clamp(14px,1.13vw,17px);text-decoration:none;text-shadow:0 1px 5px #000;white-space:nowrap}
+.homeFoot a svg{width:15px;height:15px}
+.homeFoot a:hover{color:var(--accent)}
+.dock{--icon:clamp(42px,5.8vh,61px);display:grid;grid-template-columns:1.16fr 1fr 1.12fr;gap:clamp(9px,.9vw,16px);width:min(74vw,clamp(600px,46vw,820px))}
+.dockKey,.playTile{--tone:#ffca4b;--tint:255,192,34;min-width:0}
+#graphicsOpen{--tone:#63e5ff;--tint:57,211,255}
+.playTile,#homeMusic{--tone:#ff8d80;--tint:255,101,89}
+.playTile{position:relative}
+.dockKey{
+ position:relative;display:flex;justify-content:flex-start;text-align:left;gap:clamp(10px,.8vw,17px);
+ padding:clamp(11px,1.55vh,19px) clamp(11px,1vw,20px);border-radius:10px;
+ background:linear-gradient(110deg,rgba(var(--tint),.13),transparent 65%),#051013d9;
+ border:1px solid rgba(var(--tint),.41);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 #ffffff10,0 5px 18px #0002;
+ transition:transform .18s,border-color .18s,background-color .18s
+}
+.tileIcon{flex:none;display:grid;place-items:center;width:var(--icon);height:var(--icon);border-radius:50%;color:var(--tone);background:rgba(var(--tint),.12);box-shadow:0 0 24px rgba(var(--tint),.15),inset 0 0 0 1px rgba(var(--tint),.32)}
+.tileIcon svg{width:62%;height:62%;stroke-width:1.8}
+.keyText{min-width:0;line-height:1.06;font-size:clamp(16px,1.24vw,21px);font-weight:800;letter-spacing:-.015em}
+.keyText small{display:block;color:var(--tone);font-size:clamp(13px,1.03vw,17px);margin-top:.38em;font-weight:600;letter-spacing:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.caret{width:15px;height:15px;color:#fff9;margin-left:auto}
+#homeMusic{width:100%;height:100%}
+#homeMusic[aria-pressed=true]{padding-right:37px;border-color:var(--tone)}
+.record{color:#1d0b0a;background:radial-gradient(circle,var(--tone) 0 51%,transparent 52%),repeating-radial-gradient(circle,#fe8c7a 0 1.3px,#472625 1.4px 3px)}
+.record svg{width:49%;height:49%}
+#skip{position:absolute;top:50%;transform:translateY(-50%);right:2px;width:35px;height:44px;color:var(--tone)}
+#skip svg{width:18px;height:18px}
+@media(hover:hover){
+ .dockKey:hover{transform:translateY(-3px);background-color:#0c1d20ed;border-color:var(--tone)}
+ #skip:hover{color:white}
+}
+#homePanel{--tone:var(--accent);position:fixed;inset:0;margin:auto;width:min(420px,90vw);max-height:92%;padding:22px;border:1px solid #fff3;border-radius:15px;color:#fff;background:linear-gradient(120deg,#17282d,#081416);box-shadow:0 18px 70px #0009;touch-action:pan-y;overflow:auto;scrollbar-width:thin}
+#homePanel::backdrop{background:#00080ca6;backdrop-filter:blur(6px)}
+#homePanel[data-page=tiers]{--tone:#63e5ff}
+.panelHead,.soundRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panelHead{margin-bottom:16px}
+#homePanelTitle{font:800 27px Barlow,sans-serif;margin:0}
+#settingsClose{width:38px;height:38px;border-radius:50%;background:#ffffff10}
+.choices{display:grid;gap:8px}
+.choices button,.soundRow button,#musicSettings{border-radius:7px;padding:10px 13px;background:#ffffff0c;border:1px solid #ffffff18}
+.choices button{gap:15px;justify-content:flex-start;font-weight:800;min-height:46px}
+.choices button:hover,.soundRow button:hover,#musicSettings:hover,#settingsClose:hover{background:#ffffff1f}
+.choices svg{color:var(--tone)}
+.choices [aria-pressed=true],.soundRow [aria-checked=true]{background:var(--tone);border-color:var(--tone);color:#08151b}
+.choices [aria-pressed=true] svg{color:inherit}
+.choices [aria-pressed=true]::after{content:"";width:7px;height:13px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translate(-4px,-2px) rotate(45deg);margin-left:auto}
+#tiers i{display:block;width:22px;height:20px;background:currentColor;clip-path:polygon(0 100%,0 70%,18% 70%,18% 100%,39% 100%,39% 39%,57% 39%,57% 100%,78% 100%,78% 6%,96% 6%,96% 100%);color:var(--tone)}
+#tiers button:nth-child(2) i{mask-image:linear-gradient(to right,#000 30%,#0003 30%)}
+#tiers button:nth-child(3) i{mask-image:linear-gradient(to right,#000 70%,#0003 70%)}
+#tiers button:first-child i{clip-path:none;background:none;border-radius:50%;border:2px dashed;width:21px;height:21px}
+#tiers [aria-pressed=true] i{color:inherit}
+.soundRow{border-top:1px solid #fff2;padding:10px 0}
+.soundRow button{min-width:68px;font-weight:800;padding:7px 11px}
+#preferences label{margin-top:14px}
+#lobby #songChoice{padding:0 11px;font-size:16px;height:42px}
+#musicSettings{margin-top:9px;width:100%;color:var(--accent)}
+@media(max-width:1080px){
+ .dock{width:min(71vw,568px);--icon:39px;gap:8px}
+ .dockKey{gap:8px;padding:11px 10px}
+ .keyText{font-size:15px}.keyText small{font-size:13px}
+ .homeFoot a{font-size:13px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #lobby{--field:clamp(36px,10vh,46px);--bar:max(9px,3.2vh)}
+ #lobby .wordmark{font-size:min(8vw,11.9vh);margin-bottom:.39em}
  .startBox{width:clamp(218px,31vw,300px)}
  .startBox label{font-size:11px;margin-bottom:5px}
  #launch,#boot{margin-top:7px}#launch{font-size:15px;padding:0 15px}
  #lobby select{font-size:15px}.choose select{padding:0 32px 0 34px}.choose svg{left:9px;width:18px}.choose svg:last-child{right:9px}
  .cityStamp{font-size:10px;gap:7px}.cityStamp i{width:21px;height:13px}
- .homeActions button,.homeActions #homeSound{height:35px;font-size:14px}.homeActions #homeSound{width:35px}
- #homeMusic,.homeFoot a{font-size:13px}.vinyl{padding:4px}.vinyl svg{width:16px;height:16px}
- #preferences{top:calc(var(--bar) + 41px);max-height:calc(100% - var(--bar) - 46px);padding:12px 17px}
- #preferences h2{font-size:20px;margin-bottom:8px}#preferences .soundRow{margin:9px 0;padding:6px 0}
- #preferences h3,#preferences label{font-size:11px;margin-bottom:6px}
- #preferences #tiers button,#preferences .soundRow button,#preferences .musicButton{font-size:14px;padding:6px}
+ .homeActions button,.homeActions #homeSound{height:36px;font-size:14px}.homeActions #homeSound{width:36px}
+ .dock{--icon:clamp(34px,10vh,46px);width:min(68vw,550px)}
+ .dockKey{padding:clamp(7px,2vh,12px) 10px}
+ .keyText small{font-size:12px}
+ .homeFoot a{font-size:12px}
+ #homePanel{padding:12px 16px;width:min(488px,90vw)}
+ .panelHead{margin-bottom:9px}#homePanelTitle{font-size:22px}
+ .choices{grid-template-columns:repeat(2,1fr)}
+ .choices button{min-height:42px}
+ #scenes>button:first-child{grid-column:span 2}
+ .soundRow{padding:5px 0}#preferences label{margin:7px 0 4px}
+}
+@media(orientation:landscape) and (max-width:830px){
+ .caret{display:none}.dock{width:min(70vw,515px);--icon:34px;gap:6px}
+ .dockKey{padding-inline:8px;gap:7px}
+ .keyText{font-size:14px}.keyText small{font-size:12px}
+ #homeMusic[aria-pressed=true]{padding-right:29px}
+ #skip{width:28px}
+ .homeFoot a{font-size:11.5px;gap:3px}
+}
+@media(orientation:landscape) and (max-width:650px){
+ .dock{width:100%;max-width:458px;--icon:32px}
+ .dockKey{gap:5px;padding:8px 5px}
+ .keyText{font-size:13px}.keyText small{font-size:11px}
+ .homeFoot a{position:absolute;right:max(4.4vw,env(safe-area-inset-right));bottom:calc(max(var(--bar),env(safe-area-inset-bottom)) + 61px)}
 }
 @media(orientation:portrait){
- #lobby{--bar:3.5vh;--edge:6vw;--field:clamp(44px,6.4vh,61px)}
- .skyline{background-position:70% 50%;background-image:linear-gradient(0deg,#051212 0%,#061316c7 27%,transparent 80%),url(a/sunset.webp)}
- .startBox{top:auto;bottom:16%;transform:none;width:min(88vw,422px)}
- #lobby .wordmark{font-size:min(15vw,10vh)}
+ #lobby{--bar:3vh;--field:clamp(42px,6.2vh,59px);padding-inline:5vw}
+ .skyline{background-position:71% 50%;background-image:linear-gradient(0deg,#031112 1%,#061316e0 31%,#06131632 65%,#02101342),url(a/sunset.webp)}
+ .startBox{align-self:end;width:min(100%,422px);margin-bottom:clamp(12px,3vh,33px)}
+ #lobby .wordmark{font-size:min(14.7vw,9vh);margin-bottom:.47em}
  .cityStamp{font-size:10px;gap:6px}.homeActions{gap:5px}.homeActions button{padding:0 9px;height:37px;font-size:13px}.homeActions #homeSound{height:37px;width:37px}
- .homeFoot{flex-wrap:wrap;gap:12px}.homeFoot a,#homeMusic{font-size:13px}
- .vinyl{padding:4px}.vinyl svg{width:17px;height:17px}
+ .homeFoot{flex-direction:column;align-items:flex-start;gap:2.3vh}
+ .homeFoot a{align-self:center}
+ .dock{grid-template-columns:repeat(3,1fr);width:100%;max-width:565px;--icon:clamp(34px,5vh,53px)}
+ .dockKey{padding:11px 2px;gap:8px;flex-direction:column;text-align:center}
+ .caret{display:none}
+ .keyText{font-size:clamp(13px,3.5vw,18px);max-width:100%}.keyText small{font-size:clamp(12px,3.3vw,15px);margin-top:4px}
+ #homeMusic[aria-pressed=true]{padding-right:2px}
+ #homeMusic[aria-pressed=true] .record{transform:translateX(-11px)}
+ #skip{top:calc(var(--icon)/2 + 12px);width:30px}
 }
+@media(max-width:355px) and (orientation:portrait){
+ .cityStamp{font-size:9px;gap:4px;letter-spacing:.08em}.cityStamp i{width:20px;height:13px}
+ .dock{gap:5px}.keyText{font-size:12px}
+ .homeActions button{padding:0 6px;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.dockKey,.skyline{transition:none}}

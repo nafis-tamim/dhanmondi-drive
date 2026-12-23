@@ -136,7 +136,7 @@ assert(!life.smoke);
 const fight=extras(66.98,.08,science,null,callbacks);
 assert.equal(fight.filter(e=>e.police).length,2);
 assert.equal(fight.filter(e=>e.fighter&&e.uniform).length,18);
-assert(life.bubbles.some(b=>b.line==='eder mara mari je keno lage ta keu jane nh.'));
+assert(life.bubbles.some(b=>b.police&&b.team==='বাংলাদেশ পুলিশ'&&b.line==='এদের মারামারি যে কেন লাগে, তা কেউ জানে না।'));
 assert(life.bubbles.some(b=>b.team==='City College'&&b.line.includes('টাকলা')));
 assert(life.bubbles.some(b=>b.team==='Dhaka College'&&b.line.includes('মুরগি')));
 assert(calm(67,science));assert(!calm(67.1,science));

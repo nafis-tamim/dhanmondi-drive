@@ -289,3 +289,19 @@ h3{margin:0 0 12px;font-size:18px}
 #menu .actions+.actions{margin-top:8px}
 #toLobby{color:var(--accent)}
 @media(max-height:500px){#dialogue>div{padding:2px 5px;max-width:23vw;font-size:11px}#hud #toast.show{top:18%}}
+#streetTip{
+ position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:1;
+ display:flex;gap:10px;padding:10px 15px;align-items:center;width:max-content;max-width:70%;
+ background:#08171ef0;border-radius:9px;border:1px solid #ffcd4380;box-shadow:0 4px 16px #0003;
+ font:700 16px/1.36 Barlow,BN,sans-serif;animation:showTip .3s ease-out
+}
+#streetTip svg{color:var(--accent);width:21px;height:21px}
+#streetTip svg:last-child{width:17px;height:17px}
+#streetTip[data-action=music]{--accent:#ff998c;border-color:#ff998c80}
+#streetTip:hover{background:#1a2d34}
+@keyframes showTip{from{opacity:0;transform:translate(-50%,5px)}}
+@media(pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px),(max-height:540px){
+ #streetTip{font-size:13px;max-width:57%;padding:7px 10px;gap:6px;top:max(24%,82px)}
+ #streetTip svg{width:18px;height:18px}
+}
+@media(prefers-reduced-motion:reduce){#streetTip{animation:none}}

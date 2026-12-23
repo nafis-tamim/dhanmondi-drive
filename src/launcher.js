@@ -5,8 +5,21 @@ const read=(key,otherwise)=>{try{return localStorage.getItem('dd1'+key)??otherwi
 const write=(key,value)=>{try{localStorage.setItem('dd1'+key,value)}catch{}};
 const player=$('radio'),tracks=['Chaina_Meye','Ekaki_Mon'],titles=['Chaina Meye','Ekaki Mon'];
 let selected=0,loading=false;
+const panel=$('homePanel');
+const scenes=[...$('scenes').children],tiers=[...$('tiers').children];
+const storedIndex=(key,lower,upper)=>{
+ const n=Number(read(key,0));return Number.isInteger(n)&&n>=lower&&n<=upper?n:0
+};
+function indicate(buttons,index,value){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+ $(value).textContent=buttons[index].textContent.trim()
+}
+function toggleLabel(id,on){
+ $(id).setAttribute('aria-checked',on);$(id).textContent=on?'On':'Off'
+}
 const game=window.gameMenu={
- tier:Math.max(0,Math.min(3,Number(read('graphics',0))||0)),
+ tier:storedIndex('graphics',0,tiers.length-1),environment:storedIndex('environment',-1,scenes.length-2),
+ tips:read('tips','1')!=='0',
  sound:read('sound','1')!=='0',spawn:0,context:null,playing:false,
  progress(pct,msg){$('boot').querySelector('progress').value=pct;$('status').textContent=msg},
  failed(){game.progress(0,'Could not load the city. Check your connection.');$('retry').hidden=false},
@@ -16,12 +29,21 @@ const game=window.gameMenu={
  },
  ready(){loading=false;$('lobby').hidden=true;document.body.classList.remove('home');$('game').focus({preventScroll:true})},
  chooseTier(n){
-  game.tier=n;write('graphics',n);
-  [...$('tiers').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+  game.tier=n;write('graphics',n);indicate(tiers,n,'graphicsValue')
+ },
+ chooseScene(n){
+  game.environment=n;write('environment',n);
+  indicate(scenes,n+1,'envValue');
+  $('lobby').dataset.scene=n;
+  const icon=scenes[n+1].querySelector('use').getAttribute('href');
+  $('envOpen').querySelector('use').setAttribute('href',icon)
+ },
+ setTips(on){
+  game.tips=on;write('tips',on?'1':'0');toggleLabel('tipsToggle',on)
  },
  setSound(on){
   game.sound=on;write('sound',on?'1':'0');
-  $('homeToggle').setAttribute('aria-checked',on);$('homeToggle').textContent=on?'On':'Off';
+  toggleLabel('homeToggle',on);
   for(const id of ['homeSound','audio']){
    $(id).querySelector('use').setAttribute('href',on?'#i-audio':'#i-muted');
    $(id).setAttribute('aria-pressed',on)
@@ -52,7 +74,9 @@ const game=window.gameMenu={
 };
 function musicUI(){
  const on=game.playing&&game.sound;
- $('musicTitle').textContent=on?titles[selected]:'Start nostalgic music';
+ $('musicTitle').textContent=on?titles[selected]:'Nostalgic mix';
+ $('homeMusic').setAttribute('aria-pressed',on);
+ $('homeMusic').title=on?'Pause '+titles[selected]:'Start nostalgic music';
  $('homeMusic').querySelector('path').setAttribute('d',on?'M6 4h4v16H6zm8 0h4v16h-4z':'M8 4v16l12-8z');
  $('songChoice').value=selected;$('skip').hidden=!on;
  for(const b of document.querySelectorAll('.musicButton'))b.textContent=on?'Pause • '+titles[selected]:'Start nostalgic music';
@@ -66,16 +90,29 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)player.pause();
  else if(game.playing&&game.sound)game.play()
 });
-const config=open=>{
- $('preferences').hidden=!open;$('settingsOpen').setAttribute('aria-expanded',open);
- if(open)$('settingsClose').focus({preventScroll:true})
+function configure(id,title){
+ if(loading)return;
+ for(const key of ['scenes','tiers','preferences'])$(key).hidden=id!==key;
+ $('homePanelTitle').textContent=title;
+ panel.dataset.page=id;
+ panel.showModal();
+ const selected=$(id).querySelector('[aria-pressed="true"]');
+ (selected||$('settingsClose')).focus({preventScroll:true})
+}
+$('settingsOpen').onclick=()=>configure('preferences','Settings');
+$('graphicsOpen').onclick=()=>configure('tiers','Graphics');
+$('envOpen').onclick=()=>configure('scenes','Environment');
+$('settingsClose').onclick=()=>panel.close();
+panel.onclick=e=>{
+ if(e.target!==panel)return;
+ const r=panel.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()
 };
-$('settingsOpen').onclick=()=>config($('preferences').hidden);
-$('settingsClose').onclick=()=>config(false);
-$('lobby').addEventListener('pointerdown',e=>{if(!e.target.closest('#preferences,#settingsOpen'))config(false)});
 $('homeToggle').onclick=$('homeSound').onclick=()=>game.setSound(!game.sound);
-[...$('tiers').children].forEach((b,i)=>b.onclick=()=>game.chooseTier(i));
-game.chooseTier(game.tier);game.setSound(game.sound);
+$('tipsToggle').onclick=()=>game.setTips(!game.tips);
+tiers.forEach((b,i)=>b.onclick=()=>{game.chooseTier(i);panel.close()});
+scenes.forEach((b,i)=>b.onclick=()=>{game.chooseScene(i-1);panel.close()});
+game.chooseTier(game.tier);game.chooseScene(game.environment);game.setSound(game.sound);game.setTips(game.tips);
 const locations=[0,5,3,15,16,...mapOrder.filter(i=>![0,5,3,15,16].includes(i))];
 for(const i of locations){
  $('spawn').add(new Option(places[i].name,i));
@@ -84,7 +121,10 @@ for(const i of locations){
 $('retry').onclick=()=>location.reload();
 function start(){
  if(loading)return;
- config(false);loading=true;
+ if(panel.open)return;
+ loading=true;
+ // Random is rolled once per start, including restarts from the pause menu.
+ game.weather=game.environment===-1?Math.floor(Math.random()*(scenes.length-1)):game.environment;
  game.spawn=$('spawn').value;
  $('spawn').disabled=true;$('launch').hidden=true;$('boot').hidden=false;
  game.progress(6,'Opening '+$('spawn').selectedOptions[0].text+'…');
@@ -107,8 +147,7 @@ function start(){
 $('launch').onclick=start;
 document.addEventListener('keydown',e=>{
  if($('lobby').hidden)return;
- if(e.code==='Escape')config(false);
- if(e.code==='Enter'&&e.target===document.body&&!loading&&$('preferences').hidden){e.preventDefault();start()}
+ if(e.code==='Enter'&&e.target===document.body&&!loading&&!panel.open){e.preventDefault();start()}
 });
 window.addEventListener('error',e=>{if(loading&&e.message)game.failed()});
 // Fetch the engine opportunistically, without starting WebGL or streaming audio.

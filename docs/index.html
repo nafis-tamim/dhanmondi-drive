@@ -299,23 +299,48 @@ h3{margin:0 0 12px;font-size:18px}
 #menu .actions+.actions{margin-top:8px}
 #toLobby{color:var(--accent)}
 @media(max-height:500px){#dialogue>div{padding:2px 5px;max-width:23vw;font-size:11px}#hud #toast.show{top:18%}}
+#streetTip{
+ position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:1;
+ display:flex;gap:10px;padding:10px 15px;align-items:center;width:max-content;max-width:70%;
+ background:#08171ef0;border-radius:9px;border:1px solid #ffcd4380;box-shadow:0 4px 16px #0003;
+ font:700 16px/1.36 Barlow,BN,sans-serif;animation:showTip .3s ease-out
+}
+#streetTip svg{color:var(--accent);width:21px;height:21px}
+#streetTip svg:last-child{width:17px;height:17px}
+#streetTip[data-action=music]{--accent:#ff998c;border-color:#ff998c80}
+#streetTip:hover{background:#1a2d34}
+@keyframes showTip{from{opacity:0;transform:translate(-50%,5px)}}
+@media(pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px),(max-height:540px){
+ #streetTip{font-size:13px;max-width:57%;padding:7px 10px;gap:6px;top:max(24%,82px)}
+ #streetTip svg{width:18px;height:18px}
+}
+@media(prefers-reduced-motion:reduce){#streetTip{animation:none}}
 
 /* The home screen is usable before the city engine is loaded. */
 body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home #rain,body.home #game{display:none!important}
-#lobby{--edge:max(5.2vw,env(safe-area-inset-left));--bar:clamp(14px,4.4vh,58px);--field:clamp(44px,6.8vh,64px);position:fixed;inset:0;isolation:isolate;z-index:10;background:#071514;color:#fcf9ed;overflow:hidden}
-.skyline{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#010d10aa,transparent 57%),linear-gradient(0deg,#031012b8,transparent 27%,transparent 82%,#08151b42),url(a/sunset.webp) 64% 30%/cover no-repeat}
-.homeBar,.homeFoot{position:absolute;left:var(--edge);right:max(4.4vw,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center}
-.homeBar{top:max(var(--bar),env(safe-area-inset-top))}
-.homeFoot{bottom:max(var(--bar),env(safe-area-inset-bottom))}
-.cityStamp,.homeActions,.homeFoot a,.musicStrip{display:flex;align-items:center;gap:11px}
+#lobby{
+ --bar:clamp(14px,4.4vh,58px);--field:clamp(44px,6.8vh,64px);
+ position:fixed;inset:0;isolation:isolate;z-index:10;color:#fcf9ed;background:#071514;overflow:hidden;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:100%;
+ padding:max(var(--bar),env(safe-area-inset-top)) max(4.4vw,env(safe-area-inset-right)) max(var(--bar),env(safe-area-inset-bottom)) max(5.2vw,env(safe-area-inset-left))
+}
+.skyline,.skyline:after{position:absolute;inset:0}
+.skyline{z-index:-1;background:linear-gradient(90deg,#010d10aa,transparent 57%),linear-gradient(0deg,#031012df,transparent 29%,transparent 82%,#08151b42),url(a/sunset.webp) 64% 30%/cover no-repeat;transition:filter .35s}
+.skyline:after{content:""}
+#lobby[data-scene="1"] .skyline{filter:saturate(.82) brightness(1.13)}
+#lobby[data-scene="1"] .skyline:after{background:linear-gradient(165deg,#86ddff4d,transparent 65%)}
+#lobby[data-scene="2"] .skyline{filter:saturate(.5)}
+#lobby[data-scene="2"] .skyline:after{background:repeating-linear-gradient(103deg,transparent 0 12px,#c7e5ff0b 13px,transparent 14px 20px),linear-gradient(155deg,#1234499c,#081c2894)}
+#lobby[data-scene="3"] .skyline:after{background:linear-gradient(180deg,#0d1d75c9,#122a7488 45%,#0211329c);mix-blend-mode:hard-light}
+.homeBar,.homeFoot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cityStamp,.homeActions,.homeFoot a{display:flex;align-items:center;gap:11px}
 .cityStamp{font:800 clamp(11px,1vw,15px) Barlow,sans-serif;letter-spacing:.17em;text-shadow:0 1px 5px #000}
 .cityStamp span{color:var(--accent)}
 .cityStamp i{display:block;background:radial-gradient(circle at 46% 50%,#f42a41 0 29%,#007557 30%);width:27px;height:17px;border-radius:2px;box-shadow:0 0 0 1px #fff2}
 .homeActions button{height:43px;border:1px solid #fffcde42;background:#08161794;backdrop-filter:blur(10px);padding:0 17px;gap:9px;border-radius:6px;font-weight:800}
 .homeActions #homeSound{width:43px;padding:0}
 .homeActions button:hover,#preferences button:hover,#homeMusic:hover{color:var(--accent)}
-.homeActions button[aria-expanded=true]{background:#112224}
-.startBox{position:absolute;left:var(--edge);top:49.5%;transform:translateY(-50%);width:clamp(285px,26.5vw,420px)}
+.startBox{align-self:center;width:clamp(285px,26.5vw,420px)}
 #lobby .wordmark{font:italic 700 min(7.45vw,11.3vh,135px)/.85 Sport,Impact,sans-serif;letter-spacing:-.037em;margin:0 0 .5em -.016em;text-shadow:0 6px 16px #020d0e61;white-space:nowrap;color:#fffbed}
 .wordmark strong{display:flex;align-items:center;gap:.13em;font:inherit;font-size:1.49em;letter-spacing:-.04em;margin-left:-.028em;color:var(--accent)}
 .wordmark i{width:.39em;height:.665em;transform:skewX(-14deg) translateY(.05em);background:linear-gradient(90deg,#ffcc38 0 37%,transparent 37% 46%,#ffcc38 46% 70%,transparent 70% 79%,#ffcc38 79%);filter:drop-shadow(0 2px 8px #0003)}
@@ -330,49 +355,123 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
 #launch{background:var(--accent);color:#101a19;font:800 clamp(16px,1.35vw,22px) Barlow,sans-serif;letter-spacing:.075em;justify-content:space-between;padding:0 20px 0 23px;border-radius:6px;box-shadow:0 6px 22px #0002}
 #launch:hover{background:#ffdb70}#launch svg{width:26px;height:26px;stroke-width:2.45}
 #boot{color:#fff;line-height:1.4;font-size:15px}#boot progress{display:block;accent-color:var(--accent);width:100%;height:7px;margin:21px 0 7px}#retry{color:var(--accent);text-decoration:underline}
-#homeMusic{gap:12px;font-size:clamp(15px,1.22vw,19px);text-shadow:0 1px 4px #0008}
-.vinyl{color:#142322;background:var(--accent);padding:7px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 4px #ffc94c22}
-.vinyl svg{width:20px;height:20px}
-#skip{height:32px;width:32px}
-.homeFoot a{color:#e8e9e6;gap:5px;font-size:clamp(13px,1.15vw,17px);text-decoration:none;text-shadow:0 1px 4px #000}
-.homeFoot a svg{width:14px;height:14px}
-.homeFoot b{font-weight:800;color:white}
-#preferences{position:absolute;z-index:2;top:calc(var(--bar) + 54px);right:max(4.4vw,env(safe-area-inset-right));width:min(355px,91vw);max-height:calc(100% - var(--bar) - 63px);touch-action:pan-y;overflow:auto;background:#0a191bec;backdrop-filter:blur(20px);border:1px solid #fff3;padding:22px;border-radius:10px;box-shadow:0 15px 50px #0008}
-#preferences>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
-#preferences h2{font:800 25px Barlow,sans-serif;margin:0 0 18px}
-#settingsClose{align-self:flex-start;padding:4px}
-#preferences #tiers button,#preferences .soundRow button,#preferences .musicButton{border-radius:5px;padding:9px 11px;background:#ffffff14}
-#preferences #tiers button{flex:1}
-#preferences #tiers button[aria-pressed=true],#preferences .soundRow button[aria-checked=true]{background:var(--accent);color:#0a191b}
-#preferences .soundRow{border-block:1px solid #fff2;margin:18px 0;padding:13px 0}
-#preferences .soundRow button{min-width:62px}
-#preferences #songChoice{padding:0 11px;font-size:16px;height:42px}
-#preferences .musicButton{margin-top:8px;width:100%}
-#menu .actions .musicButton{color:var(--accent)}#menu .actions{flex-wrap:wrap}
-@media(max-height:540px) and (orientation:landscape){
- #lobby{--field:clamp(36px,10vh,46px);--bar:max(10px,3.2vh)}
- #lobby .wordmark{font-size:min(7.7vw,13.4vh);margin-bottom:.44em}
+.homeFoot a{color:#fff;gap:5px;font-size:clamp(14px,1.13vw,17px);text-decoration:none;text-shadow:0 1px 5px #000;white-space:nowrap}
+.homeFoot a svg{width:15px;height:15px}
+.homeFoot a:hover{color:var(--accent)}
+.dock{--icon:clamp(42px,5.8vh,61px);display:grid;grid-template-columns:1.16fr 1fr 1.12fr;gap:clamp(9px,.9vw,16px);width:min(74vw,clamp(600px,46vw,820px))}
+.dockKey,.playTile{--tone:#ffca4b;--tint:255,192,34;min-width:0}
+#graphicsOpen{--tone:#63e5ff;--tint:57,211,255}
+.playTile,#homeMusic{--tone:#ff8d80;--tint:255,101,89}
+.playTile{position:relative}
+.dockKey{
+ position:relative;display:flex;justify-content:flex-start;text-align:left;gap:clamp(10px,.8vw,17px);
+ padding:clamp(11px,1.55vh,19px) clamp(11px,1vw,20px);border-radius:10px;
+ background:linear-gradient(110deg,rgba(var(--tint),.13),transparent 65%),#051013d9;
+ border:1px solid rgba(var(--tint),.41);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 #ffffff10,0 5px 18px #0002;
+ transition:transform .18s,border-color .18s,background-color .18s
+}
+.tileIcon{flex:none;display:grid;place-items:center;width:var(--icon);height:var(--icon);border-radius:50%;color:var(--tone);background:rgba(var(--tint),.12);box-shadow:0 0 24px rgba(var(--tint),.15),inset 0 0 0 1px rgba(var(--tint),.32)}
+.tileIcon svg{width:62%;height:62%;stroke-width:1.8}
+.keyText{min-width:0;line-height:1.06;font-size:clamp(16px,1.24vw,21px);font-weight:800;letter-spacing:-.015em}
+.keyText small{display:block;color:var(--tone);font-size:clamp(13px,1.03vw,17px);margin-top:.38em;font-weight:600;letter-spacing:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.caret{width:15px;height:15px;color:#fff9;margin-left:auto}
+#homeMusic{width:100%;height:100%}
+#homeMusic[aria-pressed=true]{padding-right:37px;border-color:var(--tone)}
+.record{color:#1d0b0a;background:radial-gradient(circle,var(--tone) 0 51%,transparent 52%),repeating-radial-gradient(circle,#fe8c7a 0 1.3px,#472625 1.4px 3px)}
+.record svg{width:49%;height:49%}
+#skip{position:absolute;top:50%;transform:translateY(-50%);right:2px;width:35px;height:44px;color:var(--tone)}
+#skip svg{width:18px;height:18px}
+@media(hover:hover){
+ .dockKey:hover{transform:translateY(-3px);background-color:#0c1d20ed;border-color:var(--tone)}
+ #skip:hover{color:white}
+}
+#homePanel{--tone:var(--accent);position:fixed;inset:0;margin:auto;width:min(420px,90vw);max-height:92%;padding:22px;border:1px solid #fff3;border-radius:15px;color:#fff;background:linear-gradient(120deg,#17282d,#081416);box-shadow:0 18px 70px #0009;touch-action:pan-y;overflow:auto;scrollbar-width:thin}
+#homePanel::backdrop{background:#00080ca6;backdrop-filter:blur(6px)}
+#homePanel[data-page=tiers]{--tone:#63e5ff}
+.panelHead,.soundRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panelHead{margin-bottom:16px}
+#homePanelTitle{font:800 27px Barlow,sans-serif;margin:0}
+#settingsClose{width:38px;height:38px;border-radius:50%;background:#ffffff10}
+.choices{display:grid;gap:8px}
+.choices button,.soundRow button,#musicSettings{border-radius:7px;padding:10px 13px;background:#ffffff0c;border:1px solid #ffffff18}
+.choices button{gap:15px;justify-content:flex-start;font-weight:800;min-height:46px}
+.choices button:hover,.soundRow button:hover,#musicSettings:hover,#settingsClose:hover{background:#ffffff1f}
+.choices svg{color:var(--tone)}
+.choices [aria-pressed=true],.soundRow [aria-checked=true]{background:var(--tone);border-color:var(--tone);color:#08151b}
+.choices [aria-pressed=true] svg{color:inherit}
+.choices [aria-pressed=true]::after{content:"";width:7px;height:13px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translate(-4px,-2px) rotate(45deg);margin-left:auto}
+#tiers i{display:block;width:22px;height:20px;background:currentColor;clip-path:polygon(0 100%,0 70%,18% 70%,18% 100%,39% 100%,39% 39%,57% 39%,57% 100%,78% 100%,78% 6%,96% 6%,96% 100%);color:var(--tone)}
+#tiers button:nth-child(2) i{mask-image:linear-gradient(to right,#000 30%,#0003 30%)}
+#tiers button:nth-child(3) i{mask-image:linear-gradient(to right,#000 70%,#0003 70%)}
+#tiers button:first-child i{clip-path:none;background:none;border-radius:50%;border:2px dashed;width:21px;height:21px}
+#tiers [aria-pressed=true] i{color:inherit}
+.soundRow{border-top:1px solid #fff2;padding:10px 0}
+.soundRow button{min-width:68px;font-weight:800;padding:7px 11px}
+#preferences label{margin-top:14px}
+#lobby #songChoice{padding:0 11px;font-size:16px;height:42px}
+#musicSettings{margin-top:9px;width:100%;color:var(--accent)}
+@media(max-width:1080px){
+ .dock{width:min(71vw,568px);--icon:39px;gap:8px}
+ .dockKey{gap:8px;padding:11px 10px}
+ .keyText{font-size:15px}.keyText small{font-size:13px}
+ .homeFoot a{font-size:13px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #lobby{--field:clamp(36px,10vh,46px);--bar:max(9px,3.2vh)}
+ #lobby .wordmark{font-size:min(8vw,11.9vh);margin-bottom:.39em}
  .startBox{width:clamp(218px,31vw,300px)}
  .startBox label{font-size:11px;margin-bottom:5px}
  #launch,#boot{margin-top:7px}#launch{font-size:15px;padding:0 15px}
  #lobby select{font-size:15px}.choose select{padding:0 32px 0 34px}.choose svg{left:9px;width:18px}.choose svg:last-child{right:9px}
  .cityStamp{font-size:10px;gap:7px}.cityStamp i{width:21px;height:13px}
- .homeActions button,.homeActions #homeSound{height:35px;font-size:14px}.homeActions #homeSound{width:35px}
- #homeMusic,.homeFoot a{font-size:13px}.vinyl{padding:4px}.vinyl svg{width:16px;height:16px}
- #preferences{top:calc(var(--bar) + 41px);max-height:calc(100% - var(--bar) - 46px);padding:12px 17px}
- #preferences h2{font-size:20px;margin-bottom:8px}#preferences .soundRow{margin:9px 0;padding:6px 0}
- #preferences h3,#preferences label{font-size:11px;margin-bottom:6px}
- #preferences #tiers button,#preferences .soundRow button,#preferences .musicButton{font-size:14px;padding:6px}
+ .homeActions button,.homeActions #homeSound{height:36px;font-size:14px}.homeActions #homeSound{width:36px}
+ .dock{--icon:clamp(34px,10vh,46px);width:min(68vw,550px)}
+ .dockKey{padding:clamp(7px,2vh,12px) 10px}
+ .keyText small{font-size:12px}
+ .homeFoot a{font-size:12px}
+ #homePanel{padding:12px 16px;width:min(488px,90vw)}
+ .panelHead{margin-bottom:9px}#homePanelTitle{font-size:22px}
+ .choices{grid-template-columns:repeat(2,1fr)}
+ .choices button{min-height:42px}
+ #scenes>button:first-child{grid-column:span 2}
+ .soundRow{padding:5px 0}#preferences label{margin:7px 0 4px}
+}
+@media(orientation:landscape) and (max-width:830px){
+ .caret{display:none}.dock{width:min(70vw,515px);--icon:34px;gap:6px}
+ .dockKey{padding-inline:8px;gap:7px}
+ .keyText{font-size:14px}.keyText small{font-size:12px}
+ #homeMusic[aria-pressed=true]{padding-right:29px}
+ #skip{width:28px}
+ .homeFoot a{font-size:11.5px;gap:3px}
+}
+@media(orientation:landscape) and (max-width:650px){
+ .dock{width:100%;max-width:458px;--icon:32px}
+ .dockKey{gap:5px;padding:8px 5px}
+ .keyText{font-size:13px}.keyText small{font-size:11px}
+ .homeFoot a{position:absolute;right:max(4.4vw,env(safe-area-inset-right));bottom:calc(max(var(--bar),env(safe-area-inset-bottom)) + 61px)}
 }
 @media(orientation:portrait){
- #lobby{--bar:3.5vh;--edge:6vw;--field:clamp(44px,6.4vh,61px)}
- .skyline{background-position:70% 50%;background-image:linear-gradient(0deg,#051212 0%,#061316c7 27%,transparent 80%),url(a/sunset.webp)}
- .startBox{top:auto;bottom:16%;transform:none;width:min(88vw,422px)}
- #lobby .wordmark{font-size:min(15vw,10vh)}
+ #lobby{--bar:3vh;--field:clamp(42px,6.2vh,59px);padding-inline:5vw}
+ .skyline{background-position:71% 50%;background-image:linear-gradient(0deg,#031112 1%,#061316e0 31%,#06131632 65%,#02101342),url(a/sunset.webp)}
+ .startBox{align-self:end;width:min(100%,422px);margin-bottom:clamp(12px,3vh,33px)}
+ #lobby .wordmark{font-size:min(14.7vw,9vh);margin-bottom:.47em}
  .cityStamp{font-size:10px;gap:6px}.homeActions{gap:5px}.homeActions button{padding:0 9px;height:37px;font-size:13px}.homeActions #homeSound{height:37px;width:37px}
- .homeFoot{flex-wrap:wrap;gap:12px}.homeFoot a,#homeMusic{font-size:13px}
- .vinyl{padding:4px}.vinyl svg{width:17px;height:17px}
+ .homeFoot{flex-direction:column;align-items:flex-start;gap:2.3vh}
+ .homeFoot a{align-self:center}
+ .dock{grid-template-columns:repeat(3,1fr);width:100%;max-width:565px;--icon:clamp(34px,5vh,53px)}
+ .dockKey{padding:11px 2px;gap:8px;flex-direction:column;text-align:center}
+ .caret{display:none}
+ .keyText{font-size:clamp(13px,3.5vw,18px);max-width:100%}.keyText small{font-size:clamp(12px,3.3vw,15px);margin-top:4px}
+ #homeMusic[aria-pressed=true]{padding-right:2px}
+ #homeMusic[aria-pressed=true] .record{transform:translateX(-11px)}
+ #skip{top:calc(var(--icon)/2 + 12px);width:30px}
 }
+@media(max-width:355px) and (orientation:portrait){
+ .cityStamp{font-size:9px;gap:4px;letter-spacing:.08em}.cityStamp i{width:20px;height:13px}
+ .dock{gap:5px}.keyText{font-size:12px}
+ .homeActions button{padding:0 6px;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.dockKey,.skyline{transition:none}}
 
 .reticle{pointer-events:none;position:fixed;top:50%;left:50%;border:1px solid #fffa;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%}
 .reticle:after{content:'';position:absolute;inset:8px;background:white;border-radius:50%}
@@ -436,6 +535,7 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4h4.6v16H5.5zm8.4 0h4.6v16h-4.6z"/></symbol>
 <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 9a4.5 4.5 0 010 6m3-9a8.4 8.4 0 010 12"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M8 18V5l12-2v13M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
 <symbol id="i-muted" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM16 9l6 6m0-6l-6 6"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 21V4c6-4 10 4 16 0v11c-6 4-10-4-16 0" stroke-width="2"/><path d="M5 4h5v5H5zm5 5l5 1v5l-5-1zm5-4h5v5h-5z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
@@ -475,6 +575,10 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
  </button>
  <div id="turn" hidden><svg id="dir" viewBox="0 0 24 24"><path stroke-width="2.6" d="M18 21v-8q0-5-5-5H4m5-5L4 8l5 5"/></svg><span id="turnDist"></span></div>
  <div id="toast"></div>
+ <button id="streetTip" hidden lang="bn" aria-live="polite">
+  <svg aria-hidden="true"><use href="#i-pin"/></svg><span id="streetTipCopy"></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+ </button>
  <div id="bottom">
   <button id="radar" aria-label="Map (M)"><canvas id="mini" width="440" height="440"></canvas><span id="north">N</span><svg class="mapIcon"><use href="#i-map"/></svg></button>
   <div id="locale"><div id="area">Dhanmondi</div><div id="street">Road No. 2</div><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a></div>
@@ -510,7 +614,7 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
  <div id="toolsPad">
   <button data-act="KeyC" aria-label="Camera"><svg><use href="#i-view"/></svg></button>
   <button data-act="KeyR" aria-label="Repair or return to college"><svg><use href="#i-reset"/></svg></button>
-  <button data-act="KeyN" aria-label="Nostalgic music"><svg viewBox="0 0 24 24"><path d="M8 18V5l12-2v13M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg></button>
+  <button data-act="KeyN" aria-label="Nostalgic music"><svg><use href="#i-music"/></svg></button>
  </div>
  <button data-act="KeyF" id="swapPad" aria-label="Enter or exit vehicle"><svg><use href="#i-bus"/></svg></button>
 </div>
@@ -574,11 +678,17 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
 <div id="portrait"><svg viewBox="0 0 64 64"><rect x="10" y="18" width="44" height="28" rx="5" transform="rotate(-32 32 32)"/><path d="M5 27C6 13 19 4 29 4l-6-3m36 36C57 50 45 60 34 60l6 3M47 20l4 7"/></svg><h1>PLAY IN <i>LANDSCAPE</i></h1><p id="rotateHint">ফোনটা আড়াআড়ি করে ধরো।</p><button id="rotate">Full screen</button></div>
 <main id="lobby" aria-label="Dhanmondi Drive home">
  <div class="skyline"></div>
+ <svg style="display:none" aria-hidden="true">
+  <symbol id="scene-random" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4-2.5M15 8c1.1-1.4 2-2 4-2h2m-3-3 3 3-3 3"/></symbol>
+  <symbol id="scene-day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+  <symbol id="display-icon" viewBox="0 0 24 24"><rect x="1.6" y="3" width="20.8" height="14.5" rx="2.4"/><path d="M8 21h8m-4-3.4V21M5 14l4.4-5 3 3.5 2.2-2.3 3.5 3.8"/><circle cx="16.8" cy="7.3" r=".65" fill="currentColor"/></symbol>
+  <symbol id="dock-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+ </svg>
  <div class="homeBar">
   <span class="cityStamp"><i></i>DHAKA <span>/</span> BANGLADESH</span>
   <div class="homeActions">
    <button id="homeSound" aria-label="Sound" aria-pressed="true"><svg><use href="#i-audio"/></svg></button>
-   <button id="settingsOpen" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M10 2h4l.6 2.3 2.2 1.2 2.3-.6 2 3.5-1.7 1.7v3.8l1.7 1.7-2 3.5-2.3-.6-2.2 1.2L14 22h-4l-.6-2.3-2.2-1.2-2.3.6-2-3.5 1.7-1.7v-3.8L2.9 8.4l2-3.5 2.3.6 2.2-1.2z"/></svg>Settings</button>
+   <button id="settingsOpen" aria-label="Settings" aria-haspopup="dialog" aria-controls="homePanel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M10 2h4l.6 2.3 2.2 1.2 2.3-.6 2 3.5-1.7 1.7v3.8l1.7 1.7-2 3.5-2.3-.6-2.2 1.2L14 22h-4l-.6-2.3-2.2-1.2-2.3.6-2-3.5 1.7-1.7v-3.8L2.9 8.4l2-3.5 2.3.6 2.2-1.2z"/></svg>Settings</button>
   </div>
  </div>
  <div class="startBox">
@@ -589,19 +699,52 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
    <div id="boot" hidden><progress max="100" value="0"></progress><div role="status" id="status"></div><button id="retry" hidden>Try again</button></div>
  </div>
  <div class="homeFoot">
-  <div class="musicStrip"><button id="homeMusic"><span class="vinyl"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 4v16l12-8z"/></svg></span><span id="musicTitle">Start nostalgic music</span></button><button id="skip" aria-label="Next song" hidden><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button></div>
+  <div class="dock">
+   <button class="dockKey" id="envOpen" aria-haspopup="dialog" aria-controls="homePanel">
+    <span class="tileIcon"><svg aria-hidden="true"><use href="#i-sun"/></svg></span>
+    <span class="keyText">Environment<small id="envValue">Golden hour</small></span>
+    <svg class="caret"><use href="#dock-up"/></svg>
+   </button>
+   <button class="dockKey" id="graphicsOpen" aria-haspopup="dialog" aria-controls="homePanel">
+    <span class="tileIcon"><svg aria-hidden="true"><use href="#display-icon"/></svg></span>
+    <span class="keyText">Graphics<small id="graphicsValue">Auto</small></span>
+    <svg class="caret"><use href="#dock-up"/></svg>
+   </button>
+   <div class="playTile">
+    <button class="dockKey" id="homeMusic" title="Start nostalgic music" aria-pressed="false">
+     <span class="tileIcon record"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 4v16l12-8z"/></svg></span>
+     <span class="keyText">Music<small id="musicTitle">Nostalgic mix</small></span>
+    </button>
+    <button id="skip" aria-label="Next song" hidden><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button>
+   </div>
+  </div>
   <a href="https://nafis-tamim.github.io/" target="_blank" rel="noopener noreferrer">Made by <b>Nafis Tamim</b><svg><use href="#i-link"/></svg></a>
  </div>
- <section id="preferences" hidden aria-label="Home settings">
-   <div><h2>Settings</h2><button aria-label="Close settings" id="settingsClose"><svg><use href="#i-close"/></svg></button></div>
-   <h3>Graphics</h3><div id="tiers"><button>Auto</button><button>Low</button><button>Medium</button><button>High</button></div>
+ <dialog id="homePanel" aria-labelledby="homePanelTitle">
+  <div class="panelHead"><h2 id="homePanelTitle"></h2><button aria-label="Close" id="settingsClose"><svg><use href="#i-close"/></svg></button></div>
+  <div id="scenes" class="choices" hidden>
+   <button><svg><use href="#scene-random"/></svg>Random</button>
+   <button><svg><use href="#i-sun"/></svg>Golden hour</button>
+   <button><svg><use href="#scene-day"/></svg>Daylight</button>
+   <button><svg><use href="#i-fog"/></svg>Monsoon</button>
+   <button><svg><use href="#i-moon"/></svg>Blue hour</button>
+  </div>
+  <div id="tiers" class="choices" hidden>
+   <button><i></i>Auto</button>
+   <button><i></i>Low</button>
+   <button><i></i>Medium</button>
+   <button><i></i>High</button>
+  </div>
+  <div id="preferences" hidden>
    <div class="soundRow">Sound<button id="homeToggle" role="switch" aria-label="Game sound" aria-checked="true">On</button></div>
+   <div class="soundRow">Game tips<button id="tipsToggle" role="switch" aria-label="Game tips" aria-checked="true">On</button></div>
    <label for="songChoice">Nostalgic music</label><select id="songChoice"><option value="0">Chaina Meye</option><option value="1">Ekaki Mon</option></select>
    <button class="musicButton" id="musicSettings">Start nostalgic music</button>
- </section>
+  </div>
+ </dialog>
 </main>
 <audio id="radio" preload="none"></audio>
 
-<script>(()=>{var{hypot:ee,sin:te,cos:ae,atan2:ne,min:le,max:de,abs:ue}=Math,U=.222,he=ae(U),fe=te(U);var T=[],oe=[],L=[],v=new Map;function O(e){let[n,c]=e,s=e.join("/");if(!v.has(s)){let i={x:n,z:c,index:L.length,links:[]};L.push(i),v.set(s,i)}return v.get(s)}function o(e,n,...c){let s={name:e,width:n,parts:[],length:0,id:T.length};T.push(s);for(let i=1;i<c.length;i++){let l=O(c[i-1]),d=O(c[i]),g=ee(d.x-l.x,d.z-l.z),y=(d.x-l.x)/g,b=(d.z-l.z)/g,k={a:l,b:d,length:g,u:y,v:b,angle:ne(y,b),width:n,way:s,from:s.length,at(N,A=0){return{x:l.x+N*y+b*A,z:l.z+N*b-y*A}}};l.links.push({n:d,e:k}),d.links.push({n:l,e:k}),oe.push(k),s.parts.push(k),s.length+=g}return s}var D=-83,G=324,_=453,re=690,Z=-93,I=-303,j=83;var ie=375,P=809,se=[241,840],S=[-749,-48],B=[0,0],K=[0,j],C=[0,P],H=[10,1141],R=[757,255],w=[1231,426],M=[536,171],x=[206,835],J=[0,ie],V=[0,-83],F=[92,-200],pe=o("Mirpur Road",11,[0,-514],[0,-470],[0,-351],[0,-238],[0,-119],V,B,[0,60],K,[0,195],J,[0,551],[0,579],[0,750],C);o("Road No. 2",10.7,S,[-715,-25],[-683,-13],[-585,-5],[-529,-3],[-448,-2],[-222,0],B);o("New Elephant Road",9,K,[188,106],[275,117],M,R,[1040,355],w);o("Pilkhana Road",8.4,[-461,718],[-294,766],[-92,797],C);o("Nilkhet Road",8.4,C,x,[397,857],[650,865],[852,913],[1046,1002]);o("Katabon Road",7.4,x,[270,669],[396,550],[608,376],R);o("Azimpur Road",7,C,[6,1003],H);o("Road No. 3",5.6,[-448,-118],[-224,-119],[0,-119]);o("Road No. 4",6.4,[-532,-238],[-284,-238],[-224,-238],[0,-238]);o("Road No. 5",6.4,[-526,-351],[-284,-351],[0,-351],[172,-347]);o("Road No. 6",5.7,[-490,-466],[-284,-470],[0,-470],[229,-461]);o("Dhanmondi Lake Road",5.8,[-490,-466],[-526,-351],[-532,-238],[-537,-121],[-529,-3]);o("Dhanmondi Road 4",5.8,[-284,-470],[-284,-351],[-284,-238],[-224,-119],[-222,0],[-222,61]);o("Dhanmondi Road 2A",5.4,[-448,-118],[-448,-2],[-450,60]);o("Road No. 1",5.3,[-450,60],[-222,61],[0,60]);o("Jigatola Road",6.8,[-935,-55],S);o("Satmasjid Road",9,[-823,-455],[-789,-228],S);o("Green Road",6.8,V,F,[108,-240],[172,-347],[229,-461]);o("Central Road",5.8,F,[273,-170],[428,-132],[603,-124]);o("Road No. 4",5.4,[0,-238],[108,-240]);o("Laboratory Road",5.7,[188,106],[232,-3],[414,21],[496,28]);o("S. Jahanara Imam Sarani",6.3,[0,551],[218,396],[362,292],M);o("Bata Signal Road",5.9,M,[496,28],[428,-132]);o("Sonargaon Road",8.3,R,[846,113],[916,-3],[995,-200]);o("Elephant Road",5.9,[218,396],[275,117]);o("Babupura Lane",5.5,[0,750],[116,604],[327,488],[513,391],[608,376]);o("NAEM Road",5.8,[-298,372],[-181,373],J);o("New Market Backside Road",5.7,[-294,766],[-279,575],[0,579]);o("Kazi Nazrul Islam Avenue",9.4,[1369,-116],[1292,168],w);o("Shahbagh Road",7.5,w,[1114,746],[1046,1002]);o("Fuller Road",6.2,[650,865],[563,1057],[518,1186]);o("Zahir Raihan Road",6.3,x,[179,1104],H);o("Arts Building Road",5.6,[604,703],[794,743],[978,789],[1114,746]);o("DUCSU Road",5.6,[794,743],[852,913]);o("Mohsin Hall Road",5.4,[608,376],[707,558],[604,703]);o("Shimanto Shambhar Access",5.6,[-683,-13],[-683,73],[-683,114]);var r=(e,n,c,s,i,l=e,d=n)=>({x:e,z:n,name:c,color:s,type:i,dx:l,dz:d}),X=[r(D,-6,"Dhaka City College","#ffce49","campus",D,-26),r(-587,-9,"Dhanmondi Lake","#51ddc7","lake",-593,-41),r(-7,re,"New Market","#ff9875","shop",-100,684),r(-7,_,"Dhaka College","#92dfa8","campus",-52,_-17),r(-7,Z,"Happy Arcade \u2022 Udvash","#ff9471","shop",-33,Z),r(27,86,"Science Lab","#c0a9ff","city",8,j),r(-101,7,"Popular Medical","#8be0fc","hospital",-104,23),r(-728,-34,"Jigatola","#7ad9cc","city",...S),r(21,811,"Nilkhet","#ffca85","city",0,P),r(739,248,"Katabon","#cfa3ef","city",...R),r(1208,418,"Shahbag","#94c4ff","city",...w),r(7,I,"Labaid","#7fe0df","hospital",36,I),r(655,862,"Dhaka University","#a5d884","campus",688,775),r(-7,G,"Govt. Teachers\u2019 Training College","#f1b381","campus",-43,G),r(234,834,"DU \u2022 Mukti O Gonotontro Toron","#f59e94","campus",...se),r(-715,-25,"Pilkhana \u2022 Elephant Gate","#ffc795","city",-721,-6),r(-683,65,"Shimanto Shambhar","#e2b2fc","shop",-645,76),r(-635,-9,"Shimanto Square","#ffbb78","shop",-632,26)],$=[11,4,0,6,5,13,3,2,8,14,12,9,10,1,7,15,16,17];var q=[[-457,-650,-527],[-355,-654,-585],[-260,-647,-586],[-162,-607,-574],[-110,-616,-581],[-61,-641,-587],[-24,-614,-560],[12,-587,-539],[38,-576,-534],[70,-574,-530],[125,-545,-488],[171,-486,-456],[204,-453,-442]],me=q.map(([e,n])=>[n,e]).concat([...q].reverse().map(([e,n,c])=>[c,e]));var t=e=>document.getElementById(e),Q=(e,n)=>{try{return localStorage.getItem("dd1"+e)??n}catch{return n}},W=(e,n)=>{try{localStorage.setItem("dd1"+e,n)}catch{}},u=t("radio"),E=["Chaina_Meye","Ekaki_Mon"],Y=["Chaina Meye","Ekaki Mon"],h=0,f=!1,a=window.gameMenu={tier:Math.max(0,Math.min(3,Number(Q("graphics",0))||0)),sound:Q("sound","1")!=="0",spawn:0,context:null,playing:!1,progress(e,n){t("boot").querySelector("progress").value=e,t("status").textContent=n},failed(){a.progress(0,"Could not load the city. Check your connection."),t("retry").hidden=!1},show(){f=!1,t("lobby").hidden=!1,document.body.classList.add("home"),t("launch").hidden=!1,t("boot").hidden=!0,t("spawn").disabled=!1,t("spawn").focus()},ready(){f=!1,t("lobby").hidden=!0,document.body.classList.remove("home"),t("game").focus({preventScroll:!0})},chooseTier(e){a.tier=e,W("graphics",e),[...t("tiers").children].forEach((n,c)=>n.setAttribute("aria-pressed",c===e))},setSound(e){a.sound=e,W("sound",e?"1":"0"),t("homeToggle").setAttribute("aria-checked",e),t("homeToggle").textContent=e?"On":"Off";for(let n of["homeSound","audio"])t(n).querySelector("use").setAttribute("href",e?"#i-audio":"#i-muted"),t(n).setAttribute("aria-pressed",e);e||u.pause(),e&&a.playing&&a.play(),a.syncSound?.(e),p()},async play(e=0){if(e&&(h=(h+e+E.length)%E.length),a.sound||(a.playing=!1,a.setSound(!0)),a.playing=!0,u.dataset.id!==String(h)){u.dataset.id=h;let n=E[h];u.src=window.songs?.[n]||"music/"+n+".mp3"}u.volume=.58,p();try{await u.play()}catch(n){if(n.name==="AbortError")return;a.playing=!1,p(),t("musicTitle").textContent="Retry music",a.notice?.("Could not load music. Tap to retry.")}},toggleMusic(){!a.playing||!a.sound?a.play():(a.playing=!1,u.pause(),p())}};function p(){let e=a.playing&&a.sound;t("musicTitle").textContent=e?Y[h]:"Start nostalgic music",t("homeMusic").querySelector("path").setAttribute("d",e?"M6 4h4v16H6zm8 0h4v16h-4z":"M8 4v16l12-8z"),t("songChoice").value=h,t("skip").hidden=!e;for(let n of document.querySelectorAll(".musicButton"))n.textContent=e?"Pause \u2022 "+Y[h]:"Start nostalgic music";t("nextTrack").hidden=!e}t("homeMusic").onclick=a.toggleMusic;t("skip").onclick=()=>a.play(1);t("musicSettings").onclick=a.toggleMusic;t("songChoice").onchange=e=>{h=Number(e.target.value),a.playing&&a.sound&&a.play(),p()};u.onended=()=>{a.playing&&a.sound&&a.play(1)};document.addEventListener("visibilitychange",()=>{document.hidden?u.pause():a.playing&&a.sound&&a.play()});var m=e=>{t("preferences").hidden=!e,t("settingsOpen").setAttribute("aria-expanded",e),e&&t("settingsClose").focus({preventScroll:!0})};t("settingsOpen").onclick=()=>m(t("preferences").hidden);t("settingsClose").onclick=()=>m(!1);t("lobby").addEventListener("pointerdown",e=>{e.target.closest("#preferences,#settingsOpen")||m(!1)});t("homeToggle").onclick=t("homeSound").onclick=()=>a.setSound(!a.sound);[...t("tiers").children].forEach((e,n)=>e.onclick=()=>a.chooseTier(n));a.chooseTier(a.tier);a.setSound(a.sound);var ce=[0,5,3,15,16,...$.filter(e=>![0,5,3,15,16].includes(e))];for(let e of ce)t("spawn").add(new Option(X[e].name,e)),e===5&&t("spawn").add(new Option("Science Lab \u2022 Clash","clash"));t("retry").onclick=()=>location.reload();function z(){if(f)return;m(!1),f=!0,a.spawn=t("spawn").value,t("spawn").disabled=!0,t("launch").hidden=!0,t("boot").hidden=!1,a.progress(6,"Opening "+t("spawn").selectedOptions[0].text+"\u2026");let e=window.AudioContext||window.webkitAudioContext;if(e&&a.sound)try{a.context??(a.context=new e),a.context.resume().catch(()=>{})}catch{}if(a.enter){a.enter(a.spawn);return}if(!t("embeddedGame")){let c=a.tier!==3&&(a.tier===1||matchMedia("(pointer:coarse), (any-pointer:coarse)").matches);for(let s of["walls","asphalt","store","leaves"]){let i=document.createElement("link");i.rel="preload",i.as="image",i.href="a/"+s+(c?"Lite":"")+".webp",i.crossOrigin="anonymous",document.head.appendChild(i)}}let n=document.createElement("script");t("embeddedGame")?n.textContent=t("embeddedGame").textContent:n.src="play.js?v=57c7fcc156b8",n.onerror=a.failed,document.body.appendChild(n)}t("launch").onclick=z;document.addEventListener("keydown",e=>{t("lobby").hidden||(e.code==="Escape"&&m(!1),e.code==="Enter"&&e.target===document.body&&!f&&t("preferences").hidden&&(e.preventDefault(),z()))});window.addEventListener("error",e=>{f&&e.message&&a.failed()});if(!t("embeddedGame")&&!navigator.connection?.saveData){let e=document.createElement("link");e.rel="prefetch",e.as="script",e.href="play.js?v=57c7fcc156b8",document.head.appendChild(e)}})();
+<script>(()=>{var{hypot:ie,sin:se,cos:ce,atan2:le,min:me,max:ge,abs:ye}=Math,J=.222,be=ce(J),ke=se(J);var I=[],de=[],_=[],x=new Map;function P(e){let[a,c]=e,r=e.join("/");if(!x.has(r)){let s={x:a,z:c,index:_.length,links:[]};_.push(s),x.set(r,s)}return x.get(r)}function o(e,a,...c){let r={name:e,width:a,parts:[],length:0,id:I.length};I.push(r);for(let s=1;s<c.length;s++){let l=P(c[s-1]),h=P(c[s]),y=ie(h.x-l.x,h.z-l.z),b=(h.x-l.x)/y,k=(h.z-l.z)/y,S={a:l,b:h,length:y,u:b,v:k,angle:le(b,k),width:a,way:r,from:r.length,at(G,q=0){return{x:l.x+G*b+k*q,z:l.z+G*k-b*q}}};l.links.push({n:h,e:S}),h.links.push({n:l,e:S}),de.push(S),r.parts.push(S),r.length+=y}return r}var Z=-83,U=324,j=453,ue=690,B=-93,K=-303,V=83;var he=375,X=809,pe=[241,840],C=[-749,-48],Y=[0,0],F=[0,V],v=[0,X],$=[10,1141],R=[757,255],w=[1231,426],N=[536,171],A=[206,835],Q=[0,he],W=[0,-83],z=[92,-200],Se=o("Mirpur Road",11,[0,-514],[0,-470],[0,-351],[0,-238],[0,-119],W,Y,[0,60],F,[0,195],Q,[0,551],[0,579],[0,750],v);o("Road No. 2",10.7,C,[-715,-25],[-683,-13],[-585,-5],[-529,-3],[-448,-2],[-222,0],Y);o("New Elephant Road",9,F,[188,106],[275,117],N,R,[1040,355],w);o("Pilkhana Road",8.4,[-461,718],[-294,766],[-92,797],v);o("Nilkhet Road",8.4,v,A,[397,857],[650,865],[852,913],[1046,1002]);o("Katabon Road",7.4,A,[270,669],[396,550],[608,376],R);o("Azimpur Road",7,v,[6,1003],$);o("Road No. 3",5.6,[-448,-118],[-224,-119],[0,-119]);o("Road No. 4",6.4,[-532,-238],[-284,-238],[-224,-238],[0,-238]);o("Road No. 5",6.4,[-526,-351],[-284,-351],[0,-351],[172,-347]);o("Road No. 6",5.7,[-490,-466],[-284,-470],[0,-470],[229,-461]);o("Dhanmondi Lake Road",5.8,[-490,-466],[-526,-351],[-532,-238],[-537,-121],[-529,-3]);o("Dhanmondi Road 4",5.8,[-284,-470],[-284,-351],[-284,-238],[-224,-119],[-222,0],[-222,61]);o("Dhanmondi Road 2A",5.4,[-448,-118],[-448,-2],[-450,60]);o("Road No. 1",5.3,[-450,60],[-222,61],[0,60]);o("Jigatola Road",6.8,[-935,-55],C);o("Satmasjid Road",9,[-823,-455],[-789,-228],C);o("Green Road",6.8,W,z,[108,-240],[172,-347],[229,-461]);o("Central Road",5.8,z,[273,-170],[428,-132],[603,-124]);o("Road No. 4",5.4,[0,-238],[108,-240]);o("Laboratory Road",5.7,[188,106],[232,-3],[414,21],[496,28]);o("S. Jahanara Imam Sarani",6.3,[0,551],[218,396],[362,292],N);o("Bata Signal Road",5.9,N,[496,28],[428,-132]);o("Sonargaon Road",8.3,R,[846,113],[916,-3],[995,-200]);o("Elephant Road",5.9,[218,396],[275,117]);o("Babupura Lane",5.5,[0,750],[116,604],[327,488],[513,391],[608,376]);o("NAEM Road",5.8,[-298,372],[-181,373],Q);o("New Market Backside Road",5.7,[-294,766],[-279,575],[0,579]);o("Kazi Nazrul Islam Avenue",9.4,[1369,-116],[1292,168],w);o("Shahbagh Road",7.5,w,[1114,746],[1046,1002]);o("Fuller Road",6.2,[650,865],[563,1057],[518,1186]);o("Zahir Raihan Road",6.3,A,[179,1104],$);o("Arts Building Road",5.6,[604,703],[794,743],[978,789],[1114,746]);o("DUCSU Road",5.6,[794,743],[852,913]);o("Mohsin Hall Road",5.4,[608,376],[707,558],[604,703]);o("Shimanto Shambhar Access",5.6,[-683,-13],[-683,73],[-683,114]);var i=(e,a,c,r,s,l=e,h=a)=>({x:e,z:a,name:c,color:r,type:s,dx:l,dz:h}),ee=[i(Z,-6,"Dhaka City College","#ffce49","campus",Z,-26),i(-587,-9,"Dhanmondi Lake","#51ddc7","lake",-593,-41),i(-7,ue,"New Market","#ff9875","shop",-100,684),i(-7,j,"Dhaka College","#92dfa8","campus",-52,j-17),i(-7,B,"Happy Arcade \u2022 Udvash","#ff9471","shop",-33,B),i(27,86,"Science Lab","#c0a9ff","city",8,V),i(-101,7,"Popular Medical","#8be0fc","hospital",-104,23),i(-728,-34,"Jigatola","#7ad9cc","city",...C),i(21,811,"Nilkhet","#ffca85","city",0,X),i(739,248,"Katabon","#cfa3ef","city",...R),i(1208,418,"Shahbag","#94c4ff","city",...w),i(7,K,"Labaid","#7fe0df","hospital",36,K),i(655,862,"Dhaka University","#a5d884","campus",688,775),i(-7,U,"Govt. Teachers\u2019 Training College","#f1b381","campus",-43,U),i(234,834,"DU \u2022 Mukti O Gonotontro Toron","#f59e94","campus",...pe),i(-715,-25,"Pilkhana \u2022 Elephant Gate","#ffc795","city",-721,-6),i(-683,65,"Shimanto Shambhar","#e2b2fc","shop",-645,76),i(-635,-9,"Shimanto Square","#ffbb78","shop",-632,26)],te=[11,4,0,6,5,13,3,2,8,14,12,9,10,1,7,15,16,17];var H=[[-457,-650,-527],[-355,-654,-585],[-260,-647,-586],[-162,-607,-574],[-110,-616,-581],[-61,-641,-587],[-24,-614,-560],[12,-587,-539],[38,-576,-534],[70,-574,-530],[125,-545,-488],[171,-486,-456],[204,-453,-442]],Ce=H.map(([e,a])=>[a,e]).concat([...H].reverse().map(([e,a,c])=>[c,e]));var n=e=>document.getElementById(e),O=(e,a)=>{try{return localStorage.getItem("dd1"+e)??a}catch{return a}},M=(e,a)=>{try{localStorage.setItem("dd1"+e,a)}catch{}},p=n("radio"),E=["Chaina_Meye","Ekaki_Mon"],T=["Chaina Meye","Ekaki Mon"],u=0,f=!1,d=n("homePanel"),g=[...n("scenes").children],L=[...n("tiers").children],ne=(e,a,c)=>{let r=Number(O(e,0));return Number.isInteger(r)&&r>=a&&r<=c?r:0};function ae(e,a,c){e.forEach((r,s)=>r.setAttribute("aria-pressed",s===a)),n(c).textContent=e[a].textContent.trim()}function oe(e,a){n(e).setAttribute("aria-checked",a),n(e).textContent=a?"On":"Off"}var t=window.gameMenu={tier:ne("graphics",0,L.length-1),environment:ne("environment",-1,g.length-2),tips:O("tips","1")!=="0",sound:O("sound","1")!=="0",spawn:0,context:null,playing:!1,progress(e,a){n("boot").querySelector("progress").value=e,n("status").textContent=a},failed(){t.progress(0,"Could not load the city. Check your connection."),n("retry").hidden=!1},show(){f=!1,n("lobby").hidden=!1,document.body.classList.add("home"),n("launch").hidden=!1,n("boot").hidden=!0,n("spawn").disabled=!1,n("spawn").focus()},ready(){f=!1,n("lobby").hidden=!0,document.body.classList.remove("home"),n("game").focus({preventScroll:!0})},chooseTier(e){t.tier=e,M("graphics",e),ae(L,e,"graphicsValue")},chooseScene(e){t.environment=e,M("environment",e),ae(g,e+1,"envValue"),n("lobby").dataset.scene=e;let a=g[e+1].querySelector("use").getAttribute("href");n("envOpen").querySelector("use").setAttribute("href",a)},setTips(e){t.tips=e,M("tips",e?"1":"0"),oe("tipsToggle",e)},setSound(e){t.sound=e,M("sound",e?"1":"0"),oe("homeToggle",e);for(let a of["homeSound","audio"])n(a).querySelector("use").setAttribute("href",e?"#i-audio":"#i-muted"),n(a).setAttribute("aria-pressed",e);e||p.pause(),e&&t.playing&&t.play(),t.syncSound?.(e),m()},async play(e=0){if(e&&(u=(u+e+E.length)%E.length),t.sound||(t.playing=!1,t.setSound(!0)),t.playing=!0,p.dataset.id!==String(u)){p.dataset.id=u;let a=E[u];p.src=window.songs?.[a]||"music/"+a+".mp3"}p.volume=.58,m();try{await p.play()}catch(a){if(a.name==="AbortError")return;t.playing=!1,m(),n("musicTitle").textContent="Retry music",t.notice?.("Could not load music. Tap to retry.")}},toggleMusic(){!t.playing||!t.sound?t.play():(t.playing=!1,p.pause(),m())}};function m(){let e=t.playing&&t.sound;n("musicTitle").textContent=e?T[u]:"Nostalgic mix",n("homeMusic").setAttribute("aria-pressed",e),n("homeMusic").title=e?"Pause "+T[u]:"Start nostalgic music",n("homeMusic").querySelector("path").setAttribute("d",e?"M6 4h4v16H6zm8 0h4v16h-4z":"M8 4v16l12-8z"),n("songChoice").value=u,n("skip").hidden=!e;for(let a of document.querySelectorAll(".musicButton"))a.textContent=e?"Pause \u2022 "+T[u]:"Start nostalgic music";n("nextTrack").hidden=!e}n("homeMusic").onclick=t.toggleMusic;n("skip").onclick=()=>t.play(1);n("musicSettings").onclick=t.toggleMusic;n("songChoice").onchange=e=>{u=Number(e.target.value),t.playing&&t.sound&&t.play(),m()};p.onended=()=>{t.playing&&t.sound&&t.play(1)};document.addEventListener("visibilitychange",()=>{document.hidden?p.pause():t.playing&&t.sound&&t.play()});function D(e,a){if(f)return;for(let r of["scenes","tiers","preferences"])n(r).hidden=e!==r;n("homePanelTitle").textContent=a,d.dataset.page=e,d.showModal(),(n(e).querySelector('[aria-pressed="true"]')||n("settingsClose")).focus({preventScroll:!0})}n("settingsOpen").onclick=()=>D("preferences","Settings");n("graphicsOpen").onclick=()=>D("tiers","Graphics");n("envOpen").onclick=()=>D("scenes","Environment");n("settingsClose").onclick=()=>d.close();d.onclick=e=>{if(e.target!==d)return;let a=d.getBoundingClientRect();(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)&&d.close()};n("homeToggle").onclick=n("homeSound").onclick=()=>t.setSound(!t.sound);n("tipsToggle").onclick=()=>t.setTips(!t.tips);L.forEach((e,a)=>e.onclick=()=>{t.chooseTier(a),d.close()});g.forEach((e,a)=>e.onclick=()=>{t.chooseScene(a-1),d.close()});t.chooseTier(t.tier);t.chooseScene(t.environment);t.setSound(t.sound);t.setTips(t.tips);var fe=[0,5,3,15,16,...te.filter(e=>![0,5,3,15,16].includes(e))];for(let e of fe)n("spawn").add(new Option(ee[e].name,e)),e===5&&n("spawn").add(new Option("Science Lab \u2022 Clash","clash"));n("retry").onclick=()=>location.reload();function re(){if(f||d.open)return;f=!0,t.weather=t.environment===-1?Math.floor(Math.random()*(g.length-1)):t.environment,t.spawn=n("spawn").value,n("spawn").disabled=!0,n("launch").hidden=!0,n("boot").hidden=!1,t.progress(6,"Opening "+n("spawn").selectedOptions[0].text+"\u2026");let e=window.AudioContext||window.webkitAudioContext;if(e&&t.sound)try{t.context??(t.context=new e),t.context.resume().catch(()=>{})}catch{}if(t.enter){t.enter(t.spawn);return}if(!n("embeddedGame")){let c=t.tier!==3&&(t.tier===1||matchMedia("(pointer:coarse), (any-pointer:coarse)").matches);for(let r of["walls","asphalt","store","leaves"]){let s=document.createElement("link");s.rel="preload",s.as="image",s.href="a/"+r+(c?"Lite":"")+".webp",s.crossOrigin="anonymous",document.head.appendChild(s)}}let a=document.createElement("script");n("embeddedGame")?a.textContent=n("embeddedGame").textContent:a.src="play.js?v=cd448feb0c98",a.onerror=t.failed,document.body.appendChild(a)}n("launch").onclick=re;document.addEventListener("keydown",e=>{n("lobby").hidden||e.code==="Enter"&&e.target===document.body&&!f&&!d.open&&(e.preventDefault(),re())});window.addEventListener("error",e=>{f&&e.message&&t.failed()});if(!n("embeddedGame")&&!navigator.connection?.saveData){let e=document.createElement("link");e.rel="prefetch",e.as="script",e.href="play.js?v=cd448feb0c98",document.head.appendChild(e)}})();
 </script>
 </body></html>

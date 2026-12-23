@@ -4,6 +4,11 @@
 
 Choose **Where to start** on the home screen, then **Start Game**. Pick **Science Lab • Clash** to jump into the event. **Pause → Where to start** takes you back to the location picker. The home screen runs independently of the 3D city.
 
+- **Environment** offers Golden hour, Daylight, Monsoon and Blue hour. Select **Random** to pick one of the four each time you start. Golden hour is the initial setting.
+- **Graphics** gives you Auto, Low, Medium and High. Your browser remembers both settings.
+- **Music** starts or pauses the nostalgic mix. Use the skip button for the next song or choose a track in **Settings**.
+- Tap a Bangla tip in the game to visit the Science Lab clash or start the music. Turn them off under **Settings → Game tips**.
+
 **Dhaka City College** starts you at the main entrance on Road No. 2 in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
 
 Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.

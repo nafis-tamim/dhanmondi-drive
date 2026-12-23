@@ -63,9 +63,9 @@ export function stepClock(t,dt,p,sky,toast,allowEvents=true){
    toast('Rush hour  ·  '+(life.rush.dc?'Dhaka College':'City College')+' ছুটি!')
  }
  if(!allowEvents)return;
- if(life.clearAt&&t>=life.clearAt){sky(0);toast('Skies clearing  ·  Normal fares')}
+ if(life.clearAt&&t>=life.clearAt){sky(life.beforeStorm??0);toast('Skies clearing  ·  Normal fares')}
  else if(t>life.nextStorm&&!life.wet){sky(2,true);toast('হঠাৎ বৃষ্টি!  ·  Slippery roads  •  Fares ×2')}
- if(!life.rally&&t>life.nextClash&&near(p,0,centre,43)){clash(t);toast('Desi Clash  ·  Science Lab')}
+ if(!life.rally&&t>life.nextClash&&near(p,0,centre,43)){clash(t);toast('Science Lab Clash')}
 }
 export function trafficStop(t){
  if(life.rally)return {z:centre,span:20};
@@ -135,7 +135,7 @@ function incident(out,t,dt,p,v,callbacks){
  for(const [seat,w] of officers.entries()){
   const officer={w,x:11.97,z:centre-3.65+seat*1.23,yaw:1.43-seat*.34,police:true,seat};
   out.push(officer);
-  if(!seat)life.bubbles.unshift({x:officer.x,y:1.8,z:officer.z,team:'BD Police',line:'eder mara mari je keno lage ta keu jane nh.'})
+  if(!seat)life.bubbles.unshift({x:officer.x,y:1.8,z:officer.z,police:true,team:'বাংলাদেশ পুলিশ',line:'এদের মারামারি যে কেন লাগে, তা কেউ জানে না।'})
  }
  if(v&&d<8.6&&!a.peace){
    v.hp=max(0,v.hp-dt*1.22);callbacks.slow(Math.exp(-.54*dt))

@@ -40,6 +40,7 @@ const aliases={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD
 function text(id,v){const el=$(id);if(el.textContent!==String(v))el.textContent=v}
 function icon(el,id){el.querySelector('use').setAttribute('href','#i-'+id)}
 function toast(v,time=2350){
+ $('streetTip').hidden=true;
  let el=$('toast');el.textContent=v;el.classList.add('show');clearTimeout(toastID);
  toastID=setTimeout(()=>el.classList.remove('show'),time)
 }
@@ -174,6 +175,25 @@ function adventure(k){
  else if(k==='gate')home();
  else if(k==='view')viewpoint(13.84,-19.8,1.017,-.299,53,places[0].name)
 }
+// Run on the simulation clock so pauses, menus and hidden tabs don't eat the hints.
+let nextTip=14,tipUntil=0,tipCount=0;
+function streetTips(){
+ const el=$('streetTip');
+ if(!lobby?.tips||passenger||bridgeTour||boarding||inClash(point())||$('toast').classList.contains('show')){
+  el.hidden=true;return
+ }
+ if(clock>=tipUntil)el.hidden=true;
+ if(clock<nextTip)return;
+ const music=tipCount%2===1;
+ if(music?lobby.playing&&lobby.sound:stage>=0||dist(point(),places[5])<45){
+  tipCount++;nextTip=clock+28;return
+ }
+ tipCount++;tipUntil=clock+5.6;nextTip=clock+(tipCount===1?31:56);
+ el.dataset.action=music?'music':'clash';
+ icon(el,music?'music':'pin');
+ text('streetTipCopy',music?(touch?'নস্টালজিক গান শুনতে Music-এ ট্যাপ করো।':'নস্টালজিক গান শুনতে Music-এ ক্লিক করো।'):'গ্যাঞ্জাম দেখতে সায়েন্স ল্যাবে যাও!');
+ el.hidden=false
+}
 function streetUI(){
  const p=point(),action=streetAction(),n=floor(life.time);
  text('time',String(floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'));
@@ -192,6 +212,7 @@ function streetUI(){
  if(action?.type==='stall'&&$('context').textContent==='Walk through the college gate')$('context').hidden=true;
  if(action?.type==='bridge')$('context').hidden=true;
  if(inClash(p))$('context').hidden=true;
+ streetTips();
 }
 const captions=[];
 function bubbles(){
@@ -207,7 +228,7 @@ function bubbles(){
    const el=captions[i];
    el.hidden=false;
    const content=b.team+'\n'+b.line;
-   if(el.textContent!==content){el.textContent=content;el.className=b.team==='BD Police'?'cop':b.team==='City College'?'city':'dhaka'}
+   if(el.textContent!==content){el.textContent=content;el.className=b.police?'cop':b.team==='City College'?'city':'dhaka'}
    const w=el.offsetWidth/2+5,h=el.offsetHeight+9;
    const x=clamp((v.x+1)*.5*innerWidth,w,innerWidth-w);
    let y=(1-v.y)*.5*innerHeight;
@@ -520,6 +541,7 @@ function setQuality(v){
  [...$('quality').children].forEach((b,i)=>b.classList.toggle('selected',i===v))
 }
 function sky(i,storm=false){
+ if(storm)life.beforeStorm=weather;
  life.wet=i===2;U.rain.value=+life.wet;
  life.nextStorm=clock+124;life.clearAt=storm?clock+48:0;
  [...$('lights').children].forEach((el,n)=>el.classList.toggle('selected',i===n));
@@ -544,7 +566,7 @@ function pulse(k){
  if(k==='KeyG'){open(menu==='life'?'':'life');return}
  if(k==='KeyM'){open(menu==='map'?'':'map');return}
  if(menu)return;
- if(k==='KeyN'){lobby.toggleMusic();toast($('musicTitle').textContent,1400);return}
+ if(k==='KeyN'){lobby.toggleMusic();toast(lobby.playing?$('musicTitle').textContent:'Music paused',1400);return}
  if(k==='KeyB'){
    lobby.setSound(!lobby.sound);
    if(audio.sound)audio.ring();
@@ -574,6 +596,13 @@ function pulse(k){
 }
 function setup(){
  bindPads(()=>speed,toast);
+ $('streetTip').onclick=()=>{
+  if(menu||$('streetTip').hidden)return;
+  $('streetTip').hidden=true;
+  if($('streetTip').dataset.action==='music')pulse('KeyN');
+  else adventure('clash');
+  canvas.focus({preventScroll:true})
+ };
  $('menuMusic').onclick=lobby.toggleMusic;$('nextTrack').onclick=()=>lobby.play(1);
  $('toLobby').onclick=()=>{open('pause');menu='lobby';lobby.show()};
  lobby.syncSound=on=>{audio.enable(on);audio.quiet(!!menu)};
@@ -958,11 +987,12 @@ async function init(){
  quality=lobby.tier;setup();
  lobby.enter=spawn=>{
    setQuality(lobby.tier);lobby.syncSound(lobby.sound);
-   stopClash(clock);life.rush=null;life.cross=null;
+   stopClash(clock);life.nextClash=clock+16;life.rush=null;life.cross=null;
+   nextTip=clock+14;tipCount=0;tipUntil=0;$('streetTip').hidden=true;
    home();
    if(spawn==='clash')adventure('clash');
    else visit(places[Number(spawn)]||places[0]);
-   seeBlocks(walker,fastMode());setShadows(walker);sky(weather);
+   seeBlocks(walker,fastMode());setShadows(walker);sky(lobby.weather??0);
    animateTraffic(0,clock,walker,ride,walker,fastMode(),trafficStop(clock));visuals();
    lobby.ready();last=performance.now()
  };

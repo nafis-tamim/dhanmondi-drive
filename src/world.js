@@ -134,10 +134,12 @@ function bridge(b,x,z){
   b.rod([11.6*i,6.57,1.32*i],[11.6*i,1.35,8.9*i],.088,metal);
  }
  b.box(0,5.41,0,25.36,.54,3,metal);
- b.box(-4.62,5.96,1.54,7.78,1.73,.16,0xeee9db);
- sign(b,z===bridgeZ?22:23,-4.62,5.96,1.645,7.68,1.63);
- b.box(4.62,5.96,-1.54,7.78,1.73,.16,0xeee9db);
- b.frame(x,z,pi);sign(b,21,-4.62,5.96,1.645,7.68,1.63);
+ // Face both approaches. Keep the other bridges' directional signs.
+ for(const reverse of [false,true]){
+  b.frame(x,z,reverse?pi:0);
+  b.box(-4.62,5.96,1.54,7.78,1.73,.16,0xeee9db);
+  sign(b,z===bridgeZ?22:reverse?21:23,-4.62,5.96,1.645,7.68,1.63)
+ }
  b.frame();
 }
 

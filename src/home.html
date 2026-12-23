@@ -1,10 +1,16 @@
 <main id="lobby" aria-label="Dhanmondi Drive home">
  <div class="skyline"></div>
+ <svg style="display:none" aria-hidden="true">
+  <symbol id="scene-random" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4-2.5M15 8c1.1-1.4 2-2 4-2h2m-3-3 3 3-3 3"/></symbol>
+  <symbol id="scene-day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+  <symbol id="display-icon" viewBox="0 0 24 24"><rect x="1.6" y="3" width="20.8" height="14.5" rx="2.4"/><path d="M8 21h8m-4-3.4V21M5 14l4.4-5 3 3.5 2.2-2.3 3.5 3.8"/><circle cx="16.8" cy="7.3" r=".65" fill="currentColor"/></symbol>
+  <symbol id="dock-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+ </svg>
  <div class="homeBar">
   <span class="cityStamp"><i></i>DHAKA <span>/</span> BANGLADESH</span>
   <div class="homeActions">
    <button id="homeSound" aria-label="Sound" aria-pressed="true"><svg><use href="#i-audio"/></svg></button>
-   <button id="settingsOpen" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M10 2h4l.6 2.3 2.2 1.2 2.3-.6 2 3.5-1.7 1.7v3.8l1.7 1.7-2 3.5-2.3-.6-2.2 1.2L14 22h-4l-.6-2.3-2.2-1.2-2.3.6-2-3.5 1.7-1.7v-3.8L2.9 8.4l2-3.5 2.3.6 2.2-1.2z"/></svg>Settings</button>
+   <button id="settingsOpen" aria-label="Settings" aria-haspopup="dialog" aria-controls="homePanel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M10 2h4l.6 2.3 2.2 1.2 2.3-.6 2 3.5-1.7 1.7v3.8l1.7 1.7-2 3.5-2.3-.6-2.2 1.2L14 22h-4l-.6-2.3-2.2-1.2-2.3.6-2-3.5 1.7-1.7v-3.8L2.9 8.4l2-3.5 2.3.6 2.2-1.2z"/></svg>Settings</button>
   </div>
  </div>
  <div class="startBox">
@@ -15,15 +21,48 @@
    <div id="boot" hidden><progress max="100" value="0"></progress><div role="status" id="status"></div><button id="retry" hidden>Try again</button></div>
  </div>
  <div class="homeFoot">
-  <div class="musicStrip"><button id="homeMusic"><span class="vinyl"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 4v16l12-8z"/></svg></span><span id="musicTitle">Start nostalgic music</span></button><button id="skip" aria-label="Next song" hidden><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button></div>
+  <div class="dock">
+   <button class="dockKey" id="envOpen" aria-haspopup="dialog" aria-controls="homePanel">
+    <span class="tileIcon"><svg aria-hidden="true"><use href="#i-sun"/></svg></span>
+    <span class="keyText">Environment<small id="envValue">Golden hour</small></span>
+    <svg class="caret"><use href="#dock-up"/></svg>
+   </button>
+   <button class="dockKey" id="graphicsOpen" aria-haspopup="dialog" aria-controls="homePanel">
+    <span class="tileIcon"><svg aria-hidden="true"><use href="#display-icon"/></svg></span>
+    <span class="keyText">Graphics<small id="graphicsValue">Auto</small></span>
+    <svg class="caret"><use href="#dock-up"/></svg>
+   </button>
+   <div class="playTile">
+    <button class="dockKey" id="homeMusic" title="Start nostalgic music" aria-pressed="false">
+     <span class="tileIcon record"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 4v16l12-8z"/></svg></span>
+     <span class="keyText">Music<small id="musicTitle">Nostalgic mix</small></span>
+    </button>
+    <button id="skip" aria-label="Next song" hidden><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button>
+   </div>
+  </div>
   <a href="https://nafis-tamim.github.io/" target="_blank" rel="noopener noreferrer">Made by <b>Nafis Tamim</b><svg><use href="#i-link"/></svg></a>
  </div>
- <section id="preferences" hidden aria-label="Home settings">
-   <div><h2>Settings</h2><button aria-label="Close settings" id="settingsClose"><svg><use href="#i-close"/></svg></button></div>
-   <h3>Graphics</h3><div id="tiers"><button>Auto</button><button>Low</button><button>Medium</button><button>High</button></div>
+ <dialog id="homePanel" aria-labelledby="homePanelTitle">
+  <div class="panelHead"><h2 id="homePanelTitle"></h2><button aria-label="Close" id="settingsClose"><svg><use href="#i-close"/></svg></button></div>
+  <div id="scenes" class="choices" hidden>
+   <button><svg><use href="#scene-random"/></svg>Random</button>
+   <button><svg><use href="#i-sun"/></svg>Golden hour</button>
+   <button><svg><use href="#scene-day"/></svg>Daylight</button>
+   <button><svg><use href="#i-fog"/></svg>Monsoon</button>
+   <button><svg><use href="#i-moon"/></svg>Blue hour</button>
+  </div>
+  <div id="tiers" class="choices" hidden>
+   <button><i></i>Auto</button>
+   <button><i></i>Low</button>
+   <button><i></i>Medium</button>
+   <button><i></i>High</button>
+  </div>
+  <div id="preferences" hidden>
    <div class="soundRow">Sound<button id="homeToggle" role="switch" aria-label="Game sound" aria-checked="true">On</button></div>
+   <div class="soundRow">Game tips<button id="tipsToggle" role="switch" aria-label="Game tips" aria-checked="true">On</button></div>
    <label for="songChoice">Nostalgic music</label><select id="songChoice"><option value="0">Chaina Meye</option><option value="1">Ekaki Mon</option></select>
    <button class="musicButton" id="musicSettings">Start nostalgic music</button>
- </section>
+  </div>
+ </dialog>
 </main>
 <audio id="radio" preload="none"></audio>
