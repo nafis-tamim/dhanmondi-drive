@@ -5,9 +5,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--accent:#ffcd43;--pad:clamp(16px,2.5vw,44px);--map:clamp(145px,min(16vw,24vh),234px);--gauge:clamp(174px,min(18vw,28vh),255px)}
 body{margin:0;overflow:hidden;background:#172029;color:white;font:600 16px Barlow,sans-serif;touch-action:none}
-#game,#hud,#grade,#rain,#loading,#overlay{display:block;position:fixed;inset:0;width:100%;height:100%;outline:0}
+#game,#hud,#grade,#loading,#overlay{display:block;position:fixed;inset:0;width:100%;height:100%;outline:0}
 #game{cursor:grab}#game:active{cursor:grabbing}
-#hud,#rain,#grade{pointer-events:none}
+#hud,#grade{pointer-events:none}
 #grade{background:radial-gradient(ellipse farthest-side at 50% 44%,transparent 63%,#0c102231 122%),linear-gradient(0deg,#0a0e1d80 0%,transparent 24%);mix-blend-mode:multiply}
 button,a{color:inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 button{font:inherit;background:none;padding:0;border:none;display:inline-flex;align-items:center;justify-content:center;transition:background-color .18s,transform .18s}

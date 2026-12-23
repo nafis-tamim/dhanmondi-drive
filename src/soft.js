@@ -1,3 +1,4 @@
+import {coverHeight} from './cover.js';
 // Compatibility rasterizer for machines without a WebGL2 context. Shares the real
 // camera, geometry, atlases and world state. Uses a reciprocal depth buffer.
 import * as T from 'three';
@@ -6,7 +7,7 @@ const packed=(r,g,b)=>0xff000000|(min(255,b)<<16)|(min(255,g)<<8)|min(255,r);
 const texdata=new WeakMap();
 function get(t){
  if(!t||!t.image)return;
- if(texdata.has(t))return texdata.get(t);
+ if(texdata.has(t)&&texdata.get(t).version===t.version)return texdata.get(t);
  const c=document.createElement('canvas'),mips=[];
  let src=t.image,w=src.width,h=src.height;
  for(let i=0;i<=6;i++){
@@ -14,14 +15,14 @@ function get(t){
   g.drawImage(src,0,0,w,h);let a=g.getImageData(0,0,w,h);
   mips.push({w,h: h,d:new Uint32Array(a.data.buffer)});w=max(1,w>>1);h=max(1,h>>1)
  }
- texdata.set(t,mips);return mips;
+ mips.version=t.version;texdata.set(t,mips);return mips;
 }
-export function cpu(canvas,world,cam,U){
+export function cpu(canvas,world,cam,U,preview=false){
  const ctx=canvas.getContext('2d',{alpha:false}),clip=new T.Frustum(),pv=new T.Matrix4(),mv=new T.Matrix4(),temp=new T.Sphere();
  let W,H,hw,hh,focal,horizon,img,pixels,depth,res=0;
- let mode=0,tile=false,tex=null,cr=1,cg=1,cb=1,fog=0,fr=0,fg=0,fb=0;
+ let film=0,mode=0,tile=false,tex=null,cr=1,cg=1,cb=1,fog=0,fr=0,fg=0,fb=0;
  let uvB=false,drop=false,CX,CZ,headX,headZ,dirX,dirZ,rain,night,offset=0;
- const sunmap=new Float32Array(1600*1600);let sx=-1000000,sz=-1000000;
+ const sunmap=new Float32Array(preview?0:1600*1600);let sx=-1000000,sz=-1000000;
  function bake(p){
   let ox=p.x,oz=p.z;
   if(abs(ox-sx)<38&&abs(oz-sz)<38)return;
@@ -95,7 +96,13 @@ export function cpu(canvas,world,cam,U){
        let zz=1/q,tx=floor(u*zz),ty=floor(v*zz);
        if(uvB){tx=((tx%tw)+tw)%tw;ty=((ty%th)+th)%th}
        else{tx=min(tw-1,max(0,tx));ty=min(th-1,max(0,ty+th))}
-       let t=dat[ty*tw+tx];
+       let t=dat[ty*tw+(mode===3?tw-tx-1:tx)];
+       if(mode===2){
+        const alpha=(t>>>24)/255;
+        const old=pixels[i];
+        pixels[i]=packed((old&255)*(1-alpha)+(t&255)*alpha,((old>>>8)&255)*(1-alpha)+((t>>>8)&255)*alpha,((old>>>16)&255)*(1-alpha)+((t>>>16)&255)*alpha);
+        continue
+       }
        if(mode===1&&(t>>>24)<105)continue;
        if(drop){let k=1-(t>>>24)*.00238,old=pixels[i];pixels[i]=packed((old&255)*k,((old>>>8)&255)*k,((old>>>16)&255)*k);continue}
        let mul=1;
@@ -104,9 +111,19 @@ export function cpu(canvas,world,cam,U){
         const x0=CX+zz*(m[0]*f+m[4]*h-m[8]),z0=CZ+zz*(m[2]*f+m[6]*h-m[10]);
         const id=floor((x0-sx-.11)*9+800)+1600*floor((z0-sz+.069)*9+800);
         const shade=(+(sunmap[id]>.35))+(sunmap[id+1]>.35)+(sunmap[id+1600]>.35)+(sunmap[id+1601]>.35);
-        mul=.968-.093*shade*(1-night*.63)-.105*rain
+        mul=.968-.093*shade*(1-night*.63)-.105*rain*(U.rain.value&&coverHeight(x0,z0)>1?0:1)
        }
-       pixels[i]=packed((t&255)*cr*mul+fr,((t>>>8)&255)*cg*mul+fg,((t>>>16)&255)*cb*mul+fb);
+       let sheen=0;
+       if(film>0&&zz<18){
+        // Anchor water to the coach livery, even when the bus is turning.
+        const u=tx*2048/tw,v=ty*1280/th;
+        const column=floor(u/16),seed=(column*179)%127;
+        const phase=(v+seed*11-U.time.value*(37+seed*.44)+4096000)%256;
+        const line=abs(u%16-(3+seed*.082))<1.2&&phase<58;
+        const dots=((floor(u/2)*271+floor(v/2)*173)%353)<4;
+        sheen=film*(7+13*(1-abs(ty*2/th-1))+(line?42*(1-phase/58):dots?52:0))
+       }
+       pixels[i]=packed((t&255)*cr*mul+fr+sheen*.69,((t>>>8)&255)*cg*mul+fg+sheen*.9,((t>>>16)&255)*cb*mul+fb+sheen);
       }
       depth[i]=q;
     }
@@ -136,9 +153,10 @@ export function cpu(canvas,world,cam,U){
   let mat=o.matrixWorld.elements;
   let a=mv.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).elements;
   const v=geo.position.array,N=geo.normal.array,uv=geo.uv.array,colors=geo.tint?.array,indices=g.index.array;
-  let isTree=n==='leaves',bright=n==='glow'||n==='dials',sign=n==='heritage'||n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
-  drop=!colors;tex=get(m.uniforms?.atlas?.value||m.map);
-  mode=isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
+  let isTree=n==='leaves',bright=n==='glow'||n==='dials'||n==='console',sign=n==='heritage'||n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
+  drop=!colors;tex=get(n==='mirror'?U.rear.value:m.uniforms?.atlas?.value||m.map);
+  film=n.startsWith('bus')?max(0,m.uniforms.soak.value):0;
+  mode=n==='windshield'?2:n==='mirror'?3:isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
   let env=U.ambience.value,light=U.sunlight.value,sky=U.mist.value;
   let sx1=hw/focal,sy1=hh/focal;
   for(let i=0;i<v.length;i+=3){
@@ -166,6 +184,8 @@ export function cpu(canvas,world,cam,U){
      let direct=sh*(.24+.92*max(0,nx*.608+ny*.675-nz*.418));
      if(isTree){amb=.88;direct=.58}
      let tr=(amb*env.x+light.x*direct),tg=amb*env.y+light.y*direct,tb=amb*env.z+light.z*direct;
+     if(n==='cockpit')tr=tg=tb=.861+.113*ny+.07*direct;
+     if(n==='mirror'){tr=1.47;tg=1.32;tb=1.24}
      if(bright)tr=tg=tb=1;
      if(sign){let f=.36+.52*night;tr+=f*(1-tr);tg+=f*(1-tg);tb+=f*(1-tb)}
      let r0=colors[p]*tr,g0=colors[p+1]*tg,b0=colors[p+2]*tb;
@@ -184,6 +204,18 @@ export function cpu(canvas,world,cam,U){
        let rr=(.34+.52*min(1,max(0,up*2+.28)))*f;
        r0=r0*(1-f*.52)+rr*env.x;g0=g0*(1-f*.52)+rr*env.y;b0=b0*(1-f*.52)+rr*env.z;
      }
+     const amount=m.uniforms?.soak?.value??0;
+     const wet=amount<0?(U.rain.value&&coverHeight(wx,wz)<wy+.38?1:0):amount;
+     if(wet&&!bright&&n!=='cockpit'&&n!=='mirror'){
+      const cloth=m.uniforms?.fabric?.value,glossy=spec||n.startsWith('bus');
+      const shade=1-wet*(cloth?.36:glossy?.15:.115);
+      const gloss=wet*(glossy?.1:cloth?.07:.021)*(.38+ny*ny);
+      if(cloth&&z<7){
+       const seam=.039*wet*(sin(94*xx+7*yy+zz*84)+sin(yy*53+xx*37));
+       r0+=seam*.73;g0+=seam*.9;b0+=seam
+      }
+      r0=r0*shade+gloss*.68;g0=g0*shade+gloss*.9;b0=b0*shade+gloss
+     }
      fog=min(.96,max(0,z-3)*.0065);if(n==='pave'||n==='lake')fog*=.2;
      cr=r0*(1-fog);cg=g0*(1-fog);cb=b0*(1-fog);
      fr=sky.x*fog*255;fg=sky.y*fog*255;fb=sky.z*fog*255;
@@ -192,6 +224,24 @@ export function cpu(canvas,world,cam,U){
     if(min(z1,z2,z3)<near)clipped(i,j,k,uv);
     else span(hw+x1*focal/z1,hh-y1*focal/z1,1/z1,uv[i*2],uv[i*2+1],hw+x2*focal/z2,hh-y2*focal/z2,1/z2,uv[j*2],uv[j*2+1],hw+x3*focal/z3,hh-y3*focal/z3,1/z3,uv[k*2],uv[k*2+1]);
   }
+ }
+ function storm(g){
+   const v=g.attributes.position.array,c=g.attributes.color.array;
+   const a=new T.Vector3(),b=new T.Vector3();
+   for(let j=0;j<g.drawRange.count;j+=2){
+    a.fromArray(v,j*3).applyMatrix4(cam.matrixWorldInverse);
+    b.fromArray(v,j*3+3).applyMatrix4(cam.matrixWorldInverse);
+    if(a.z>-.24||b.z>-.24)continue;
+    const x=hw-a.x*focal/a.z,y=hh+a.y*focal/a.z;
+    const dx=hw-b.x*focal/b.z-x,dy=hh+b.y*focal/b.z-y;
+    const n=max(1,ceil(max(abs(dx),abs(dy))));
+    for(let k=0;k<=n;k++){
+     const t=k/n,u=round(x+dx*t),f=round(y+dy*t),i=f*W+u;
+     if(u<0||u>=W||f<0||f>=H||depth[i]>=-1/(a.z+t*(b.z-a.z)))continue;
+     const old=pixels[i],alpha=c[j*4+7]*(.25+.7*t);
+     pixels[i]=packed((old&255)*(1-alpha)+205*alpha,((old>>>8)&255)*(1-alpha)+225*alpha,((old>>>16)&255)*(1-alpha)+249*alpha)
+    }
+   }
  }
  function background(){
   let mist=U.mist.value,s=U.sky.value,light=U.sun.value;
@@ -230,9 +280,10 @@ export function cpu(canvas,world,cam,U){
       let a=wx-headX,b=wz-headZ,c=a*dirX+b*dirZ;
       if(c<23&&c>0)l=max(0,1-abs(a*dirZ-b*dirX)/(1.5+c*.29))*(1-c/23)*night*1.86
      }
-     let extra=U.rain.value>0?Math.max(0,Math.min(1,(Math.sin(wx*.85)*.34+.41*Math.sin(wz*.18)-.3)*2.95)):0;
+     const covered=U.rain.value>0&&coverHeight(wx,wz)>0;
+     let extra=U.rain.value>0&&!covered?Math.max(0,Math.min(1,(Math.sin(wx*.85)*.34+.41*Math.sin(wz*.18)-.3)*2.95)):0;
      if(extra>.01)v+=extra*(8+Math.sin(57*wz+wx*9+U.time.value*5.4)*7);
-     let reflected=pixels[W*max(0,min(H-1,row+floor(v-60)))+x],f=Math.min(.86,reflect*(.38+v*.005)+extra*.35);
+     let reflected=pixels[W*max(0,min(H-1,row+floor(v-60)))+x],f=Math.min(.86,reflect*(covered?.19:1)*(.38+v*.005)+extra*.35);
      let r=(amb.x*.77+lit.x*shadow+l)*v*(1-f)+f*(reflected&255);
      let g=(amb.y*.77+lit.y*shadow+l)*v*(1-f)+f*((reflected>>>8)&255);
      let b=(amb.z*.81+lit.z*shadow+l*.73)*v*(1-f)+f*((reflected>>>16)&255);
@@ -244,7 +295,7 @@ export function cpu(canvas,world,cam,U){
  return {
  resize(scale){
    let w=innerWidth,h=innerHeight,px=min(devicePixelRatio,Math.sqrt(1450000/(w*h)))*scale;
-   W=canvas.width=round(w*px);H=canvas.height=round(h*px);hw=W/2;hh=H/2;
+   W=canvas.width=preview?210:round(w*px);H=canvas.height=preview?100:round(h*px);hw=W/2;hh=H/2;
    img=ctx.createImageData(W,H);pixels=new Uint32Array(img.data.buffer);depth=new Float32Array(W*H)
  },
  bake,
@@ -255,8 +306,11 @@ export function cpu(canvas,world,cam,U){
     focal=cam.projectionMatrix.elements[5]*hh;
     horizon=hh-focal*cam.matrixWorld.elements[9]/cam.matrixWorld.elements[5];
     depth.fill(0);background();
-    const shadows=[],list=[];
+    const shadows=[],list=[],panes=[],lines=[];
     world.traverseVisible(o=>{
+      if(preview&&(o.layers.isEnabled(5)||o.isLineSegments))return;
+      if(o.isLineSegments&&o.geometry.attributes.color)lines.push(o);
+      if(o.material?.name==='windshield'){panes.push(o);return}
       if(o.isMesh&&o.geometry.index){
        if(o.geometry.attributes.tint)list.push(o);
        else if(o.material.map)shadows.push(o)
@@ -265,6 +319,8 @@ export function cpu(canvas,world,cam,U){
     for(let o of list)mesh(o);
     road();
     for(let o of shadows)mesh(o);
+    for(const o of lines)storm(o.geometry);
+    for(const o of panes)mesh(o);
     ctx.putImageData(img,0,0)
  }
  }

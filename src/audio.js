@@ -44,13 +44,13 @@ export function quiet(pause){
  master.gain.setTargetAtTime(sound&&!pause?.64:0,audio.currentTime,.07)
 }
 const clampPitch=x=>Math.max(28,Math.min(208,x));
-export function updateAudio(v,throttle,skid,drive,weather,rpm=0,type=0){
+export function updateAudio(v,throttle,skid,drive,weather,rpm=0,type=0,covered=false){
  if(!sound||!audio)return;
  let t=audio.currentTime,rate=clampPitch(rpm*(type===2?3:type===4?1.2:2)/60);
  for(let {o,n}of motor)o.frequency.setTargetAtTime(n*rate,t,.084);
  level.gain.setTargetAtTime(!drive?0:throttle?.083:.033,t,.08);
- wind.gain.setTargetAtTime(.017+Math.abs(v)*.00176+(weather===2?.167:0)+(skid?.21:0),t,.09);
- lowpass.frequency.setTargetAtTime(skid?3120:weather===2?1580:660,t,.11)
+ wind.gain.setTargetAtTime(.017+Math.abs(v)*.00176+(weather===2?(covered?.046:.167):0)+(skid?.21:0),t,.09);
+ lowpass.frequency.setTargetAtTime(skid?3120:weather===2?(covered?580:1580):660,t,.11)
 }
 function note(freq,duration,delay=0,type='sine',vol=.105){
  if(!sound||!audio)return;

@@ -431,7 +431,6 @@ export function coach(i){
  const stops=new Batch();stops.box(0,2.826,4.503,.583,.069,.02,0xff7250,'glow');
  for(let i of [-1,1])for(let y of [.875,1.063])stops.rod([i*1.015,y,4.531],[i*1.015,y,4.556],.085,0xff8554,'glow',14);
  const brakes=stops.build(bodyModel);brakes.visible=false;
- const {cab,steering,hands,wipers}=cabView(group,skin);
  const slim=new Batch();
  for(let s of [-1,1]){
   sidePanel(slim,s,0,1.793,8.82,2.84,white,skin,uv(0,0,2048,640));
@@ -442,113 +441,5 @@ export function coach(i){
  }
  slim.frame();slim.box(0,3.219,0,2.496,.161,8.821,roof);
  const far=slim.build(group);far.visible=false;
- return {group,bodyModel,brakes,tires,doors,doorZ,cab,steering,hands,wipers,far}
-}
-let dials=false;
-function cabView(group,skin){
- if(!dials){
-   dials=true;
-   texture('dials',paint(768,384,(g,w,h)=>{
-     for(let j=0;j<2;j++){
-       g.save();g.translate(192+384*j,192);
-       const body=g.createRadialGradient(0,0,1,0,0,192);
-       body.addColorStop(0,'#35424a');body.addColorStop(.58,'#16212a');body.addColorStop(.96,'#0e151c');body.addColorStop(1,'#4c5355');
-       g.fillStyle=body;g.fillRect(-192,-192,384,384);
-       g.textAlign='center';g.textBaseline='middle';
-       for(let k=0;k<=60;k++){
-         const a=k/60*4.47-.66;
-         g.strokeStyle=k>(j?48:56)?'#fb6a4e':'#e7edf2';g.lineWidth=k%5?2:4;
-         const l=k%5?160:148;
-         g.beginPath();g.moveTo(-176*cos(a),-176*sin(a));g.lineTo(-l*cos(a),-l*sin(a));g.stroke();
-         if(k%10===0){
-           g.font='600 29px Barlow';g.fillStyle=g.strokeStyle;
-           g.fillText(k/(j?10:.5),-116*cos(a),-116*sin(a))
-         }
-       }
-       g.fillStyle='#dce5e9';g.font='600 24px Barlow';
-       g.fillText(j?'×1000 RPM':'km/h',0,62);
-       g.fillStyle='#111a20';g.fillRect(-70,89,140,44);
-       g.font='600 32px Barlow';g.fillStyle='#ffbe61';
-       g.fillText(j?'24 V':'013572',0,111);
-       g.restore()
-     }
-   }))
- }
- const b=new Batch();
- // Dash defroster vents and trim.
- for(let j=0;j<7;j++)b.box(-.78+j*.121,1.64,-4.187,.083,.009,.16,ink,'trim');
- b.box(.062,1.654,-3.973,.232,.096,.135,0x192127,'trim');
- for(let j=0;j<3;j++)b.box(.007+j*.047,1.66,-3.897,.035,.027,.021,[0x80c175,0xdbaa45,0x5b6067][j],'glow');
- b.box(0,1.39,-4.205,2.48,.459,.53,0x252e32,'trim');
- b.box(0,1.589,-4.201,2.478,.091,.55,0x404d55,'trim');
- b.box(.607,1.635,-4.14,.694,.217,.383,0x20292b,'trim');
- b.box(.607,1.653,-3.935,.657,.199,.042,0x131f25,'trim');
- for(let j=0;j<2;j++){
-  let x=.605+(j-.5)*.292;
-  b.rod([x,1.676,-3.914],[x,1.676,-3.896],.081,0x81959f,'trim',22);
-  b.rod([x,1.676,-3.895],[x,1.676,-3.89],.073,0x12192a,'trim',22);
-  b.wall(x,1.676,-3.885,.139,.139,white,'dials',[j*.5,0,(j+1)*.5,1]);
- }
- // Moulded cluster hood, air vents, indicator stalks and textured switches.
- b.box(.608,1.752,-4.065,.738,.032,.422,0x192226,'trim');
- b.box(.608,1.757,-3.856,.723,.013,.009,0x6e7c80,'metal');
- b.box(.608,1.611,-3.907,.084,.011,.019,0x555f64,'metal');
- for(let j=0;j<4;j++)b.box(.604+(j-1.5)*.027,1.709,-3.908,.018,.009,.012,j===1?0xffb935:0x4a5d61,'glow');
- for(let j=0;j<6;j++){
-   let x=1.038+(j%3)*.067,y=1.533-.091*Math.floor(j/3);
-   b.box(x,y,-3.901,.054,.079,.054,0x101618,'trim');
-   b.box(x,y+.012,-3.869,.046,.051,.019,0x323c42,'trim');
-   b.box(x,y+.016,-3.858,.022,.006,.009,j===2?0xec5732:0xb3bcbd,'glow')
- }
- for(let s of [-1,1]){
-   b.rod([.61+s*.035,1.529,-3.736],[.61+s*.24,1.577,-3.766],.012,0x34383b,'trim',7,.021);
-   b.rod([.61+s*.229,1.577,-3.766],[.61+s*.277,1.59,-3.764],.023,ink,'trim',8)
- }
- b.box(0,1.564,-3.917,.469,.032,.04,0x697172,'metal');
- b.box(.088,1.453,-3.91,.348,.091,.057,0x0d1418,'trim');
- for(let j=-2;j<=2;j++)b.box(.088,1.454+j*.015,-3.866,.332,.005,.018,0x434c4e,'trim');
- for(let j=0;j<12;j++)b.box(.973+j*.018,1.64,-4.155,.011,.017,.172,0x171f23,'trim');
- b.box(0,2.928,-4.303,2.52,.39,.24,0x252c31,'trim');
- b.box(0,2.146,-4.397,.038,1.184,.067,0x252c31,'trim');
- for(let s of [-1,1]){
-   b.box(s*1.178,2.121,-4.329,.092,1.622,.139,0x242c31,'trim');
-   b.rod([.61,1.619,-4.385],[.61+s*.422,1.631,-4.391],.009,ink,'trim')
- }
- b.wall(-.284,1.483,-3.883,.412,.162,white,skin,uv(1650,1000,398,260));
- let cab=b.build(group);
- const r=new Batch();
- for(let j=0;j<36;j++){
-  let p=a=>[.234*cos(a),.234*sin(a),0];
-  r.rod(p(tau*j/36),p(tau*(j+1)/36),.019,0x171b1c,'trim',7,.02,false);
- }
- r.rod([0,0,-.052],[0,0,.02],.069,0x2f3a3f,'trim',14);
- for(let a of [0,pi,pi*1.5])r.rod([0,0,0],[.227*cos(a),.227*sin(a),0],.019,ink,'trim',6);
- r.rod([0,0,.021],[0,0,.026],.047,0xadb8b6,'metal',26);
- r.rod([0,0,.026],[0,0,.03],.042,0x202327,'trim',26);
- for(let k of [-1,1]){
-   r.rod([k*.006,-.013,.032],[k*.031,.012,.032],.004,rim,'metal');
-   r.rod([k*.06,.002,0],[k*.194,-.009,0],.024,0x272d30,'trim',8,.031);
-   r.rod([k*.066,.021,.015],[k*.18,.021,.015],.004,rim,'metal');
-   for(let j=0;j<3;j++)r.box(k*(.097+j*.03),-.002,.028,.02,.019,.006,0x10181c,'trim')
- }
- let mount=new T.Group();mount.position.set(.613,1.631,-3.672);mount.rotation.x=-.676;cab.add(mount);
- let steering=r.build(mount);cab.visible=false;
- let hands=[];
- for(let j=0;j<2;j++){
-   let needle=new Batch();
-   needle.rod([0,0,0],[-.055,0,0],.0033,0xff653c,'glow',5);
-   needle.rod([0,0,0],[0,0,.006],.009,0xc3c5be,'trim',8);
-   let arm=needle.build(cab);arm.position.set(.605+(j-.5)*.292,1.676,-3.876);
-   hands.push(arm)
- }
- const wipers=[];
- for(let s of [-1,1]){
-   const blade=new Batch();
-   blade.rod([0,0,0],[-s*.056,.47,0],.011,0x191e21,'trim',6);
-   blade.rod([-s*.056,.22,-.008],[-s*.056,.884,-.008],.012,0x0c1016,'trim',6);
-   blade.box(-s*.056,.472,0,.045,.106,.035,0x333637,'trim');
-   const root=blade.build(cab);
-   root.position.set(s*.774,1.664,-4.441);root.rotation.z=s*1.36;wipers.push(root)
- }
- return {cab,steering,hands,wipers}
+ return {group,bodyModel,brakes,tires,doors,doorZ,far}
 }

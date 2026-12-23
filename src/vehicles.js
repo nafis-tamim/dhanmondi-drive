@@ -1,3 +1,4 @@
+import {watchRain} from './monsoon.js';
 import {T,V,scene,pi,tau,cos,sin,rand,range,pick,abs,hypot,max,min,floor,clamp,dark,white,Batch,shadow} from './render.js';
 import {sign,solid} from './world.js';
 import {cityX,ttcZ,dcZ,marketZ,streets,along,inLake} from './streets.js';
@@ -205,14 +206,8 @@ function motorcycle(){
    const hub=new T.Group(),o=wheel(.32,.137,true);
    hub.position.set(0,.329,z);hub.add(o);bodyModel.add(hub);tires.push({o,hub,z,i:1})
  }
- const cab=new T.Group(),dash=new Batch();
- dash.rod([-.381,.945,-.54],[.381,.945,-.54],.036,0x22262a,'trim');
- dash.rod([0,1,-.605],[0,.99,-.53],.097,trim,'trim',16);
- dash.rod([0,.99,-.531],[0,.99,-.524],.077,0xd2cfaa,'glow',16);
- dash.rod([0,1,-.511],[-.046,1.035,-.511],.006,red,'trim');
- dash.build(cab);group.add(cab);cab.visible=false;
  group.add(shadow(0,0,1.21,2.86));
- return {group,bodyModel,cab,tires,radius:.32}
+ return {group,bodyModel,tires,radius:.32}
 }
 function rickshaw(){
   let b=new Batch();
@@ -270,28 +265,6 @@ function compact(type,color){
  let m=new Batch();
  for(let i of [-1,1])m.box(i*(auto?.54:.643),.714,auto?1.252:2.128,auto?.16:.44,.118,.018,0xff6a47,'glow');
  let brakes=m.build(bodyModel);brakes.visible=false;
- // Right-hand driving position for cars, center controls for a CNG.
- m=new Batch();
- const seat=auto?0:.36,front=auto?-1.03:-.92;
- m.box(0,.781,front,auto?1.29:1.86,.24,.38,0x252d31,'trim');
- m.box(0,.888,front,auto?1.31:1.82,.043,.47,0x40474a,'trim');
- for(let s of [-1,1]){
-  let x=auto?.688:.881;
-  m.rod([x*s,.86,front],[s*(x-.063),auto?1.64:1.471,auto?-.91:-.51],.043,0x171c22,'trim');
-  m.box(s*(x+.012),.998,front+.17,.163,.102,.09,0x9ab5c2,'glass')
- }
- m.box(0,auto?1.61:1.497,front+.22,1.78,.15,.62,0x131820,'trim');
- let cab=m.build(group);cab.visible=false;
- let r=new Batch();
- if(auto){
-   r.rod([-.35,0,0],[.35,0,0],.02,0x1b2022,'trim');r.box(0,-.02,0,.235,.1,.087,0x273336,'trim')
- }else {
-  const pt=j=>[.181*cos(j*tau/20),.181*sin(j*tau/20),0];
-  for(let j=0;j<20;j++)r.rod(pt(j),pt(j+1),.017,0x13191e,'trim',6,.017,false);
-  r.rod([0,0,-.011],[0,0,.014],.071,0x273237,'trim',14);
-  for(let j of [0,10,15])r.rod(pt(j),[0,0,0],.025,0x313638,'trim')
- }
- const steering=r.build(cab);steering.position.set(seat,auto?.996:.934,front+.396);steering.rotation.x=-.55;
  // Shared low-detail version for traffic beyond the boarding area.
  const farBatch=new Batch();
  if(auto){
@@ -309,18 +282,16 @@ function compact(type,color){
    for(let z of [-1,1])farBatch.box(s*(auto?.55:.828),radius,z*(auto?.806:1.313),.253,2*radius,2*radius,rubber)
  }
  const far=farBatch.build(group);far.visible=false;
- return {group,bodyModel,brakes,cab,steering,tires,radius,far}
+ return {group,bodyModel,brakes,tires,radius,far}
 }
 function copy(model){
  const group=model.group.clone(),old=[],pairs=new Map();
  model.group.traverse(o=>old.push(o));let j=0;
  group.traverse(o=>pairs.set(old[j++],o));
  const result={...model,group};
- for(let k of ['cab','bodyModel','steering','brakes','far'])result[k]=pairs.get(model[k]);
+ for(let k of ['bodyModel','brakes','far'])result[k]=pairs.get(model[k]);
  result.tires=model.tires?.map(t=>({...t,o:pairs.get(t.o),hub:pairs.get(t.hub)}))||[];
  result.doors=model.doors?.map(d=>({...d,o:pairs.get(d.o)}))||[];
- result.wipers=model.wipers?.map(o=>pairs.get(o))||[];
- result.hands=model.hands?.map(h=>pairs.get(h))||[];
  return result
 }
 // One collection owns every parked or moving vehicle. Driving transfers
@@ -331,7 +302,7 @@ const profiles=[
  {name:'Sedan',len:4.28,width:1.97,speed:35,acc:7.45,steer:.236,eye:1.216,seat:.36,offset:-.014},
  {name:'CNG',len:2.59,width:1.55,speed:16.8,acc:5.6,steer:.34,eye:1.303,seat:0,offset:-.023},
  {name:'Bus',len:9.19,width:2.61,speed:20,acc:4,steer:.137,eye:2.068,seat:.61,offset:-3.044},
- {name:'Rickshaw',len:2.33,width:1.18,speed:7.8,acc:3.5,steer:.4,eye:1.721,seat:0,offset:-.488},
+ {name:'Rickshaw',len:2.33,width:1.18,speed:7.8,acc:3.5,steer:.4,eye:1.63,seat:0,offset:-.062},
  {name:'Motorbike',len:2.14,width:.79,speed:39,acc:9.85,steer:.294,eye:1.48,seat:0,offset:.118}
 ];
 export function take(v,active=true){
@@ -365,7 +336,7 @@ export function addTraffic(){
   const v={...props,x,z,yaw,type,idx,model,track,hp:100,hitAt:-5,controlled:false,parked:!track,
     name:bus?.name||props.name,speed:bus?.speed||props.speed,acc:bus?.acc||props.acc,vel:track?.cruise||0};
   model.group.rotation.y=yaw;model.group.position.set(x,0,z);model.group.visible=false;
-  scene.add(model.group);traffic.push(v);return v
+  scene.add(model.group);v.finish=watchRain(model.group,v);traffic.push(v);return v
  }
  // The student starts between the coach stop and the open gate.
  depots.push(add(2,cityX+6.33,-6.44,-pi/2,0),add(2,-6.44,19.82,pi,1),add(2,6.44,-17.87,pi,2),

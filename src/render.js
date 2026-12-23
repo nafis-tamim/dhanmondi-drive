@@ -1,3 +1,5 @@
+import {coverTexture} from './monsoon.js';
+import {registerRoofs} from './cover.js';
 import {setupFinish} from './finish.js';
 import {cpu} from './soft.js';
 import * as T from "three";
@@ -27,6 +29,7 @@ export const U={
  light:{value:lightDir}, ambience:{value:V(.62,.72,.84)}, sunlight:{value:V(.58,.45,.25)},
  wet:{value:.6}, night:{value:0}, time:{value:0}, view:{value:new T.Vector2()}, 
  movingDepth:{value:null},movingMatrix:{value:new T.Matrix4()},nearActive:{value:0},shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
+ rear:{value:null},roofMap:{value:coverTexture},roofOrigin:{value:new T.Vector2()},soak:{value:-1},fabric:{value:0},
  simple:{value:0}, rain:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
 };
 export const software=gl?null:cpu(canvas,scene,camera,U);
@@ -92,9 +95,9 @@ vec3 haze(vec3 color,vec3 pos){
 const baseVert=`
  attribute vec3 tint;
  varying vec3 vP,vN,vC;
- varying vec2 vUv;
+ varying vec2 vUv; varying vec3 localPoint;
  void main(){
- vUv=uv;vC=tint;
+ vUv=uv;vC=tint;localPoint=position;
  vec4 p=vec4(position,1.);
  vec3 n=normal;
  #ifdef USE_INSTANCING
@@ -114,7 +117,10 @@ function surface(name='base'){
  if(name==='leaves')defs.FOLIAGE=1;
  if(name==='heritage'||name==='districtSigns'||name==='bazaar'||name==='emblem'||name==='store'||name==='sign'||name==='plate'||name.startsWith('bus'))defs.SIGN=1;
  if(name.startsWith('bus'))defs.COACH=1;
- if(name==='glow'||name==='dials')defs.GLOW=1;
+ if(name==='cockpit'||name==='dials'||name==='console'||name==='mirror')defs.COCKPIT=1;
+ if(name==='mirror')defs.MIRROR=1;
+ if(name==='handlebar')defs.OPEN=1;
+ if(name==='glow'||name==='dials'||name==='console')defs.GLOW=1;
  if(name==='walls')defs.WINDOWS=1;
  if(name==='metal'||name==='glass'||name==='paint')defs.REFLECT=1;
  if(name==='glass')defs.GLASS=1;
@@ -133,12 +139,37 @@ function surface(name='base'){
   vertexShader:baseVert,
   fragmentShader:shared+`
    varying vec3 vP,vN,vC;
-   varying vec2 vUv;
+   varying vec2 vUv; varying vec3 localPoint;
    uniform vec2 view;
    uniform sampler2D atlas, reflection;
    uniform samplerCube localSky;
+   uniform sampler2D roofMap;
+   #ifdef MIRROR
+    uniform sampler2D rear;
+   #endif
+   uniform vec2 roofOrigin;
+   uniform float soak,fabric;
+   float exposedRain(){
+    if(rain<.01)return 0.;
+    vec2 uv=(vP.xz-roofOrigin)/64.;
+    if(max(abs(uv.x-.5),abs(uv.y-.5))>.499)return rain;
+    float roof=texture2D(roofMap,uv).r*63.75;
+    return rain*step(roof,vP.y+.38);
+   }
+   // Beads use model space so they stay with the bodywork in motion.
+   vec2 bead(vec2 p){
+    vec2 id=floor(p);
+    vec2 h=fract(vec2(dot(id,vec2(.1337,.7461)),dot(id,vec2(.3571,.2143))));
+    h=fract((h+h.yx*.54)*vec2(15.21,25.81));
+    vec2 f=fract(p)-.2-.6*h;
+    float r=dot(f,f);
+    float ring=1.-smoothstep(.008,.029,r);
+    return vec2(ring,ring*(1.-smoothstep(.0007,.007,dot(f-vec2(.034,.052),f-vec2(.034,.052)))));
+   }
    void main(){
     vec3 N=normalize(vN);vec3 base=vC;
+    float shower=exposedRain();
+    float waterFilm=soak<0.?shower:soak;
     #ifdef TEX
       vec4 pixel=texture2D(atlas,vUv);
       #ifdef FOLIAGE
@@ -154,7 +185,7 @@ function surface(name='base'){
      base*=.67+.37*stain+.35*grain;
      base*=mix(.75+.4*(stain-.4),1.,smoothstep(.07,.57,vP.y));
      #ifdef TILE
-      base*=1.19-rain*.23;
+      base*=1.19-shower*.23;
      #endif
     #endif
     #ifdef PAINTLINE
@@ -187,7 +218,7 @@ function surface(name='base'){
      c+=vec3(.059,.057,.067)*pow(edge,2.);
     #endif
     #ifdef TILE
-     c+=sun*sh*pow(spec,26.)*(.025+.25*rain);
+     c+=sun*sh*pow(spec,26.)*(.025+.25*shower);
     #endif
     #ifdef WINDOWS
      float win=step(.065,base.b-base.r)*step(.24,base.b);
@@ -208,19 +239,31 @@ function surface(name='base'){
      float face=step(vUv.x,.536)*step(vUv.y,.433)*step(.236,vUv.y);
      float glassMask=max(panel,face)*smoothstep(.002,.038,base.b-base.r)*step(base.r,.36);
      vec3 rBus=reflect(-eye,normalize(N+vec3(0.,.12+vUv.y*.13,0.)));
-     vec3 street=textureCube(localSky,rBus).rgb;
+     vec3 street=simple>.5?mix(mist,sky,sat(rBus.y))*.54:textureCube(localSky,rBus).rgb;
      float fresnel=pow(1.-min(1.,abs(dot(eye,N))),3.);
      c=mix(c,c*.48+street*.76,(.49+fresnel*.36)*glassMask+.058);
      float dirt=(1.-smoothstep(.38,1.09,vP.y))*(.23+.27*texture2D(grit,vUv*vec2(8.,3.)).r);
      c=mix(c,vec3(.249,.205,.161)*lit,dirt*(1.-rain*.58));
      c+=sun*(pow(spec,121.)*.21+pow(max(0.,dot(rBus,light)),108.)*.57)*sh;
     #endif
+    #ifdef COCKPIT
+     float grain=texture2D(grit,localPoint.xy*vec2(7.,14.)+localPoint.z*8.).r;
+     c=base*(.56+ambience*.43+vec3(.12)*N.y+vec3(.065)*ndl)*(.925+grain*.15);
+     c+=vec3(.17,.215,.248)*(.49*edge*edge+.64*pow(spec,40.));
+    #endif
+    #ifdef OPEN
+     c=base*(.81+ambience*.14+vec3(.16)*N.y+vec3(.08)*ndl);
+     c+=vec3(.19,.22,.24)*(.45*edge*edge+.52*pow(spec,36.));
+    #endif
+    #ifdef MIRROR
+     c=texture2D(rear,vec2(1.-vUv.x,vUv.y)).rgb*vec3(.82,.91,.94)+vec3(.019,.032,.051);
+    #endif
     #ifdef GLOW
      c=base;
     #endif
     #ifdef REFLECT
      vec3 r=reflect(-eye,N);
-     vec3 env=textureCube(localSky,r).rgb;
+     vec3 env=simple>.5?mix(mist,sky,sat(r.y))*.52:textureCube(localSky,r).rgb;
      float f=edge*edge*edge;
      #ifdef GLASS
        c=base*.53+env*(.415+f*.44)+vec3(.012,.036,.043);
@@ -232,6 +275,53 @@ function surface(name='base'){
        c+=sun*pow(spec,46.)*.16*sh;
        c+=env*(.085+f*.33)+sun*pow(max(0.,dot(r,light)),84.)*sh*1.4;
      #endif
+    #endif
+    #if !defined(WATER) && !defined(GLOW) && !defined(COCKPIT)
+    if(waterFilm>.001){
+      vec3 P=localPoint;
+      float distWater=length(vP-cameraPosition);
+      vec2 panelUV=vec2(P.x+P.z,P.y);
+      vec2 coords=abs(N.y)>.69?P.xz:panelUV;
+      float glint=pow(sat(abs(dot(N,halfWay))),32.)*(.3+.7*sh);
+      float facing=pow(edge,2.);
+      if(fabric>.5){
+        float moisture=texture2D(grit,coords*vec2(3.1,1.9)).r;
+        float dampness=waterFilm*(.61+.27*smoothstep(.27,.57,moisture)+.12*abs(N.y));
+        #if defined(SKIN) || defined(HAIR)
+          c*=1.-.22*dampness;
+          c+=dampness*vec3(.77,.89,1.)*(glint*.46+.084*facing);
+        #else
+          c*=mix(vec3(1.),vec3(.53,.605,.68),dampness);
+          c+=dampness*vec3(.7,.84,1.)*(glint*.21+.08*facing);
+        #endif
+        if(distWater<6.){
+          vec2 b=bead(coords*vec2(39.,32.));
+          c+=waterFilm*(b.y*.43-b.x*.076)*(1.-smoothstep(2.,6.,distWater));
+        }
+      }else{
+        #if defined(REFLECT) || defined(COACH) || defined(OPEN)
+         vec3 refl=reflect(-eye,N);
+         float wash=0.;
+         vec2 b=vec2(0.);
+         if(distWater<26.){
+          float a=panelUV.x*24.;
+          float rate=fract(floor(a)*.754877);
+          float stream=fract(panelUV.y*.81+rate*20.+time*(.13+.34*rate));
+          wash=(1.-smoothstep(.011,.065,abs(fract(a)-.46)))*smoothstep(.47,.54,stream)*(1.-smoothstep(.54,.89,stream));
+          wash*=1.-abs(N.y);
+          b=bead(coords*vec2(19.,14.))*(1.-smoothstep(5.,18.,distWater));
+          refl.y+=.036*wash+b.x*.045;
+         }
+         vec3 rainSky=simple>.5?mix(mist,sky,sat(refl.y))*vec3(.42,.54,.59):textureCube(localSky,refl).rgb;
+         float coat=.125+facing*.215+.125*abs(N.y);
+         c=mix(c*.78,rainSky*.85+mist*.18,coat*waterFilm)+c*(.22*(1.-waterFilm));
+         c+=waterFilm*vec3(.79,.91,1.)*(.41*glint+wash*.255+b.y*.65-b.x*.054+.048*abs(N.y));
+        #else
+         c*=1.-waterFilm*(soak<0.?.117:.255);
+         c+=waterFilm*vec3(.73,.86,1.)*(.19*glint+.067*facing);
+        #endif
+      }
+    }
     #endif
     #ifdef WATER
       vec2 uv=gl_FragCoord.xy/view;
@@ -248,12 +338,12 @@ function surface(name='base'){
        float gloss=.52+.38*fres;
       #else
        uv+=offset*vec2(.029,.12);
-       float gloss=(.08+.53*wet)*(.17+.83*fres)*(.56+.57*smoothstep(.395,.56,patchiness));
+       float gloss=(.08+.53*wet*(1.-.82*(rain-shower)))*(.17+.83*fres)*(.56+.57*smoothstep(.395,.56,patchiness));
        c=vec3(.87,.92,.97)*grain*lit*(.8-wet*.21);
        c*=.72+.57*patchiness;
        c*=.83+.365*texture2D(grit,p*vec2(.32,.019)).g;
-       if(rain>.01){
-        float depth=smoothstep(.55,.92,.34*sin(p.x*.85)+.41*sin(p.y*.18)+patchiness*.89)*rain;
+       if(shower>.01){
+        float depth=smoothstep(.55,.92,.34*sin(p.x*.85)+.41*sin(p.y*.18)+patchiness*.89)*shower;
         vec2 ripple=p*2.12;
         float wave=fract(time*1.52+fract(dot(floor(ripple),vec2(.137,.516))));
         vec2 local=fract(ripple)-.5;
@@ -266,7 +356,7 @@ function surface(name='base'){
       #endif
       vec3 refl;
       if(simple>.5){
-        refl=textureCube(localSky,vec3(-eye.x,abs(eye.y),-eye.z)).rgb;
+        refl=mix(mist,sky,sat(abs(eye.y)*1.3))*.7;
         gloss*=.6;
       }else{
         refl=texture2D(reflection,clamp(uv,.001,.999)).rgb;
@@ -430,6 +520,7 @@ export class Batch {
  build(parent=scene,stat=false,cast=true){
  let group=new T.Group();
  for(let [name,a]of Object.entries(this.m)){
+  if(stat&&name!=='leaves')registerRoofs(a);
   const g=new T.BufferGeometry();
   for(let [k,n,w]of [['position','p',3],['normal','n',3],['uv','uv',2],['tint','t',3]])g.setAttribute(k,new T.Float32BufferAttribute(a[n],w));
   g.setIndex(a.i);g.computeBoundingSphere();

@@ -1,5 +1,5 @@
 /* The home screen is usable before the city engine is loaded. */
-body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home #rain,body.home #game{display:none!important}
+body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home #game{display:none!important}
 #lobby{
  --bar:clamp(14px,4.4vh,58px);--field:clamp(44px,6.8vh,64px);
  position:fixed;inset:0;isolation:isolate;z-index:10;color:#fcf9ed;background:#071514;overflow:hidden;

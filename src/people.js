@@ -1,3 +1,4 @@
+import {watchRain} from './monsoon.js';
 import {punch} from './audio.js';
 import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
 import {T,scene,Batch,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
@@ -92,7 +93,7 @@ export function figure(top,trousers,tone,player=false,long=false){
   else{b.rod([0,.016,0],[0,-.239,0],.052,tone,m,7,.031);b.rod([0,-.228,0],[0,-.355,-.022],.036,tone,m,7,.026)}
   b.build(forearm);limbs.push({s,thigh,calf,arm,forearm});
  }
- scene.add(group);
+ scene.add(group);watchRain(group);
  const outfit={};
  function apparel(id,parent,draw){
    let b=new Batch();draw(b);let obj=b.build(parent);obj.visible=false;(outfit[id]??=[]).push(obj)
@@ -244,7 +245,7 @@ function distant(i){
   b.rod([s*.083,.89,0],[s*.114,.105,-.23*k],.102,navy,m,6,.061);
   b.box(.114*s,.067,-.23*k-.046,.141,.112,.22,0x22212a,m)
  }
- let group=b.build();group.add(shadow(0,0,1,.65));return {group,step(phase){group.position.y+=abs(sin(phase))*.079}}
+ let group=b.build();watchRain(group);group.add(shadow(0,0,1,.65));return {group,step(phase){group.position.y+=abs(sin(phase))*.079}}
 }
 export function initPeople(){
  kit();let hero=figure(0xf8f9fc,0x242730,0xa26743,true);

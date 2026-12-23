@@ -15,7 +15,11 @@ Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The
 
 ## Driving and graphics
 
-Each vehicle has its own mass, wheelbase, tyre grip and braking. Buses lean out of a turn and take longer to stop when full. Bikes lean into corners. Try the same bend in dry weather and in Monsoon. Braking and steering share traction, and standing water makes it easier to slide. Drive straight to slow down before a sharp turn. Watch for the bus wipers in the driver’s seat and tyre marks after a hard stop on dry roads.
+Each vehicle has its own mass, wheelbase, tyre grip and braking. Buses lean out of a turn and take longer to stop when full. Bikes lean into corners. Try the same bend in dry weather and in Monsoon. Braking and steering share traction, and standing water makes it easier to slide. Drive straight to slow down before a sharp turn. Watch for tyre marks after a hard stop on dry roads.
+
+On a computer, press **C** twice from the chase camera to see the driver's view. Tap the camera control on mobile to cycle through the same views. The sedan and bus have steering wheels, working gauges and rear-view mirrors. The CNG has handlebars and a fare meter. The motorbike shows your gear and speed. You can see your hands and the bell while pedalling a rickshaw.
+
+Choose **Monsoon** and walk from the City College gate into the hall, across the open courtyard and into a classroom. Rain falls outside the roofline. Clothes, hair and vehicle paint get wet and dry gradually under cover. From the driver's seat, watch the wipers clear droplets from the windscreen of a bus, sedan or CNG.
 
 Press **P** and select **High** under **Graphics** to keep the most detailed lighting. WebGL 2 draws moving shadows, nearby reflections and softer shading where objects touch. **Auto** adjusts to the device, and **Medium** and **Low** reduce resolution and effects. For the highest resolution textures on mobile, select **High** before starting the game. Browsers without WebGL 2 use a simpler software renderer. The physics are tuned for play, with approximate dimensions, forces and damage.
 

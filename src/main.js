@@ -1,3 +1,6 @@
+import {driverTilt,updateCab} from './cockpits.js';
+import {monsoon} from './monsoon.js';
+import {sheltered} from './cover.js';
 import {pad,releasePad,setGear,bindPads,drivingInput} from './controls.js';
 const lobby=window.gameMenu;
 import {tracks} from './traces.js';
@@ -46,7 +49,8 @@ function toast(v,time=2350){
 }
 let passenger=null,boostUntil=0,stagger=0,sprintMult=1,aura=0,cash=900;
 const worn={},owned={},fare=()=>weather===2?60:30;
-const water=p=>weather===2&&!onSidewalk(p)&&.34*sin(p.x*.85)+.41*sin(p.z*.18)>.35;
+const outside=p=>weather===2&&!sheltered(p);
+const water=p=>outside(p)&&!onSidewalk(p)&&.34*sin(p.x*.85)+.41*sin(p.z*.18)>.35;
 function streetRide(v){
  if(!v||v.type!==3||passenger)return;
  if(v.hp===0)repair(v);
@@ -201,7 +205,7 @@ function streetUI(){
  const hp=drive&&!passenger,low=hp&&ride.hp<32;
  $('health').hidden=!hp;
  if(hp){text('health',ride.hp>0?'HP '+Math.ceil(ride.hp):'R  ·  Repair');$('health').classList.toggle('bad',low)}
- const weatherLabel=water(p)?'Waterlogged':weather===2?'Rain':'';
+ const weatherLabel=water(p)?'Waterlogged':outside(p)?'Rain':'';
  const label=inClash(p)?'Science Lab Clash':life.rush&&abs(life.rush.z-p.z)<57?'Rush hour':
   boostUntil>clock&&!drive?'Sprint +  '+Math.ceil(boostUntil-clock)+'s':weatherLabel;
  text('eventTag',label);$('eventTag').hidden=!label;
@@ -306,7 +310,7 @@ function board(v,quick=false){
  }else {clearRoute();waypoint=savedPin}
  speed=steer=walk=jump=vz=0;camMode=touch&&v.type<=2?2:0;gas=brake=false;
  doors(false);door=0;stationary=camMode!==2;
- hero.group.visible=false;camYaw=yaw;camTilt=camMode===2?.111:.18;dragUntil=0;
+ hero.group.visible=false;camYaw=yaw;camTilt=camMode===2?driverTilt(ride,passenger):.18;dragUntil=0;
  updateControls();tipsAt=clock;updateTabs();clearKeys();
  toast(bus()?fleet[vehicle].bn+'   ·   '+fleet[vehicle].long:v.name+'   ·   Free roam',1600)
 }
@@ -532,7 +536,6 @@ function open(panel){
 }
 function setScale(v){
  scale=v;resize(v);
- $('rain').width=innerWidth;$('rain').height=innerHeight;
 }
 const fastMode=()=>quality===1||quality===2||(quality===0&&scale<.78);
 function setQuality(v){
@@ -546,7 +549,6 @@ function sky(i,storm=false){
  life.nextStorm=clock+124;life.clearAt=storm?clock+48:0;
  [...$('lights').children].forEach((el,n)=>el.classList.toggle('selected',i===n));
  weather=i;lighting(weather);if(!fastMode())captureEnv(point());
- $('rain').hidden=weather!==2;
  icon($('clock'),['sun','sun','fog','moon'][i]);
 
 }
@@ -583,7 +585,7 @@ function pulse(k){
  if(k==='KeyC'){
    if(arrivalLens){arrivalLens=0;return}
    camMode=(camMode+1)%(drive?3:2);stationary=false;
-   camTilt=camMode===1&&drive?.332:camMode===0?(drive?.178:.138):drive?.111:.03;
+   camTilt=camMode===1&&drive?.332:camMode===0?(drive?.178:.138):drive?driverTilt(ride,passenger):.03;
    if(drive)camYaw=yaw;
    toast((drive?['Chase camera','High camera','Driver view']:['Third person','First person'])[camMode],1100)
  }
@@ -793,7 +795,7 @@ function physics(step){
    if(W&&!mouse&&clock>dragUntil)camTilt=damp(camTilt,.108,3,step);
    run=!!(act('ShiftLeft')||act('ShiftRight')||stick>.83);
    walk=damp(walk,W,jump>.01?3:W?9.8:13.5,step);
-   let pace=walk*(run?5.79*(clock<boostUntil?sprintMult:1):2.86)*(water(p)?.55:weather===2?.75:1)*(clock<stagger?.33:1);
+   let pace=walk*(run?5.79*(clock<boostUntil?sprintMult:1):2.86)*(water(p)?.55:outside(p)?.75:1)*(clock<stagger?.33:1);
    let dx=-sin(heroYaw)*step*pace,dz=-cos(heroYaw)*step*pace;
    const good=(x,z)=>!blocked(x,z,.29);
    if(good(p.x+dx,p.z))p.x+=dx;
@@ -831,7 +833,7 @@ function cameraUpdate(){
  }
  if(drive&&!mouse&&clock>dragUntil&&!stationary&&abs(speed)>.13){
   camYaw+=angle(yaw-camYaw)*(1-Math.exp(-(camMode===2?22:6.4)*dt));
-  camTilt=damp(camTilt,camMode===1?.332:camMode===2?.111:.199,4,dt)
+  camTilt=damp(camTilt,camMode===1?.332:camMode===2?driverTilt(ride,passenger):.199,4,dt)
  }
  let back=act('KeyV')?pi:0;
  let az=camYaw+back,tilt=camTilt;
@@ -844,12 +846,12 @@ function cameraUpdate(){
  if(first){
   camera.position.copy(p);
   if(drive){
-    let pivot=back?ride.len/2+.22:passenger?.47:ride.offset;
-    camera.position.x+=sin(yaw)*pivot+cos(yaw)*ride.seat;camera.position.z+=cos(yaw)*pivot-sin(yaw)*ride.seat;
+    let pivot=back?ride.len/2+.22:passenger?.785:ride.offset,seat=passenger?.204:ride.seat;
+    camera.position.x+=sin(yaw)*pivot+cos(yaw)*seat;camera.position.z+=cos(yaw)*pivot-sin(yaw)*seat;
     az=yaw+back+clamp(angle(camYaw-yaw),-1.24,1.24);
     tilt=clamp(tilt,-.38,.38)
   }
-  camera.position.y+=drive?ride.eye:1.611+jump+.026*abs(walk)*sin(walkTime*2)
+  camera.position.y+=drive?(passenger?1.54:ride.eye):1.611+jump+.026*abs(walk)*sin(walkTime*2)
  }else{
   let distance=drive?(camMode===1?14.71:stationary?12.71:11.65)*(bus()?1:ride.type===0?.674:.525):stationary?3.59:3.27;
   if(bridgeTour)distance=2.45;
@@ -902,16 +904,7 @@ function visuals(){
  let p=point();
  if(drive){
  syncRide();
- car.bodyModel.visible=!(drive&&camMode===2);if(car.cab)car.cab.visible=drive&&camMode===2&&!act('KeyV');
- if(car.steering)car.steering.rotation.z=steer*(ride.type===1?.24:2.2);
- for(const [j,wiper] of car.wipers.entries()){
-   const a=weather===2?1.39-.676*(1-cos(clock*6.58)):1.39;
-   wiper.rotation.z=damp(wiper.rotation.z,j?a:-a,28,dt)
- }
- if(car.hands.length){
- car.hands[0].rotation.z=.66-4.47*abs(speed)/24;
- car.hands[1].rotation.z=.45-3.88*chassis.rev;
- }
+ car.bodyModel.visible=camMode!==2||!!passenger&&!act('KeyV');
  door=damp(door,doorTarget,7.4,dt);
  for(let {o,s} of car.doors)o.position.z=car.doorZ+s*(.259+.455*door);
  if(car.brakes)car.brakes.visible=brake&&drive;bodyPose(chassis);
@@ -924,24 +917,15 @@ function visuals(){
  U.time.value=clock;platform(boarding,playerPos,yaw,stage===2,car.doorZ);
  updateStreet();cameraUpdate();bubbles();
  marker(waypoint,p,clock);
- tracks(drive&&!passenger?ride:null,chassis,p,yaw,clock,weather===2,fastMode());
+ tracks(drive&&!passenger?ride:null,chassis,p,yaw,clock,outside(p),fastMode());
  animateGates(p,dt,life.rush);seeBlocks(p,fastMode());setShadows(p);
+ monsoon(scene,camera,U,clock,dt,fastMode(),hero.group,drive&&(ride.type<=2||!!passenger));
+ if(drive)updateCab(ride,camMode===2&&!passenger&&!act('KeyV'),steer,speed,chassis,clock,dt,outside(p),fastMode());
  render(!fastMode(),p);
- if(weather===2)rainfall();
  if(drive)gauge(speed*3.6,brake,ride.type===3?null:chassis.gear);
  if(drive&&(touch||innerWidth<761))text('gear',pad.gear);
  if(clock-lastNavigation>.071||lastNavigation<0){navView();streetUI();lastNavigation=clock}
  $('tips').style.opacity=(stationary||clock-tipsAt<4.7&&abs(speed)<7)?1:0
-}
-const drops=Array.from({length:590},()=>[Math.random(),Math.random(),.4+.75*Math.random()]);
-function rainfall(){
- let g=$('rain').getContext('2d'),w=innerWidth,h=innerHeight;
- g.clearRect(0,0,w,h);g.strokeStyle='#d9eef73b';g.lineWidth=1.18;g.beginPath();
- for(let [a,b,c] of drops){
-  let x=(a+clock*c*.092)%1*w,y=(b+clock*1.78*c)%1*h;
-  g.moveTo(x,y);g.lineTo(x+1.32*c,y+15.83*c)
- }
- g.stroke()
 }
 let avg=.028,wasMoving=false,lastTune=-100;
 function loop(t){
@@ -972,7 +956,7 @@ function loop(t){
  for(let i=0;i<steps;i++)physics(dt/steps);
  mission();visuals();
  for(let k in pressed)pressed[k]=false;
- audio.updateAudio(speed,gas,drive&&chassis.slip>.52&&abs(speed)>4,drive&&ride.type!==3,weather,chassis.rpm,ride.type)
+ audio.updateAudio(speed,gas,drive&&chassis.slip>.52&&abs(speed)>4,drive&&ride.type!==3,weather,chassis.rpm,ride.type,weather===2&&(sheltered(point())||drive&&camMode===2&&(ride.type<=2||!!passenger)))
 }
 const paintFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 async function init(){

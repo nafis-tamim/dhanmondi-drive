@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 globalThis.window={ART:{}};
-globalThis.document={querySelector:()=>({getContext:()=>null}),getElementById:()=>({getContext:()=>null}),createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==='createImageData'?()=>({data:new Uint8Array(8)}):(k==='createRadialGradient'||k==='createLinearGradient')?()=>({addColorStop(){}}):()=>null})})};
+Object.assign(globalThis,{innerWidth:844,innerHeight:390,devicePixelRatio:1});
+globalThis.document={querySelector:()=>({getContext:()=>null}),getElementById:()=>({getContext:()=>null}),createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==='createImageData'||k==='getImageData'?()=>({data:new Uint8Array(210*100*4)}):(k==='createRadialGradient'||k==='createLinearGradient')?()=>({addColorStop(){}}):()=>null})})};
 const {scene,T,V,texLoad,loadArt}=await import('./src/render.js');
-texLoad.loadAsync=async()=>new T.Texture();
+texLoad.loadAsync=async()=>new T.Texture({width:128,height:128});
 await loadArt();
 const {mapBuildings,initWorld,solid}=await import('./src/world.js');
 const {fleet}=await import('./src/buses.js');
@@ -11,7 +12,7 @@ const {depots,addTraffic,animateTraffic,traffic,closest,take,gap}=await import('
 const {route,dist}=await import('./src/gps.js');
 const {cityX,ttcZ,dcZ,marketZ,places,edges,snap,geo,latlon,streets,gates,roadAt,inCampus,mapOrder}=await import('./src/streets.js');
 const {initPeople,crowd,startPunch,cancelPunch}=await import('./src/people.js');
-initWorld();addTraffic();initPeople();scene.updateMatrixWorld();
+initWorld();addTraffic();const student=initPeople();scene.updateMatrixWorld();
 assert.equal(depots.length,7);
 assert.equal(new Set(traffic.map(v=>v.model.group)).size,traffic.length);
 assert.equal(closest({x:cityX-.36,z:-11.42}),depots[0]);
@@ -67,6 +68,70 @@ for(const a of places){
   }
  }
 }
+const {cockpitOf,updateCab}=await import('./src/cockpits.js');
+const {refreshCover,coverHeight,sheltered}=await import('./src/cover.js');
+const {U,camera}=await import('./src/render.js');
+const {monsoon}=await import('./src/monsoon.js');
+for(const z of [-24,-44,-63,-10]){
+ refreshCover(cityX,z);
+ assert.equal(sheltered({x:cityX,z}),z===-24||z===-63);
+}
+refreshCover(0,115);assert(coverHeight(0,115)>4);
+for(const v of [...depots,...[0,1,3,4].map(k=>traffic.find(a=>a.type===k))]){
+ assert.equal(v.model.cab,undefined);
+ const {cab,needles,steer,screen,plates}=cockpitOf(v);
+ assert.equal(cab.parent,v.model.group);
+ assert.equal(needles.length,[2,1,2,0,1][v.type]);
+ assert.equal(screen?.arms.length||0,[2,1,2,0,0][v.type]);
+ if(v.type===2)assert(plates[v.idx].visible&&plates.filter(o=>o.visible).length===1);
+ const frame=(active,t,rain)=>updateCab(v,active,.5,12,{heave:.01,pitch:.01,roll:.03,rpm:2300,gear:2},t,.25,rain,true);
+ frame(true,.5,true);
+ assert(cab.visible&&Math.abs(steer.rotation.z+steer.rotation.y)>.05);
+ if(screen){
+  assert(screen.panel.visible);
+  const z=screen.arms[0].rotation.z;
+  frame(true,.75,true);
+  assert.notEqual(screen.arms[0].rotation.z,z);
+  for(let j=0;j<12;j++)frame(true,1+j*.25,false);
+  assert(!screen.panel.visible);
+  assert(screen.arms.every(o=>o.rotation.z===1.502))
+ }
+ frame(false,5,false);assert(!cab.visible)
+}
+// Dry start, continuous soaking, shelter, re-exposure and drying. The same
+// student walks between a roof and open sky without changing material IDs.
+const coach=depots[0],pose=student.group.position.clone(),eye=camera.position.clone();
+camera.position.set(cityX,1.62,-10);camera.updateMatrixWorld();
+student.group.position.set(cityX,0,-10);student.group.visible=true;
+coach.model.group.visible=true;
+U.rain.value=1;
+const weatherStep=(t,step=.25)=>monsoon(scene,camera,U,t,step,false,student.group,false);
+let shirt;
+student.group.traverse(o=>{if(o.material?.name==='weave')shirt=o});
+assert(shirt);
+for(let i=1;i<=10;i++)weatherStep(i*.25);
+assert.equal(shirt.material.uniforms.soak.value,1);
+assert.equal(coach.finish.level,12);
+const rainLines=scene.children.find(o=>o.isLineSegments&&o.geometry.attributes.color);
+assert(rainLines.visible&&rainLines.geometry.drawRange.count>200);
+student.group.position.z=-24;camera.position.z=-24;
+for(let i=1;i<=13;i++)weatherStep(2.5+i*.25);
+assert(shirt.material.uniforms.soak.value<1&&shirt.material.uniforms.soak.value>.5);
+const linePoints=rainLines.geometry.attributes.position;
+for(let i=0;i<rainLines.geometry.drawRange.count;i+=2){
+ const x=linePoints.getX(i),z=linePoints.getZ(i);
+ // Neither the falling rain nor ground spray can originate under this roof.
+ if(Math.abs(x-cityX)<2&&Math.abs(z+24)<2)assert(linePoints.getY(i)>3)
+}
+student.group.position.z=-10;weatherStep(6,.8);
+assert.equal(shirt.material.uniforms.soak.value,1);
+U.rain.value=0;
+for(let i=1;i<=72;i++)weatherStep(6+i*.25);
+assert(!rainLines.visible);
+assert.equal(shirt.material.uniforms.soak.value,0);
+assert.equal(coach.finish.level,0);
+student.group.position.copy(pose);camera.position.copy(eye);coach.model.group.visible=false;
+console.log('Monsoon, roof cover, wet surfaces, wipers and five driver views passed');
 const programs={},checked=new Set();
 let triangles=0;
 scene.traverse(o=>{
@@ -188,10 +253,6 @@ function rearEnd(v,other){
  return change
 }
 assert(rearEnd(bus,sedan)<rearEnd(sedan,bus));
-for(let v of depots){
- assert.equal(v.model.wipers.length,2);
- assert(v.model.wipers.every(o=>o.parent===v.model.cab))
-}
 console.log('36 km/h stopping distance in metres',{bus:dry,busWet:rain,sedan:car,sedanWet:stop(sedan,true)});
 console.log('Vehicle handling, braking and impact checks passed');
 
