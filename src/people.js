@@ -1,3 +1,4 @@
+import {punch} from './audio.js';
 import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
 import {T,scene,Batch,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
 import {gap,traffic} from './vehicles.js';
@@ -165,7 +166,67 @@ export function figure(top,trousers,tone,player=false,long=false){
  }};
 }
 let people=[],students=[],pullers=[];
-export let driver;let officer;
+export let driver;
+const officers=[];
+let swung=-1,side=1,pending=false;
+export function startPunch(t){
+ if(t-swung<.39)return false;
+ swung=t;side=-side;pending=true;punch();return true
+}
+export function cancelPunch(){swung=-1;pending=false}
+function strikePose(r,age,hand){
+ if(!r.limbs||age<0||age>.39)return;
+ const reach=Math.sin(pi*Math.min(1,age/.34)**.7),guard=Math.min(1,age*24,(.39-age)*10);
+ r.body.rotation.y+=hand*reach*.41;
+ r.body.position.z-=.12*reach;
+ for(let a of r.limbs){
+  const f=a.s===hand?reach:0;
+  a.arm.rotation.x+=(.65-a.arm.rotation.x)*guard+f*.93;
+  a.arm.rotation.z+=a.s*(.13*guard-.29*f);
+  a.forearm.rotation.x+=(1.94-a.forearm.rotation.x)*guard-f*1.85
+ }
+}
+export function heroStrike(r,t){strikePose(r,t-swung,side)}
+function teaBreak(index){
+ const officer=figure(0x176166,0x162e44,index?0xae7053:0x965c37);
+ officer.group.visible=false;
+ const b=new Batch();
+ b.rod([0,1.693,0],[0,1.801,0],.133,0x122737,'trim',12,.153);
+ b.box(0,1.711,-.117,.207,.024,.173,0x16252f,'trim');
+ b.box(0,1.755,-.14,.042,.051,.014,0xe6b254,'trim');
+ b.box(-.099,1.306,-.143,.107,.036,.021,0x172834,'trim');
+ b.box(.1,1.29,-.147,.044,.055,.022,0xdec174,'trim');
+ for(let s of [-1,1])b.box(.191*s,1.406,0,.089,.042,.139,0x172b38,'trim');
+ b.build(officer.body);
+ const chair=new Batch();
+ chair.box(0,.439,0,.61,.076,.53,0x902d26,'trim');
+ chair.box(0,.802,.248,.592,.714,.061,0x882826,'trim');
+ for(let s of [-1,1])for(let i of [-1,1])chair.rod([s*.284,.016,i*.234],[s*.24,.438,i*.198],.037,0x6c221e,'trim');
+ if(!index){
+  const brown=0x884729;
+  chair.rod([.65,.1,-.24],[.65,.6,-.24],.064,0x354045,'trim');
+  chair.rod([.65,.03,-.24],[.65,.085,-.24],.215,0x38484a,'trim',10);
+  chair.rod([.65,.571,-.24],[.65,.624,-.24],.283,brown,'trim',14);
+  chair.rod([.67,.624,-.23],[.67,.82,-.23],.082,0xd9bc7c,'metal',9,.072);
+  chair.rod([.67,.82,-.23],[.67,.86,-.23],.075,0x34464f,'trim',9,.035)
+ }
+ chair.build(officer.group);
+ const cup=new Batch();
+ cup.rod([0,-.254,-.043],[0,-.368,-.043],.046,0xffedd5,'trim',12,.064);
+ cup.rod([0,-.368,-.043],[0,-.37,-.043],.054,0xb45613,'trim',12);
+ cup.rod([0,-.322,-.043],[0,-.343,-.043],.062,0x247b62,'trim',12,.063);
+ const mug=cup.build(officer.limbs[0].forearm);
+ officer.sip=t=>{
+  officer.sit();officer.body.position.y=-.348;
+  const lift=Math.max(0,Math.sin(t*1.54+index*2.51))**2;
+  const {arm,forearm}=officer.limbs[0];
+  arm.rotation.x=.88+.34*lift;forearm.rotation.x=1.17+.98*lift;
+  arm.rotation.z=-.09;forearm.rotation.z=.29+.14*lift;
+  mug.rotation.x=pi-arm.rotation.x-forearm.rotation.x+.22*lift;
+  mug.position.set(0,-.303+.303*cos(mug.rotation.x),.303*sin(mug.rotation.x))
+ };
+ return officer
+}
 export function placeDriver(v,phase,rig=driver){
  rig.group.position.set(v.x-.117*sin(v.yaw),0,v.z-.117*cos(v.yaw));
  rig.group.rotation.y=v.yaw;rig.group.visible=true;rig.pedal(phase)
@@ -194,13 +255,7 @@ export function initPeople(){
   let k=range(.911,1.042);rig.group.scale.setScalar(k);
   people.push(rig);
  }
- officer=figure(0x1b597a,0x193453,0x9e6744);officer.group.visible=false;
- const kitBag=new Batch();
- kitBag.rod([0,1.694,0],[0,1.804,0],.128,0x172639,'trim',9);
- kitBag.box(0,1.708,-.116,.186,.026,.153,0x132134,'trim');
- kitBag.box(0,1.169,-.19,.299,.065,.044,0xe7ef82,'trim');
- kitBag.rod([-.21,1.348,-.12],[-.21,1.47,-.72],.065,0x49606d,'metal',8);
- kitBag.build(officer.body);
+ officers.push(teaBreak(0),teaBreak(1));
  driver=figure(0x45948c,0x53545a,0x955834);driver.group.visible=false;
  for(let j=0;j<6;j++)pullers.push(figure(j%2?0x778aa1:0xbc8141,0x354651,skin[j%4]));
  return hero;
@@ -228,10 +283,16 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
   if(d>55||solid(x,z,.24))continue;
   near.push({w,x,z,d,y:.115,yaw:w.e?w.e.angle+(w.v>0?pi:0):w.h?(w.v>0?-pi/2:pi/2):(w.v>0?pi:0),phase:w.pos*4.14+w.a})
  }
- officer.group.visible=false;let school=[],hits=0;
+ for(const r of officers)r.group.visible=false;let school=[],hits=0;
  for(let e of extra){
    e.d=hypot(p.x-e.x,p.z-e.z);
-   if(e.police)e.rig=officer;
+   if(e.police){
+     if(e.d<52){
+      const r=officers[e.seat];r.group.visible=true;
+      r.group.position.set(e.x,.12,e.z);r.group.rotation.y=e.yaw;r.sip(t)
+     }
+     continue
+   }
    if(e.d<65)(e.uniform?school:near).push(e)
  }
  const byDist=(a,b)=>a.d-b.d;
@@ -242,11 +303,28 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
  for(let rig of left)rig.group.visible=false;
  school.sort(byDist);school.length=min(school.length,fast?52:99);
  while(students.length<school.length){
-   let i=students.length,rig=i<12?figure(0xf5f7fc,0x202839,skin[i%4]):distant(i);
+   let i=students.length,rig=i<18?figure(0xf5f7fc,0x202839,skin[i%4]):distant(i);
    rig.group.scale.setScalar(.94+.079*Math.abs(sin(i*31)));students.push(rig)
  }
  for(let i=school.length;i<students.length;i++)students[i].group.visible=false;
  for(let [i,e] of school.entries()){e.rig=students[i];near.push(e)}
+ if(pending&&t-swung>=.09){
+   pending=false;
+   if(!drive&&t-swung<.46){
+    let target,best=Infinity;
+    for(const e of near){
+     const dot=-(e.x-p.x)*sin(yaw)-(e.z-p.z)*cos(yaw);
+     if(e.d>1.88||dot<e.d*.48||t-e.w.hit<2.36)continue;
+     const score=e.d+(e.d-dot)*1.2;
+     if(score<best){best=score;target=e}
+    }
+    if(target){
+     const {w,x,z}=target;
+     Object.assign(w,{hit:t,sign:side,power:1.18,px:x,pz:z,dx:-sin(yaw)*1.43,dz:-cos(yaw)*1.43});
+     punch(true)
+    }
+   }
+ }
  for(let e of near){
    const {w,x,z}=e,rig=e.rig||w.rig,g=rig.group;
    if(abs(speed)>(drive?1.8:1.7)&&t>(w.hit??-10)+2.5&&e.d<6&&(drive?gap(ride,e)<.32:e.d<.55)){
@@ -259,6 +337,7 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
    g.visible=true;g.position.set(x,e.y??(abs(x)>11?.114:0),z);
    g.rotation.set(0,e.yaw,0,'YXZ');
    rig.step(e.phase??t*9,e.idle?0:.87,e.run?1:0);
+   if(e.fighter)strikePose(rig,e.swing,e.hand);
    if(e.raise&&rig.limbs){rig.limbs[0].arm.rotation.x=2.54+sin(t*9)*.52;rig.limbs[0].forearm.rotation.x=.29}
    const age=t-w.hit;
    if(age>=0&&age<2.4){

@@ -372,7 +372,7 @@ export function addTraffic(){
    add(2,6.47,dcZ+14,pi,3),add(2,-8.88,111,0,4),add(2,-8.88,124,0,5),add(2,-8.88,137,0,6));
  motorbike=add(4,-9.61,-15.44,0);
  add(4,9.27,27.53,pi);add(4,-9.39,dcZ-13,0);add(4,8.75,152,pi);
- for(let z of [95,98.1,101.2,104.3,147,150,153,157,dcZ+9,dcZ+13,marketZ+9,marketZ+13]){
+ for(let z of [101.2,104.3,136,139.2,147,150,153,157,dcZ+9,dcZ+13,marketZ+9,marketZ+13]){
    add(3,z>440?-9.45:9.34,z,pi)
  }
  add(0,-9.03,31.78,0);add(1,9.25,-27.8,pi);add(1,-9.16,-45.87,0);
@@ -392,6 +392,7 @@ export function addTraffic(){
     let {x,z,angle}=along(way,pos,lane);
     if(way.id===1&&x> -154)continue;
     if(main&&abs(z)<53){pos+=112;({x,z,angle}=along(way,pos,lane))}
+    if(main&&z>74&&z<119)continue;
     if(traffic.some(v=>hypot(v.x-x,v.z-z)<7.8)||solid(x,z,1))continue;
     let cruise=(type===2?7.8:type===1?6.45:9.56)+range(-.58,2.86);
     add(type,x,z,angle+(side>0?pi:0),main?4+Math.floor(k/4)%3:k%3,{way,side,lane,pos,cruise})
@@ -428,7 +429,7 @@ export function animateTraffic(dt,t,focus,player,ped,fast=false,crossing=null,ra
    if(ped)check(ped.x,ped.z,.65,.65,0,true);
    if(way.id===1&&crossing?.dc===false&&abs(a.x-cityX)<29)check(cityX,a.z,3,.6,0,true);
    if(way.id===0){
-    if(crossing&&crossing.dc!==false&&Math.abs(a.z-crossing.z)<29)check(a.x,crossing.z,.6,3,0,true);
+    if(crossing&&crossing.dc!==false&&Math.abs(a.z-crossing.z)<29)check(a.x,crossing.z,crossing.span||.6,3,0,true);
     if(a.type===2){
      const stop=[-92,17,121,ttcZ,dcZ,marketZ].find(z=>Math.abs(z-a.z)<6.5&&a.stop!==z);
      if(stop!==undefined&&side*(stop-a.z)>=0){a.hold=t+4.3;a.stop=stop}

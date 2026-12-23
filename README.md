@@ -2,7 +2,9 @@
 
 **[Play in your browser](https://nafis-tamim.github.io/dhanmondi-drive/)** · [Download the offline game](https://github.com/nafis-tamim/dhanmondi-drive/raw/refs/heads/main/docs/Dhanmondi-Drive.html) · [Made by Nafis Tamim](https://nafis-tamim.github.io/)
 
-Start at the main entrance on Road No. 2 in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
+Choose **Where to start** on the home screen, then **Start Game**. Pick **Science Lab • Clash** to jump into the event. **Pause → Where to start** takes you back to the location picker. The home screen runs independently of the 3D city.
+
+**Dhaka City College** starts you at the main entrance on Road No. 2 in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
 
 Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
 
@@ -10,7 +12,7 @@ Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The
 
 Each vehicle has its own mass, wheelbase, tyre grip and braking. Buses lean out of a turn and take longer to stop when full. Bikes lean into corners. Try the same bend in dry weather and in Monsoon. Braking and steering share traction, and standing water makes it easier to slide. Drive straight to slow down before a sharp turn. Watch for the bus wipers in the driver’s seat and tyre marks after a hard stop on dry roads.
 
-Press **P** and select **High** under **Graphics** to keep the most detailed lighting. WebGL 2 draws moving shadows, nearby reflections and softer shading where objects touch. **Auto** adjusts to the device, and **Performance** reduces resolution and effects. Browsers without WebGL 2 use a simpler software renderer. The physics are tuned for play, with approximate dimensions, forces and damage.
+Press **P** and select **High** under **Graphics** to keep the most detailed lighting. WebGL 2 draws moving shadows, nearby reflections and softer shading where objects touch. **Auto** adjusts to the device, and **Medium** and **Low** reduce resolution and effects. For the highest resolution textures on mobile, select **High** before starting the game. Browsers without WebGL 2 use a simpler software renderer. The physics are tuned for play, with approximate dimensions, forces and damage.
 
 The student has a modelled face, hair, glasses, uniform, shoes and a backpack that moves with each step. Drag to face the student, then use the mouse wheel or pinch with two fingers to zoom in third person.
 
@@ -23,13 +25,13 @@ Press **G** or tap the gold **Street Life** button for a shortcut to an event or
 - Select the footbridge and use **E** by the stairs for a guided crossing above the traffic.
 - A minute on the city clock takes five seconds. At 1 PM and 4 PM, 224 students leave City College and Dhaka College respectively in waves. The game draws fewer distant pedestrians on slower devices.
 - Watch for running pedestrians and sudden bus stops. Monsoon weather reduces speed, traction and braking. Select **Rain mode** to play in the rain until you clear it.
-- In **Desi Clash**, dodge flying bottles, brick pieces and paper packets on Mirpur Road. The crowd slows vehicles and police spray and smoke arrive after 15 seconds. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.
+- In **Science Lab Clash**, click or hold **J** to punch in front of you, or tap the fist on mobile. Dodge the bottles, brick pieces and paper packets. Watch the students trade quips while two police officers sit and drink tea. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.
 - Impacts knock people off balance and dent vehicle panels. Low HP limits speed and zero HP stops the vehicle. **R** repairs it. Each bus stop pays ৳100. Cash, clothes and aura last for the current session.
-- Enable sound with **B** or **Street sounds**. Bangla dialogue appears as text only, even with sound on. Horns, rickshaw bells, whistles, crowd noise and engines use Web Audio.
+- Sound starts on by default. **B** or the speaker button toggles it. Select **Start nostalgic music** in the pause menu, press **N** or tap the note to play or pause. Select **Next song** to switch between **Chaina Meye** and **Ekaki Mon**. Music loads only on request in the web version. Bangla dialogue appears as text only, even with sound on. Horns, rickshaw bells, whistles, crowd noise and engines use Web Audio.
 
 ## Explore Dhaka
 
-Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on foot. Choose one of 15 places or click a street. Try **6** for Govt. Teachers’ Training College, **7** for Dhaka College and **10** for the DU gate. Move or press **C** to leave the arrival view. Use **Zoom in** for a closer view. The blue P marks your last vehicle.
+Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on foot. Choose one of 18 places or click a street. Try **6** for Govt. Teachers’ Training College, **7** for Dhaka College and **10** for the DU gate. Move or press **C** to leave the arrival view. Use **Zoom in** for a closer view. The blue P marks your last vehicle.
 
 - Cross the road from the City College gate to find the glass frontage of Popular Medical.
 - Follow Mirpur Road north to Happy Arcade and look for the red উদ্ভাস sign.
@@ -37,6 +39,7 @@ Open **M** and pick **Set GPS** to see the route or **Visit now** to arrive on f
 - Head south from Science Lab. The west side of Mirpur Road passes the entrance to Govt. Teachers’ Training College, then NAEM Road, Dhaka College, New Market and Nilkhet. The two college gates open as you approach.
 - Turn east onto Nilkhet Road for the twin arches of Mukti O Gonotontro Toron at the entrance to Dhaka University. Both lanes are driveable.
 - Take Road No. 2 towards Dhanmondi Lake or drive along New Elephant Road towards Katabon and Shahbag.
+- Continue west on Road No. 2 toward Jigatola for the Pilkhana gate with three carved elephants. Shimanto Square faces the road and the approach to Shimanto Shambhar runs south beside it.
 
 ## Choose your route
 
@@ -59,6 +62,8 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Action | Keys |
 | --- | --- |
 | Street Life menu | G |
+| Punch | J or left click |
+| Play or pause music | N |
 | Buy, hire, cross the bridge or whistle | E |
 | Choose bus | 1 to 7 |
 | Drive or walk | W A S D or arrow keys |
@@ -74,11 +79,11 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Pause, graphics and weather | P or Esc |
 | Return to the gate on foot or recover a vehicle | R · adds five seconds on a timed route |
 
-Hold a phone in landscape. Fullscreen will request landscape lock where supported. Use both thumbs to steer and accelerate together. Drag the scene to look around. Tap the bus or walking icon to enter or exit, the round arrow to repair, the camera to change view and the horn for a horn or rickshaw bell. Hold the **P** pedal to stop. Use **Pause** to select all seven buses.
+Hold a phone in landscape. On foot, move the left stick relative to your view. Push it fully to sprint. Use the right thumb to jump or punch. Cars, CNGs and buses open in driver view on phones. When driving, turn the wheel on the right while pressing the left pedals. The wider pedal brakes and the taller one accelerates. Stop to select **R** for reverse, **D** to drive, **P** to park or **N** to coast. Drag the scene to look around. Tap the bus or walking icon to enter or exit, the round arrow to repair, the camera to change view and the horn for a horn or rickshaw bell. Use **Pause** to select all seven buses.
 
 ## Run locally
 
-For offline play, download [Dhanmondi-Drive.html](docs/Dhanmondi-Drive.html) using GitHub’s **Download raw file** button and open it in a browser. All artwork, fonts and game code are embedded.
+For offline play, download [Dhanmondi-Drive.html](docs/Dhanmondi-Drive.html) using GitHub’s **Download raw file** button and open it in a browser. Artwork, fonts, both songs and the game engine are embedded.
 
 To work on the source, use Node.js 20 or later and npm. Run the following commands from the repository root.
 
@@ -93,6 +98,7 @@ Open the generated `docs/Dhanmondi-Drive.html` directly, or serve the web build 
 ## Project layout
 
 - `src/` contains the world, bus models, simulation, controls, rendering and audio.
+- `docs/music/` holds both soundtrack files.
 - `docs/a/` holds the game textures, fonts and [third-party notices](docs/a/licenses.txt). Keep this directory when rebuilding.
 - `check.mjs` checks the bus models, geometry, traffic, routing, braking, load transfer and collision response.
 - `build.mjs` bundles the browser and offline editions with esbuild.
@@ -101,6 +107,6 @@ GitHub Pages serves `/docs` on `main`. Commit the rebuilt files with source chan
 
 ## Map and artwork
 
-The street network covers about 18.5 km of hand-built roads. The local metre grid starts at the Mirpur Road and Road No. 2 junction, with positive Z following Mirpur Road toward Nilkhet. The full map rotates to north. Marker labels identify buildings while navigation stops at the roadside. The main corridor was checked against [Google Maps](https://www.google.com/maps/@23.73701,90.3835,16z?hl=en) and street-level reference photos. Additional market positions were checked with [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta. No map tiles or Street View imagery are bundled. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. Events, fares and schedules are fictional. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
+The street network covers about 18.6 km of hand-built roads. The local metre grid starts at the Mirpur Road and Road No. 2 junction, with positive Z following Mirpur Road toward Nilkhet. The full map rotates to north. Marker labels identify buildings while navigation stops at the roadside. The main corridor was checked against [Google Maps](https://www.google.com/maps/@23.73701,90.3835,16z?hl=en) and street-level reference photos. Additional market positions were checked with [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta. No map tiles or Street View imagery are bundled. Minor roads, distances, campus interiors, bus routes and liveries are adapted for gameplay. Events, fares and schedules are fictional. This is a playable section of Dhaka with original 3D models and painted signs. All game assets are bundled locally.
 
 Some landmark positions were checked using © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Mapcarta, including [Happy Arcade](https://mapcarta.com/W161571246) and [Dhaka College](https://mapcarta.com/W380529177).

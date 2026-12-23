@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%23151a1e'/%3E%3Cpath fill='%23ffcb39' d='M18 15h10L16 49H6zm16 0h11q17 0 10 18T34 49H22zm7 10-5 14q6 0 9-7t-4-7'/%3E%3C/svg%3E">
 <style>/*GAME_STYLE*/</style>
 </head>
-<body>
+<body class="home">
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4h4.6v16H5.5zm8.4 0h4.6v16h-4.6z"/></symbol>
 <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 9a4.5 4.5 0 010 6m3-9a8.4 8.4 0 010 12"/></symbol>
@@ -36,7 +36,7 @@
 <div id="grade"></div><canvas id="rain"></canvas>
 <div id="smoke" hidden></div>
 <div id="hud">
- <div id="speech" lang="bn" hidden></div>
+ <div id="dialogue"></div>
  <div id="stats"><span id="wallet">৳900</span><span id="aura">0 AURA</span><span id="health" hidden></span><span id="eventTag" hidden></span></div>
  <div class="top">
   <button class="circle" id="pause" title="Pause and settings (P)" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
@@ -65,18 +65,13 @@
  <div id="clock"><svg><use href="#i-sun"/></svg><span id="time">17:24</span></div>
  <div id="tips"><span><kbd>W A S D</kbd><span id="movement">Walk</span></span><span><kbd>F</kbd><span id="action">Enter</span></span><span><kbd>C</kbd>View</span><span><kbd>M</kbd>Map</span></div>
  <button id="context" hidden></button><button id="talk" hidden></button>
- <div class="mobile" id="pads">
-   <div id="steer"><button data-key="KeyA" aria-label="Left"><svg style="transform:rotate(-90deg)"><use href="#i-forward"/></svg></button>
-   <button data-key="KeyD" aria-label="Right"><svg style="transform:rotate(90deg)"><use href="#i-forward"/></svg></button></div>
-   <div id="pedals"><button data-key="KeyS" aria-label="Brake and reverse"><svg style="transform:rotate(180deg)"><use href="#i-forward"/></svg></button><button data-key="KeyW" aria-label="Accelerate"><svg><use href="#i-forward"/></svg></button></div>
-   <div id="aux"><button data-act="KeyR" aria-label="Repair or return to college"><svg><use href="#i-reset"/></svg></button><button data-act="KeyH" aria-label="Sound horn"><svg><use href="#i-horn"/></svg></button><button data-act="KeyC" aria-label="Camera"><svg><use href="#i-view"/></svg></button><button data-act="KeyF" aria-label="Enter or exit vehicle"><svg><use href="#i-step"/></svg></button><button data-key="Space" aria-label="Handbrake or jump">P</button></div>
- </div>
+ <!--PADS-->
 </div>
 <div id="overlay" hidden>
  <section id="life" role="dialog" aria-label="Street Life" hidden>
   <div class="head"><div><div class="eyebrow">DHANMONDI &nbsp; / &nbsp; DHAKA</div><h1>STREET <i>LIFE</i></h1></div><span id="balance"></span><button class="circle close" aria-label="Close Street Life"><svg><use href="#i-close"/></svg></button></div>
   <div id="fieldTrips">
-   <button data-trip="clash"><svg viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20m-1-8h4m10 0h4M12 3v4m0 10v4"/></svg><b>Desi Clash</b><small>Science Lab · +2,000 aura</small></button>
+   <button data-trip="clash"><svg viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20m-1-8h4m10 0h4M12 3v4m0 10v4"/></svg><b>Science Lab Clash</b><small>Punch or whistle · +2,000 aura</small></button>
    <button data-trip="weather"><svg><use href="#i-fog"/></svg><b id="weatherName">Rain mode</b><small>Flooding &amp; double fares</small></button>
    <button data-trip="taxi"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 3-9-3-3m2 7 6 5h6l-5-7h7V7a5 5 0 0 0-10 0"/></svg><b>Ride to Science Lab</b><small id="price">Sit in the back</small></button>
    <button data-trip="one"><svg><use href="#i-step"/></svg><b>City College rush</b><small>1 PM · Road No. 2</small></button>
@@ -99,6 +94,7 @@
     <h3>Graphics</h3><div id="quality" class="options"></div></div>
     <div id="controls"><h3>Controls</h3><div class="pairs">
      <span>Drive or walk</span><b>W A S D &nbsp; / &nbsp; Arrows</b>
+     <span>Punch / Music</span><b>Click or J &nbsp; / &nbsp; N</b>
      <span>Look around</span><b>Drag</b>
      <span>Handbrake / Jump</span><b>Space</b>
      <span>Enter / Exit vehicle</span><b>F</b>
@@ -111,6 +107,7 @@
     </div><p class="mobile">Drag to look around. Tap the bus to enter, the person to exit or the round arrow to repair. Tap gold prompts to interact.</p></div>
    </div>
    <div class="actions"><button class="primary close">Resume</button><button id="menuLife">Street Life</button><button id="menuMap">City map</button><button id="recover">Recover vehicle</button><button id="home">Back to college</button></div>
+   <div class="actions"><button id="toLobby">Where to start</button><button class="musicButton" id="menuMusic">Start nostalgic music</button><button id="nextTrack" hidden>Next song</button><button id="menuFull" class="mobile">Full screen</button></div>
    <div class="foot"><span id="engine"></span><a id="download" href="Dhanmondi-Drive.html" download>Download offline game</a></div>
  </section>
  <section id="mapView" role="dialog" aria-label="City map" hidden>
@@ -126,7 +123,6 @@
  </section>
 </div>
 <div id="portrait"><svg viewBox="0 0 64 64"><rect x="10" y="18" width="44" height="28" rx="5" transform="rotate(-32 32 32)"/><path d="M5 27C6 13 19 4 29 4l-6-3m36 36C57 50 45 60 34 60l6 3M47 20l4 7"/></svg><h1>PLAY IN <i>LANDSCAPE</i></h1><p id="rotateHint">ফোনটা আড়াআড়ি করে ধরো।</p><button id="rotate">Full screen</button></div>
-<div id="loading"><div><div class="eyebrow">DHAKA &nbsp; / &nbsp; STREET LIFE</div><h1>DHANMONDI <i>DRIVE</i></h1><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a><div class="progress"></div><p id="status">Loading Mirpur Road…</p></div></div>
-<script>window.addEventListener('error',()=>{const s=document.getElementById('status');if(s)s.textContent='Could not load the city. Reload to try again.'})</script>
+<!--HOME-->
 <script>/*GAME_CODE*/</script>
 </body></html>

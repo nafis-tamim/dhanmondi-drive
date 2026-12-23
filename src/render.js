@@ -10,12 +10,15 @@ export const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 export const range=(a,b)=>mix(a,b,rand()), pick=a=>a[floor(rand()*a.length)];
 export const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.06,460);
 export const canvas=document.querySelector('#game');
-const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-export const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false}):null;
+export const compactGraphics=!!(window.gameMenu&&window.gameMenu.tier!==3&&
+  (window.gameMenu.tier===1||window.matchMedia?.('(pointer:coarse), (any-pointer:coarse)').matches));
+const gl=canvas.getContext('webgl2',{antialias:!compactGraphics,alpha:false,powerPreference:'high-performance'});
+export const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:!compactGraphics,alpha:false}):null;
 const tex={}, mats={}, lightDir=V(.64,.71,-.44).normalize();
 export function paint(w,h,draw){
- let c=document.createElement("canvas");c.width=w;c.height=h;
- let cx=c.getContext('2d'); draw(cx,w,h);
+ const factor=compactGraphics&&w>=2048?.5:1;
+ let c=document.createElement("canvas");c.width=w*factor;c.height=h*factor;
+ let cx=c.getContext('2d');if(factor<1)cx.scale(factor,factor);draw(cx,w,h);
  let t=new T.CanvasTexture(c);t.anisotropy=4;return t;
 }
 export const texLoad=new T.TextureLoader();
@@ -34,7 +37,7 @@ const mirrorCam=camera.clone(),cubeCam=new T.CubeCamera(.2,300,cubeRT);
 const finish=renderer&&setupFinish(renderer);
 const moving=new T.WebGLRenderTarget(1024,1024,{depthTexture:new T.DepthTexture(1024,1024,T.UnsignedIntType)});
 const nearCam=new T.OrthographicCamera(-18,18,18,-18,.2,86);
-const size=2048, shadowBuf=new T.WebGLRenderTarget(size,size,{depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType)});
+const size=compactGraphics?1024:2048, shadowBuf=new T.WebGLRenderTarget(size,size,{depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType)});
 const shadowCam=new T.OrthographicCamera(-91,91,91,-91,.5,320);
 const lightGrid=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 const shared=`
@@ -280,8 +283,8 @@ export function texture(name,t,repeat=false){
  if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;
  t.anisotropy=4; tex[name]=t;return t;
 }
-export async function loadArt(){
- await Promise.all(['walls','store','leaves','asphalt'].map(async n=>{texture(n,await texLoad.loadAsync(window.ART?.['a/'+n+'.webp']||'a/'+n+'.webp'),n==='asphalt')}));
+export async function loadArt(lite=false){
+ await Promise.all(['walls','store','leaves','asphalt'].map(async n=>{texture(n,await texLoad.loadAsync(window.ART?.['a/'+n+'.webp']||'a/'+n+(lite?'Lite':'')+'.webp'),n==='asphalt')}));
  U.grit.value=tex.asphalt;
  U.shadowTex.value=shadowBuf.depthTexture;U.movingDepth.value=moving.depthTexture;
  U.reflection.value=mirror.texture;

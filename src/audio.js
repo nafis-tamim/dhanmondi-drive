@@ -4,7 +4,7 @@ export function initAudio(){
  if(audio){if(audio.state==='suspended')audio.resume();return}
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return;
- audio=new AC();master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
+ audio=window.gameMenu?.context||new AC();master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
  const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=320;filter.Q.value=.6;filter.connect(master);
  level=audio.createGain();level.gain.value=.04;level.connect(filter);
  motor=[1,.493,2.008].map((n,i)=>{
@@ -17,9 +17,27 @@ export function initAudio(){
  lowpass=audio.createBiquadFilter();lowpass.type='lowpass';lowpass.frequency.value=730;
  hiss.connect(lowpass);lowpass.connect(wind);wind.connect(master);hiss.start()
 }
-export function toggle(){
- initAudio();if(!audio)return;
- sound=!sound;master.gain.setTargetAtTime(sound? .64:0,audio.currentTime,.055)
+export function enable(on){
+ if(on)try{initAudio()}catch{}
+ sound=!!audio&&on;quiet(false)
+}
+// A short noise sweep for an air swing. Only contact adds a descending low impact.
+export function punch(hit=false,volume=1){
+ if(!sound||!audio)return;
+ const t=audio.currentTime,f=audio.createBiquadFilter(),g=audio.createGain();
+ f.type='bandpass';f.Q.value=hit?.6:1.35;
+ f.frequency.setValueAtTime(hit?2900:520,t);
+ f.frequency.exponentialRampToValueAtTime(hit?365:1510,t+.093);
+ hiss.connect(f);f.connect(g);g.connect(master);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((hit?.65:.31)*volume,t+(hit?.003:.048));
+ g.gain.exponentialRampToValueAtTime(.001,t+(hit?.10:.17));
+ setTimeout(()=>{hiss.disconnect(f);f.disconnect();g.disconnect()},300);
+ if(!hit)return;
+ const pop=audio.createOscillator(),amp=audio.createGain();
+ pop.frequency.setValueAtTime(181+Math.random()*33,t);pop.frequency.exponentialRampToValueAtTime(48,t+.111);
+ amp.gain.setValueAtTime(.001,t);amp.gain.linearRampToValueAtTime(.72*volume,t+.004);
+ amp.gain.exponentialRampToValueAtTime(.001,t+.17);pop.connect(amp);amp.connect(master);
+ pop.start(t);pop.stop(t+.18)
 }
 export function quiet(pause){
  if(!audio)return;

@@ -94,7 +94,7 @@ h3{margin:0 0 12px;font-size:18px}
 @media(max-width:1100px){#locale{position:absolute;left:0;bottom:calc(var(--map) + 14px);white-space:nowrap}#tips{gap:10px}#street{font-size:12px}}
 @media(pointer:coarse),(max-width:760px){
  :root{--pad:14px;--map:clamp(99px,16vw,152px);--gauge:clamp(107px,17vw,154px)}
- .mobile{display:flex!important}#tips,#locale,#controls .pairs{display:none}
+ .mobile:not([hidden]){display:flex!important}#tips,#locale,#controls .pairs{display:none}
  #controls p{margin:3px 0 0}#bottom{bottom:104px}#dash{bottom:104px}#clock{display:none}
  .top{gap:5px}.circle{width:36px;height:36px}svg{width:19px;height:19px}
  #objective{min-width:0;gap:8px;padding:9px 11px 9px 8px}.target{min-width:119px}
@@ -219,7 +219,7 @@ h3{margin:0 0 12px;font-size:18px}
 @media(pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px){
  :root{--pad:12px;--map:clamp(87px,26vh,133px);--gauge:clamp(95px,31vh,143px);--l:max(var(--pad),env(safe-area-inset-left));--r:max(var(--pad),env(safe-area-inset-right));--base:max(12px,env(safe-area-inset-bottom))}
  #tips,#locale{display:none}
- .mobile{display:flex!important}
+ .mobile:not([hidden]){display:flex!important}
  .top,#stats,#bottom,#steer{left:var(--l)}.top{gap:5px}.circle{width:36px;height:36px}
  #events{height:36px;left:calc(var(--l) + 123px);padding:7px 10px;font-size:14px}
  #events kbd,#busBar,#doorBtn span{display:none}
@@ -264,7 +264,7 @@ h3{margin:0 0 12px;font-size:18px}
  #portrait svg{width:72px;height:72px;color:#ffcc43}#rotate{margin-top:14px}
 }
 
-#hud:has(#toast.show) #speech{visibility:hidden}
+
 @media(min-width:931px) and (max-width:1240px) and (pointer:fine){
  #busBar{left:51%}
  #events{padding-inline:10px;font-size:14px}
@@ -280,3 +280,12 @@ h3{margin:0 0 12px;font-size:18px}
  #context.two{padding:6px 10px}
  #toast.show{top:25%}
 }
+
+#dialogue>div{position:absolute;transform:translate(-50%,-100%);color:#122231;background:#fffbed;border-radius:9px;padding:5px 11px;font:700 clamp(12px,1.13vw,17px)/1.18 Barlow,BN,sans-serif;width:max-content;max-width:min(235px,26vw);white-space:pre-line;text-align:center;filter:drop-shadow(0 3px 7px #06152280)}
+#dialogue>div::after{content:"";position:absolute;left:calc(50% - 6px);bottom:-7px;border:6px solid transparent;border-top:8px solid #fffbed;border-bottom:none}
+#dialogue>div::first-line{font-weight:800;line-height:1.4;color:#245e94}
+#dialogue>.city::first-line{color:#a33134}
+#dialogue>.cop::first-line{color:#177260}
+#menu .actions+.actions{margin-top:8px}
+#toLobby{color:var(--accent)}
+@media(max-height:500px){#dialogue>div{padding:2px 5px;max-width:23vw;font-size:11px}#hud #toast.show{top:18%}}

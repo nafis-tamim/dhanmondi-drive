@@ -104,7 +104,7 @@ h3{margin:0 0 12px;font-size:18px}
 @media(max-width:1100px){#locale{position:absolute;left:0;bottom:calc(var(--map) + 14px);white-space:nowrap}#tips{gap:10px}#street{font-size:12px}}
 @media(pointer:coarse),(max-width:760px){
  :root{--pad:14px;--map:clamp(99px,16vw,152px);--gauge:clamp(107px,17vw,154px)}
- .mobile{display:flex!important}#tips,#locale,#controls .pairs{display:none}
+ .mobile:not([hidden]){display:flex!important}#tips,#locale,#controls .pairs{display:none}
  #controls p{margin:3px 0 0}#bottom{bottom:104px}#dash{bottom:104px}#clock{display:none}
  .top{gap:5px}.circle{width:36px;height:36px}svg{width:19px;height:19px}
  #objective{min-width:0;gap:8px;padding:9px 11px 9px 8px}.target{min-width:119px}
@@ -229,7 +229,7 @@ h3{margin:0 0 12px;font-size:18px}
 @media(pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px){
  :root{--pad:12px;--map:clamp(87px,26vh,133px);--gauge:clamp(95px,31vh,143px);--l:max(var(--pad),env(safe-area-inset-left));--r:max(var(--pad),env(safe-area-inset-right));--base:max(12px,env(safe-area-inset-bottom))}
  #tips,#locale{display:none}
- .mobile{display:flex!important}
+ .mobile:not([hidden]){display:flex!important}
  .top,#stats,#bottom,#steer{left:var(--l)}.top{gap:5px}.circle{width:36px;height:36px}
  #events{height:36px;left:calc(var(--l) + 123px);padding:7px 10px;font-size:14px}
  #events kbd,#busBar,#doorBtn span{display:none}
@@ -274,7 +274,7 @@ h3{margin:0 0 12px;font-size:18px}
  #portrait svg{width:72px;height:72px;color:#ffcc43}#rotate{margin-top:14px}
 }
 
-#hud:has(#toast.show) #speech{visibility:hidden}
+
 @media(min-width:931px) and (max-width:1240px) and (pointer:fine){
  #busBar{left:51%}
  #events{padding-inline:10px;font-size:14px}
@@ -290,9 +290,149 @@ h3{margin:0 0 12px;font-size:18px}
  #context.two{padding:6px 10px}
  #toast.show{top:25%}
 }
+
+#dialogue>div{position:absolute;transform:translate(-50%,-100%);color:#122231;background:#fffbed;border-radius:9px;padding:5px 11px;font:700 clamp(12px,1.13vw,17px)/1.18 Barlow,BN,sans-serif;width:max-content;max-width:min(235px,26vw);white-space:pre-line;text-align:center;filter:drop-shadow(0 3px 7px #06152280)}
+#dialogue>div::after{content:"";position:absolute;left:calc(50% - 6px);bottom:-7px;border:6px solid transparent;border-top:8px solid #fffbed;border-bottom:none}
+#dialogue>div::first-line{font-weight:800;line-height:1.4;color:#245e94}
+#dialogue>.city::first-line{color:#a33134}
+#dialogue>.cop::first-line{color:#177260}
+#menu .actions+.actions{margin-top:8px}
+#toLobby{color:var(--accent)}
+@media(max-height:500px){#dialogue>div{padding:2px 5px;max-width:23vw;font-size:11px}#hud #toast.show{top:18%}}
+
+/* The home screen is usable before the city engine is loaded. */
+body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home #rain,body.home #game{display:none!important}
+#lobby{--edge:max(5.2vw,env(safe-area-inset-left));--bar:clamp(14px,4.4vh,58px);--field:clamp(44px,6.8vh,64px);position:fixed;inset:0;isolation:isolate;z-index:10;background:#071514;color:#fcf9ed;overflow:hidden}
+.skyline{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#010d10aa,transparent 57%),linear-gradient(0deg,#031012b8,transparent 27%,transparent 82%,#08151b42),url(a/sunset.webp) 64% 30%/cover no-repeat}
+.homeBar,.homeFoot{position:absolute;left:var(--edge);right:max(4.4vw,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center}
+.homeBar{top:max(var(--bar),env(safe-area-inset-top))}
+.homeFoot{bottom:max(var(--bar),env(safe-area-inset-bottom))}
+.cityStamp,.homeActions,.homeFoot a,.musicStrip{display:flex;align-items:center;gap:11px}
+.cityStamp{font:800 clamp(11px,1vw,15px) Barlow,sans-serif;letter-spacing:.17em;text-shadow:0 1px 5px #000}
+.cityStamp span{color:var(--accent)}
+.cityStamp i{display:block;background:radial-gradient(circle at 46% 50%,#f42a41 0 29%,#007557 30%);width:27px;height:17px;border-radius:2px;box-shadow:0 0 0 1px #fff2}
+.homeActions button{height:43px;border:1px solid #fffcde42;background:#08161794;backdrop-filter:blur(10px);padding:0 17px;gap:9px;border-radius:6px;font-weight:800}
+.homeActions #homeSound{width:43px;padding:0}
+.homeActions button:hover,#preferences button:hover,#homeMusic:hover{color:var(--accent)}
+.homeActions button[aria-expanded=true]{background:#112224}
+.startBox{position:absolute;left:var(--edge);top:49.5%;transform:translateY(-50%);width:clamp(285px,26.5vw,420px)}
+#lobby .wordmark{font:italic 700 min(7.45vw,11.3vh,135px)/.85 Sport,Impact,sans-serif;letter-spacing:-.037em;margin:0 0 .5em -.016em;text-shadow:0 6px 16px #020d0e61;white-space:nowrap;color:#fffbed}
+.wordmark strong{display:flex;align-items:center;gap:.13em;font:inherit;font-size:1.49em;letter-spacing:-.04em;margin-left:-.028em;color:var(--accent)}
+.wordmark i{width:.39em;height:.665em;transform:skewX(-14deg) translateY(.05em);background:linear-gradient(90deg,#ffcc38 0 37%,transparent 37% 46%,#ffcc38 46% 70%,transparent 70% 79%,#ffcc38 79%);filter:drop-shadow(0 2px 8px #0003)}
+.startBox label,#preferences h3,#preferences label{display:block;font:800 clamp(12px,1.04vw,16px) Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px;color:#f4f6ef}
+.choose{display:flex;position:relative;align-items:center}
+#lobby select{box-sizing:border-box;width:100%;height:var(--field);background:#091615b8;border:1px solid #ffffff70;backdrop-filter:blur(11px);border-radius:6px;font:600 clamp(16px,1.35vw,23px) Barlow,sans-serif;color:#fff;cursor:pointer;text-overflow:ellipsis;outline-offset:3px}
+.choose select{appearance:none;padding:0 42px 0 50px}
+#lobby option{background:#101f22;color:white;font-size:16px}
+.choose svg{pointer-events:none;position:absolute;z-index:1;left:17px;color:var(--accent)}
+.choose svg:last-child{left:auto;right:14px;color:white}
+#launch,#boot{margin-top:13px;width:100%;height:calc(var(--field) * 1.07)}
+#launch{background:var(--accent);color:#101a19;font:800 clamp(16px,1.35vw,22px) Barlow,sans-serif;letter-spacing:.075em;justify-content:space-between;padding:0 20px 0 23px;border-radius:6px;box-shadow:0 6px 22px #0002}
+#launch:hover{background:#ffdb70}#launch svg{width:26px;height:26px;stroke-width:2.45}
+#boot{color:#fff;line-height:1.4;font-size:15px}#boot progress{display:block;accent-color:var(--accent);width:100%;height:7px;margin:21px 0 7px}#retry{color:var(--accent);text-decoration:underline}
+#homeMusic{gap:12px;font-size:clamp(15px,1.22vw,19px);text-shadow:0 1px 4px #0008}
+.vinyl{color:#142322;background:var(--accent);padding:7px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 4px #ffc94c22}
+.vinyl svg{width:20px;height:20px}
+#skip{height:32px;width:32px}
+.homeFoot a{color:#e8e9e6;gap:5px;font-size:clamp(13px,1.15vw,17px);text-decoration:none;text-shadow:0 1px 4px #000}
+.homeFoot a svg{width:14px;height:14px}
+.homeFoot b{font-weight:800;color:white}
+#preferences{position:absolute;z-index:2;top:calc(var(--bar) + 54px);right:max(4.4vw,env(safe-area-inset-right));width:min(355px,91vw);max-height:calc(100% - var(--bar) - 63px);touch-action:pan-y;overflow:auto;background:#0a191bec;backdrop-filter:blur(20px);border:1px solid #fff3;padding:22px;border-radius:10px;box-shadow:0 15px 50px #0008}
+#preferences>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#preferences h2{font:800 25px Barlow,sans-serif;margin:0 0 18px}
+#settingsClose{align-self:flex-start;padding:4px}
+#preferences #tiers button,#preferences .soundRow button,#preferences .musicButton{border-radius:5px;padding:9px 11px;background:#ffffff14}
+#preferences #tiers button{flex:1}
+#preferences #tiers button[aria-pressed=true],#preferences .soundRow button[aria-checked=true]{background:var(--accent);color:#0a191b}
+#preferences .soundRow{border-block:1px solid #fff2;margin:18px 0;padding:13px 0}
+#preferences .soundRow button{min-width:62px}
+#preferences #songChoice{padding:0 11px;font-size:16px;height:42px}
+#preferences .musicButton{margin-top:8px;width:100%}
+#menu .actions .musicButton{color:var(--accent)}#menu .actions{flex-wrap:wrap}
+@media(max-height:540px) and (orientation:landscape){
+ #lobby{--field:clamp(36px,10vh,46px);--bar:max(10px,3.2vh)}
+ #lobby .wordmark{font-size:min(7.7vw,13.4vh);margin-bottom:.44em}
+ .startBox{width:clamp(218px,31vw,300px)}
+ .startBox label{font-size:11px;margin-bottom:5px}
+ #launch,#boot{margin-top:7px}#launch{font-size:15px;padding:0 15px}
+ #lobby select{font-size:15px}.choose select{padding:0 32px 0 34px}.choose svg{left:9px;width:18px}.choose svg:last-child{right:9px}
+ .cityStamp{font-size:10px;gap:7px}.cityStamp i{width:21px;height:13px}
+ .homeActions button,.homeActions #homeSound{height:35px;font-size:14px}.homeActions #homeSound{width:35px}
+ #homeMusic,.homeFoot a{font-size:13px}.vinyl{padding:4px}.vinyl svg{width:16px;height:16px}
+ #preferences{top:calc(var(--bar) + 41px);max-height:calc(100% - var(--bar) - 46px);padding:12px 17px}
+ #preferences h2{font-size:20px;margin-bottom:8px}#preferences .soundRow{margin:9px 0;padding:6px 0}
+ #preferences h3,#preferences label{font-size:11px;margin-bottom:6px}
+ #preferences #tiers button,#preferences .soundRow button,#preferences .musicButton{font-size:14px;padding:6px}
+}
+@media(orientation:portrait){
+ #lobby{--bar:3.5vh;--edge:6vw;--field:clamp(44px,6.4vh,61px)}
+ .skyline{background-position:70% 50%;background-image:linear-gradient(0deg,#051212 0%,#061316c7 27%,transparent 80%),url(a/sunset.webp)}
+ .startBox{top:auto;bottom:16%;transform:none;width:min(88vw,422px)}
+ #lobby .wordmark{font-size:min(15vw,10vh)}
+ .cityStamp{font-size:10px;gap:6px}.homeActions{gap:5px}.homeActions button{padding:0 9px;height:37px;font-size:13px}.homeActions #homeSound{height:37px;width:37px}
+ .homeFoot{flex-wrap:wrap;gap:12px}.homeFoot a,#homeMusic{font-size:13px}
+ .vinyl{padding:4px}.vinyl svg{width:17px;height:17px}
+}
+
+.reticle{pointer-events:none;position:fixed;top:50%;left:50%;border:1px solid #fffa;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%}
+.reticle:after{content:'';position:absolute;inset:8px;background:white;border-radius:50%}
+#hud .drivePad,#hud.driving .walkPad{display:none}
+#hud.driving .drivePad{display:block}
+#stick,#wheel{position:fixed;pointer-events:auto;touch-action:none;display:grid;place-items:center;bottom:var(--foot);width:var(--disc);height:var(--disc);border-radius:50%}
+#stick{background:radial-gradient(circle,#0a121c29,#0e192d70);border:2px solid #ffffff4d;left:calc(var(--l) + 4vw)}
+#stick i{width:43%;height:43%;border-radius:50%;border:1.5px solid #fffe;background:radial-gradient(ellipse at 42% 28%,#fefffed9,#9dabb5aa 84%);box-shadow:0 2px 8px #070a136b}
+#stick b{position:absolute;top:7%;width:0;height:0;border:6px solid transparent;border-top:0;border-bottom-color:#fff8}
+#wheel{right:calc(var(--r) + 1.45vw);filter:drop-shadow(0 3px 6px #10101580);width:var(--steer);height:var(--steer)}
+#wheel svg{width:100%;height:100%}
+#selector{position:fixed;right:var(--r);bottom:calc(var(--foot) + var(--steer) + 6px);padding:3px;display:flex;flex-direction:column;border:1px solid #fff4;background:#070d13c9;border-radius:9px}
+#pads #selector button{width:clamp(32px,5vw,45px);height:clamp(23px,7.4vh,36px);font:800 clamp(15px,4.2vh,19px) Barlow,sans-serif;background:none;border:0;box-shadow:none;backdrop-filter:none;color:#fff9;border-radius:6px}
+#pads #selector .engaged{background:var(--accent);color:#132129}
+#pedalPair{position:fixed;left:calc(var(--l) + 2vw);bottom:var(--foot);display:flex;gap:clamp(12px,2.5vw,32px);align-items:flex-end}
+#pads #pedalPair button{border-radius:13px;background:linear-gradient(110deg,#cad1d4 0%,#8b979d 37%,#4c5b62);border:3px solid #172027;box-shadow:inset 0 0 0 1px #e2eff69c,0 4px 8px #0009;width:clamp(68px,10vw,102px);height:clamp(52px,16vh,82px);padding:5px}
+#pads #pedalPair #gasPedal{width:clamp(49px,7.5vw,73px);height:clamp(82px,27vh,147px)}
+#pedalPair button i{background:radial-gradient(ellipse,#10191e 36%,#0c121a40 45%,transparent 60%) center/50% 33.3%;width:100%;height:100%;pointer-events:none}
+#pedalPair #brakePedal i{background-size:33% 50%}
+#pads #pedalPair button.active{border-color:#ffce55;transform:scale(.94) translateY(2px);background:#ffcd43}
+#toolsPad{display:flex;gap:6px;position:fixed;right:var(--r);top:var(--pad)}
+#pads #toolsPad button{width:var(--small);height:var(--small)}
+#pads button svg{width:56%;height:56%}
+#pads #punch,#pads #jumpPad,#pads #hand,#pads #swapPad,#pads [data-key=ShiftLeft],#pads [data-act=KeyH]{position:fixed;border-color:#fffa;background:#09131c77;width:var(--action);height:var(--action)}
+#pads #punch{bottom:calc(var(--foot) + var(--action)*.26);right:calc(var(--r) + var(--action)*1.39);width:calc(var(--action)*1.37);height:calc(var(--action)*1.37);border-width:2px}
+#pads #jumpPad{right:var(--r);bottom:calc(var(--foot) + 1vh)}
+#pads #swapPad{right:var(--r);bottom:calc(var(--foot) + var(--action)*1.36)}
+#pads [data-key=ShiftLeft]{left:calc(var(--l) + var(--disc) + 5vw);bottom:calc(var(--foot) + var(--disc)*.84)}
+#pads #hand{left:calc(var(--l) + 22vw);bottom:var(--foot);font-size:26px}
+#pads [data-act=KeyH]{bottom:var(--foot);right:calc(var(--r) + var(--steer) + 3vw)}
+#hud.driving #swapPad{right:calc(var(--r) + 7vw);bottom:calc(var(--foot) + var(--steer) + 7px);width:var(--small);height:var(--small)}
+#pads button.active,#pads #punch.active,#pads #hand.active,#pads [data-key=ShiftLeft].active{background:var(--accent);color:#12202b}
+@media (pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px){
+ #hud{--disc:clamp(88px,min(33vh,17vw),154px);--steer:clamp(99px,min(39vh,20vw),198px);--foot:max(12px,4vh,env(safe-area-inset-bottom));--action:clamp(39px,min(13.8vh,7.5vw),66px);--small:clamp(30px,min(9.4vh,5vw),42px);--map:clamp(64px,min(24vh,14vw),139px);--pad:clamp(8px,2.6vh,16px);--l:max(var(--pad),env(safe-area-inset-left));--r:max(var(--pad),env(safe-area-inset-right))}
+ #hud #tips,#hud #locale,#hud #busBar,#hud #clock,#hud .objectiveicon,#hud #full,#events kbd{display:none}
+ #hud #bottom{position:fixed;top:var(--pad);bottom:auto;left:var(--l)}
+ #hud #radar{width:var(--map);height:var(--map);border-radius:7px;overflow:hidden}#hud #mini{border-radius:7px}
+ #hud .top{left:calc(var(--l) + var(--map) + 9px);top:var(--pad)}
+ #hud .top button,#hud #doorBtn{width:var(--small);height:var(--small)}
+ #hud #events{height:var(--small);font-size:12px;left:calc(var(--l) + var(--map) + 2 * var(--small) + 21px);padding:4px 8px;top:var(--pad)}
+ #hud #events svg{width:15px;height:15px}
+ #hud #doorBtn{top:calc(var(--pad) + var(--small) + 7px);left:calc(var(--l) + var(--map) + 9px);padding:0}
+ #hud #stats{left:calc(var(--l) + var(--map) + 10px);top:calc(var(--pad) + var(--small) + 6px);font-size:11px}
+ #hud.driving #stats{left:calc(var(--l) + var(--map) + var(--small) + 15px)}
+ #hud #objective{top:var(--pad);right:calc(var(--r) + 3 * var(--small) + 20px);min-width:0;max-width:27vw;min-height:var(--small);padding:6px 9px}
+ #hud #place{font-size:13px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ #hud .target{min-width:0}#hud .overline{display:none}#hud #distance{font-size:11px}
+ #hud #turn{left:54%;top:calc(var(--pad) + var(--small) + 17px)}
+ #hud #dash{bottom:var(--foot);left:50%;right:auto;transform:translateX(-50%);width:clamp(84px,24vh,148px);height:clamp(84px,24vh,148px);pointer-events:none}
+ #hud #speed{font-size:clamp(27px,8.9vh,50px)}#hud .units{font-size:10px}
+ #hud :is(#context,#talk,#context.two){bottom:var(--foot);font-size:12px;max-width:38%;white-space:normal;text-align:center;padding:7px 10px}
+ #hud #context.two{bottom:calc(var(--foot) + 41px)}
+ #hud.driving :is(#context,#talk){bottom:calc(var(--foot) + clamp(84px,24vh,148px) + 5px)}
+ #hud.driving #context.two{bottom:calc(var(--foot) + clamp(84px,24vh,148px) + 41px)}
+ #hud #toast{max-width:52%;font-size:12px}
+}
+@media(max-width:680px) and (orientation:landscape){#hud #events{font-size:0;gap:0}#hud #objective{max-width:25vw}#hud #distance{display:none}#hud #stats{font-size:10px}#hud.driving #wallet{display:none}}
 </style>
 </head>
-<body>
+<body class="home">
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4h4.6v16H5.5zm8.4 0h4.6v16h-4.6z"/></symbol>
 <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 9a4.5 4.5 0 010 6m3-9a8.4 8.4 0 010 12"/></symbol>
@@ -318,7 +458,7 @@ h3{margin:0 0 12px;font-size:18px}
 <div id="grade"></div><canvas id="rain"></canvas>
 <div id="smoke" hidden></div>
 <div id="hud">
- <div id="speech" lang="bn" hidden></div>
+ <div id="dialogue"></div>
  <div id="stats"><span id="wallet">৳900</span><span id="aura">0 AURA</span><span id="health" hidden></span><span id="eventTag" hidden></span></div>
  <div class="top">
   <button class="circle" id="pause" title="Pause and settings (P)" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
@@ -347,18 +487,40 @@ h3{margin:0 0 12px;font-size:18px}
  <div id="clock"><svg><use href="#i-sun"/></svg><span id="time">17:24</span></div>
  <div id="tips"><span><kbd>W A S D</kbd><span id="movement">Walk</span></span><span><kbd>F</kbd><span id="action">Enter</span></span><span><kbd>C</kbd>View</span><span><kbd>M</kbd>Map</span></div>
  <button id="context" hidden></button><button id="talk" hidden></button>
- <div class="mobile" id="pads">
-   <div id="steer"><button data-key="KeyA" aria-label="Left"><svg style="transform:rotate(-90deg)"><use href="#i-forward"/></svg></button>
-   <button data-key="KeyD" aria-label="Right"><svg style="transform:rotate(90deg)"><use href="#i-forward"/></svg></button></div>
-   <div id="pedals"><button data-key="KeyS" aria-label="Brake and reverse"><svg style="transform:rotate(180deg)"><use href="#i-forward"/></svg></button><button data-key="KeyW" aria-label="Accelerate"><svg><use href="#i-forward"/></svg></button></div>
-   <div id="aux"><button data-act="KeyR" aria-label="Repair or return to college"><svg><use href="#i-reset"/></svg></button><button data-act="KeyH" aria-label="Sound horn"><svg><use href="#i-horn"/></svg></button><button data-act="KeyC" aria-label="Camera"><svg><use href="#i-view"/></svg></button><button data-act="KeyF" aria-label="Enter or exit vehicle"><svg><use href="#i-step"/></svg></button><button data-key="Space" aria-label="Handbrake or jump">P</button></div>
+ <div id="pads" class="mobile">
+ <div class="walkPad">
+  <div id="stick" role="group" aria-label="Movement joystick"><i></i><b></b></div>
+  <button data-key="ShiftLeft" aria-label="Sprint"><svg viewBox="0 0 24 24"><circle cx="16" cy="4" r="2.1" fill="currentColor"/><path d="m6 10 4-3 4 1 3 4 4-1m-7-3-4 6 5 3 1 5M10 14l-4 5-4-1"/></svg></button>
+  <span class="reticle"></span>
+  <button data-key="KeyJ" id="punch" aria-label="Punch"><svg viewBox="0 0 40 40"><path d="M7 23V12q1-4 5-2V8q2-4 6-1 3-5 7-1l1 2q5-2 6 3v11l-5 7v5H13v-4L7 23Z" fill="currentColor"/><path stroke="#27323a" d="M12 10v7m6-10v9m7-10v11m-14 0 11 1q2 4-4 5h-3l2 4m13-10q-2 3-5 1-1 3-3 3"/></svg></button>
+  <button data-act="Space" id="jumpPad" aria-label="Jump"><svg viewBox="0 0 24 24"><circle cx="14" cy="5" r="2" fill="currentColor"/><path d="m6 2 3 7 7 2 5-3m-9 2-3 5 7-1 3 5M9 15l-3 5H2"/></svg></button>
  </div>
+ <div class="drivePad">
+  <div id="pedalPair"><button data-key="PedalBrake" id="brakePedal" aria-label="Brake"><i></i></button><button id="gasPedal" data-key="PedalGas" aria-label="Accelerate"><i></i></button></div>
+  <div id="selector" aria-label="Transmission"><button data-gear="P">P</button><button data-gear="R">R</button><button data-gear="N">N</button><button data-gear="D" class="engaged">D</button></div>
+  <div id="wheel" role="group" aria-label="Steering wheel"><svg viewBox="0 0 120 120">
+   <defs><linearGradient id="rim" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#adb6bd"/><stop offset=".19" stop-color="#343b43"/><stop offset=".55" stop-color="#10151b"/><stop offset="1" stop-color="#59636b"/></linearGradient></defs>
+   <circle cx="60" cy="60" r="52" stroke="#05090c" stroke-width="15"/><circle cx="60" cy="60" r="52" stroke="url(#rim)" stroke-width="11"/>
+   <path d="M7 49q54 17 106 0l-1 13Q68 69 67 112H53Q51 69 8 62Z" fill="url(#rim)" stroke="#0e1317"/>
+   <circle cx="60" cy="60" r="20" fill="#192228" stroke="#747e84" stroke-width="2.5"/><path d="M50 65l6-10m1 10 6-10m1 10 6-10" stroke="#ffcd43" stroke-width="3"/><path d="M60 3v9" stroke="#ffcd43" stroke-width="4"/>
+  </svg></div>
+  <button data-act="KeyH" aria-label="Sound horn"><svg><use href="#i-horn"/></svg></button>
+  <button data-key="Space" id="hand" aria-label="Handbrake">Ⓟ</button>
+ </div>
+ <div id="toolsPad">
+  <button data-act="KeyC" aria-label="Camera"><svg><use href="#i-view"/></svg></button>
+  <button data-act="KeyR" aria-label="Repair or return to college"><svg><use href="#i-reset"/></svg></button>
+  <button data-act="KeyN" aria-label="Nostalgic music"><svg viewBox="0 0 24 24"><path d="M8 18V5l12-2v13M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg></button>
+ </div>
+ <button data-act="KeyF" id="swapPad" aria-label="Enter or exit vehicle"><svg><use href="#i-bus"/></svg></button>
+</div>
+
 </div>
 <div id="overlay" hidden>
  <section id="life" role="dialog" aria-label="Street Life" hidden>
   <div class="head"><div><div class="eyebrow">DHANMONDI &nbsp; / &nbsp; DHAKA</div><h1>STREET <i>LIFE</i></h1></div><span id="balance"></span><button class="circle close" aria-label="Close Street Life"><svg><use href="#i-close"/></svg></button></div>
   <div id="fieldTrips">
-   <button data-trip="clash"><svg viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20m-1-8h4m10 0h4M12 3v4m0 10v4"/></svg><b>Desi Clash</b><small>Science Lab · +2,000 aura</small></button>
+   <button data-trip="clash"><svg viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20m-1-8h4m10 0h4M12 3v4m0 10v4"/></svg><b>Science Lab Clash</b><small>Punch or whistle · +2,000 aura</small></button>
    <button data-trip="weather"><svg><use href="#i-fog"/></svg><b id="weatherName">Rain mode</b><small>Flooding &amp; double fares</small></button>
    <button data-trip="taxi"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 3-9-3-3m2 7 6 5h6l-5-7h7V7a5 5 0 0 0-10 0"/></svg><b>Ride to Science Lab</b><small id="price">Sit in the back</small></button>
    <button data-trip="one"><svg><use href="#i-step"/></svg><b>City College rush</b><small>1 PM · Road No. 2</small></button>
@@ -381,6 +543,7 @@ h3{margin:0 0 12px;font-size:18px}
     <h3>Graphics</h3><div id="quality" class="options"></div></div>
     <div id="controls"><h3>Controls</h3><div class="pairs">
      <span>Drive or walk</span><b>W A S D &nbsp; / &nbsp; Arrows</b>
+     <span>Punch / Music</span><b>Click or J &nbsp; / &nbsp; N</b>
      <span>Look around</span><b>Drag</b>
      <span>Handbrake / Jump</span><b>Space</b>
      <span>Enter / Exit vehicle</span><b>F</b>
@@ -393,6 +556,7 @@ h3{margin:0 0 12px;font-size:18px}
     </div><p class="mobile">Drag to look around. Tap the bus to enter, the person to exit or the round arrow to repair. Tap gold prompts to interact.</p></div>
    </div>
    <div class="actions"><button class="primary close">Resume</button><button id="menuLife">Street Life</button><button id="menuMap">City map</button><button id="recover">Recover vehicle</button><button id="home">Back to college</button></div>
+   <div class="actions"><button id="toLobby">Where to start</button><button class="musicButton" id="menuMusic">Start nostalgic music</button><button id="nextTrack" hidden>Next song</button><button id="menuFull" class="mobile">Full screen</button></div>
    <div class="foot"><span id="engine"></span><a id="download" href="Dhanmondi-Drive.html" download>Download offline game</a></div>
  </section>
  <section id="mapView" role="dialog" aria-label="City map" hidden>
@@ -408,7 +572,36 @@ h3{margin:0 0 12px;font-size:18px}
  </section>
 </div>
 <div id="portrait"><svg viewBox="0 0 64 64"><rect x="10" y="18" width="44" height="28" rx="5" transform="rotate(-32 32 32)"/><path d="M5 27C6 13 19 4 29 4l-6-3m36 36C57 50 45 60 34 60l6 3M47 20l4 7"/></svg><h1>PLAY IN <i>LANDSCAPE</i></h1><p id="rotateHint">ফোনটা আড়াআড়ি করে ধরো।</p><button id="rotate">Full screen</button></div>
-<div id="loading"><div><div class="eyebrow">DHAKA &nbsp; / &nbsp; STREET LIFE</div><h1>DHANMONDI <i>DRIVE</i></h1><a class="byline" target="_blank" rel="noopener noreferrer" href="https://nafis-tamim.github.io/" title="Visit Nafis Tamim’s portfolio">Made by <strong>Nafis Tamim</strong><svg><use href="#i-link"/></svg></a><div class="progress"></div><p id="status">Loading Mirpur Road…</p></div></div>
-<script>window.addEventListener('error',()=>{const s=document.getElementById('status');if(s)s.textContent='Could not load the city. Reload to try again.'})</script>
-<script src="play.js?v=95849c817b2e"></script>
+<main id="lobby" aria-label="Dhanmondi Drive home">
+ <div class="skyline"></div>
+ <div class="homeBar">
+  <span class="cityStamp"><i></i>DHAKA <span>/</span> BANGLADESH</span>
+  <div class="homeActions">
+   <button id="homeSound" aria-label="Sound" aria-pressed="true"><svg><use href="#i-audio"/></svg></button>
+   <button id="settingsOpen" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M10 2h4l.6 2.3 2.2 1.2 2.3-.6 2 3.5-1.7 1.7v3.8l1.7 1.7-2 3.5-2.3-.6-2.2 1.2L14 22h-4l-.6-2.3-2.2-1.2-2.3.6-2-3.5 1.7-1.7v-3.8L2.9 8.4l2-3.5 2.3.6 2.2-1.2z"/></svg>Settings</button>
+  </div>
+ </div>
+ <div class="startBox">
+   <h1 class="wordmark">DHANMONDI<strong>DRIVE<i></i></strong></h1>
+   <label for="spawn">Where to start</label>
+   <div class="choose"><svg><use href="#i-pin"/></svg><select id="spawn" aria-label="Where to start"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+   <button id="launch"><span>START GAME</span><svg viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
+   <div id="boot" hidden><progress max="100" value="0"></progress><div role="status" id="status"></div><button id="retry" hidden>Try again</button></div>
+ </div>
+ <div class="homeFoot">
+  <div class="musicStrip"><button id="homeMusic"><span class="vinyl"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 4v16l12-8z"/></svg></span><span id="musicTitle">Start nostalgic music</span></button><button id="skip" aria-label="Next song" hidden><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button></div>
+  <a href="https://nafis-tamim.github.io/" target="_blank" rel="noopener noreferrer">Made by <b>Nafis Tamim</b><svg><use href="#i-link"/></svg></a>
+ </div>
+ <section id="preferences" hidden aria-label="Home settings">
+   <div><h2>Settings</h2><button aria-label="Close settings" id="settingsClose"><svg><use href="#i-close"/></svg></button></div>
+   <h3>Graphics</h3><div id="tiers"><button>Auto</button><button>Low</button><button>Medium</button><button>High</button></div>
+   <div class="soundRow">Sound<button id="homeToggle" role="switch" aria-label="Game sound" aria-checked="true">On</button></div>
+   <label for="songChoice">Nostalgic music</label><select id="songChoice"><option value="0">Chaina Meye</option><option value="1">Ekaki Mon</option></select>
+   <button class="musicButton" id="musicSettings">Start nostalgic music</button>
+ </section>
+</main>
+<audio id="radio" preload="none"></audio>
+
+<script>(()=>{var{hypot:ee,sin:te,cos:ae,atan2:ne,min:le,max:de,abs:ue}=Math,U=.222,he=ae(U),fe=te(U);var T=[],oe=[],L=[],v=new Map;function O(e){let[n,c]=e,s=e.join("/");if(!v.has(s)){let i={x:n,z:c,index:L.length,links:[]};L.push(i),v.set(s,i)}return v.get(s)}function o(e,n,...c){let s={name:e,width:n,parts:[],length:0,id:T.length};T.push(s);for(let i=1;i<c.length;i++){let l=O(c[i-1]),d=O(c[i]),g=ee(d.x-l.x,d.z-l.z),y=(d.x-l.x)/g,b=(d.z-l.z)/g,k={a:l,b:d,length:g,u:y,v:b,angle:ne(y,b),width:n,way:s,from:s.length,at(N,A=0){return{x:l.x+N*y+b*A,z:l.z+N*b-y*A}}};l.links.push({n:d,e:k}),d.links.push({n:l,e:k}),oe.push(k),s.parts.push(k),s.length+=g}return s}var D=-83,G=324,_=453,re=690,Z=-93,I=-303,j=83;var ie=375,P=809,se=[241,840],S=[-749,-48],B=[0,0],K=[0,j],C=[0,P],H=[10,1141],R=[757,255],w=[1231,426],M=[536,171],x=[206,835],J=[0,ie],V=[0,-83],F=[92,-200],pe=o("Mirpur Road",11,[0,-514],[0,-470],[0,-351],[0,-238],[0,-119],V,B,[0,60],K,[0,195],J,[0,551],[0,579],[0,750],C);o("Road No. 2",10.7,S,[-715,-25],[-683,-13],[-585,-5],[-529,-3],[-448,-2],[-222,0],B);o("New Elephant Road",9,K,[188,106],[275,117],M,R,[1040,355],w);o("Pilkhana Road",8.4,[-461,718],[-294,766],[-92,797],C);o("Nilkhet Road",8.4,C,x,[397,857],[650,865],[852,913],[1046,1002]);o("Katabon Road",7.4,x,[270,669],[396,550],[608,376],R);o("Azimpur Road",7,C,[6,1003],H);o("Road No. 3",5.6,[-448,-118],[-224,-119],[0,-119]);o("Road No. 4",6.4,[-532,-238],[-284,-238],[-224,-238],[0,-238]);o("Road No. 5",6.4,[-526,-351],[-284,-351],[0,-351],[172,-347]);o("Road No. 6",5.7,[-490,-466],[-284,-470],[0,-470],[229,-461]);o("Dhanmondi Lake Road",5.8,[-490,-466],[-526,-351],[-532,-238],[-537,-121],[-529,-3]);o("Dhanmondi Road 4",5.8,[-284,-470],[-284,-351],[-284,-238],[-224,-119],[-222,0],[-222,61]);o("Dhanmondi Road 2A",5.4,[-448,-118],[-448,-2],[-450,60]);o("Road No. 1",5.3,[-450,60],[-222,61],[0,60]);o("Jigatola Road",6.8,[-935,-55],S);o("Satmasjid Road",9,[-823,-455],[-789,-228],S);o("Green Road",6.8,V,F,[108,-240],[172,-347],[229,-461]);o("Central Road",5.8,F,[273,-170],[428,-132],[603,-124]);o("Road No. 4",5.4,[0,-238],[108,-240]);o("Laboratory Road",5.7,[188,106],[232,-3],[414,21],[496,28]);o("S. Jahanara Imam Sarani",6.3,[0,551],[218,396],[362,292],M);o("Bata Signal Road",5.9,M,[496,28],[428,-132]);o("Sonargaon Road",8.3,R,[846,113],[916,-3],[995,-200]);o("Elephant Road",5.9,[218,396],[275,117]);o("Babupura Lane",5.5,[0,750],[116,604],[327,488],[513,391],[608,376]);o("NAEM Road",5.8,[-298,372],[-181,373],J);o("New Market Backside Road",5.7,[-294,766],[-279,575],[0,579]);o("Kazi Nazrul Islam Avenue",9.4,[1369,-116],[1292,168],w);o("Shahbagh Road",7.5,w,[1114,746],[1046,1002]);o("Fuller Road",6.2,[650,865],[563,1057],[518,1186]);o("Zahir Raihan Road",6.3,x,[179,1104],H);o("Arts Building Road",5.6,[604,703],[794,743],[978,789],[1114,746]);o("DUCSU Road",5.6,[794,743],[852,913]);o("Mohsin Hall Road",5.4,[608,376],[707,558],[604,703]);o("Shimanto Shambhar Access",5.6,[-683,-13],[-683,73],[-683,114]);var r=(e,n,c,s,i,l=e,d=n)=>({x:e,z:n,name:c,color:s,type:i,dx:l,dz:d}),X=[r(D,-6,"Dhaka City College","#ffce49","campus",D,-26),r(-587,-9,"Dhanmondi Lake","#51ddc7","lake",-593,-41),r(-7,re,"New Market","#ff9875","shop",-100,684),r(-7,_,"Dhaka College","#92dfa8","campus",-52,_-17),r(-7,Z,"Happy Arcade \u2022 Udvash","#ff9471","shop",-33,Z),r(27,86,"Science Lab","#c0a9ff","city",8,j),r(-101,7,"Popular Medical","#8be0fc","hospital",-104,23),r(-728,-34,"Jigatola","#7ad9cc","city",...S),r(21,811,"Nilkhet","#ffca85","city",0,P),r(739,248,"Katabon","#cfa3ef","city",...R),r(1208,418,"Shahbag","#94c4ff","city",...w),r(7,I,"Labaid","#7fe0df","hospital",36,I),r(655,862,"Dhaka University","#a5d884","campus",688,775),r(-7,G,"Govt. Teachers\u2019 Training College","#f1b381","campus",-43,G),r(234,834,"DU \u2022 Mukti O Gonotontro Toron","#f59e94","campus",...se),r(-715,-25,"Pilkhana \u2022 Elephant Gate","#ffc795","city",-721,-6),r(-683,65,"Shimanto Shambhar","#e2b2fc","shop",-645,76),r(-635,-9,"Shimanto Square","#ffbb78","shop",-632,26)],$=[11,4,0,6,5,13,3,2,8,14,12,9,10,1,7,15,16,17];var q=[[-457,-650,-527],[-355,-654,-585],[-260,-647,-586],[-162,-607,-574],[-110,-616,-581],[-61,-641,-587],[-24,-614,-560],[12,-587,-539],[38,-576,-534],[70,-574,-530],[125,-545,-488],[171,-486,-456],[204,-453,-442]],me=q.map(([e,n])=>[n,e]).concat([...q].reverse().map(([e,n,c])=>[c,e]));var t=e=>document.getElementById(e),Q=(e,n)=>{try{return localStorage.getItem("dd1"+e)??n}catch{return n}},W=(e,n)=>{try{localStorage.setItem("dd1"+e,n)}catch{}},u=t("radio"),E=["Chaina_Meye","Ekaki_Mon"],Y=["Chaina Meye","Ekaki Mon"],h=0,f=!1,a=window.gameMenu={tier:Math.max(0,Math.min(3,Number(Q("graphics",0))||0)),sound:Q("sound","1")!=="0",spawn:0,context:null,playing:!1,progress(e,n){t("boot").querySelector("progress").value=e,t("status").textContent=n},failed(){a.progress(0,"Could not load the city. Check your connection."),t("retry").hidden=!1},show(){f=!1,t("lobby").hidden=!1,document.body.classList.add("home"),t("launch").hidden=!1,t("boot").hidden=!0,t("spawn").disabled=!1,t("spawn").focus()},ready(){f=!1,t("lobby").hidden=!0,document.body.classList.remove("home"),t("game").focus({preventScroll:!0})},chooseTier(e){a.tier=e,W("graphics",e),[...t("tiers").children].forEach((n,c)=>n.setAttribute("aria-pressed",c===e))},setSound(e){a.sound=e,W("sound",e?"1":"0"),t("homeToggle").setAttribute("aria-checked",e),t("homeToggle").textContent=e?"On":"Off";for(let n of["homeSound","audio"])t(n).querySelector("use").setAttribute("href",e?"#i-audio":"#i-muted"),t(n).setAttribute("aria-pressed",e);e||u.pause(),e&&a.playing&&a.play(),a.syncSound?.(e),p()},async play(e=0){if(e&&(h=(h+e+E.length)%E.length),a.sound||(a.playing=!1,a.setSound(!0)),a.playing=!0,u.dataset.id!==String(h)){u.dataset.id=h;let n=E[h];u.src=window.songs?.[n]||"music/"+n+".mp3"}u.volume=.58,p();try{await u.play()}catch(n){if(n.name==="AbortError")return;a.playing=!1,p(),t("musicTitle").textContent="Retry music",a.notice?.("Could not load music. Tap to retry.")}},toggleMusic(){!a.playing||!a.sound?a.play():(a.playing=!1,u.pause(),p())}};function p(){let e=a.playing&&a.sound;t("musicTitle").textContent=e?Y[h]:"Start nostalgic music",t("homeMusic").querySelector("path").setAttribute("d",e?"M6 4h4v16H6zm8 0h4v16h-4z":"M8 4v16l12-8z"),t("songChoice").value=h,t("skip").hidden=!e;for(let n of document.querySelectorAll(".musicButton"))n.textContent=e?"Pause \u2022 "+Y[h]:"Start nostalgic music";t("nextTrack").hidden=!e}t("homeMusic").onclick=a.toggleMusic;t("skip").onclick=()=>a.play(1);t("musicSettings").onclick=a.toggleMusic;t("songChoice").onchange=e=>{h=Number(e.target.value),a.playing&&a.sound&&a.play(),p()};u.onended=()=>{a.playing&&a.sound&&a.play(1)};document.addEventListener("visibilitychange",()=>{document.hidden?u.pause():a.playing&&a.sound&&a.play()});var m=e=>{t("preferences").hidden=!e,t("settingsOpen").setAttribute("aria-expanded",e),e&&t("settingsClose").focus({preventScroll:!0})};t("settingsOpen").onclick=()=>m(t("preferences").hidden);t("settingsClose").onclick=()=>m(!1);t("lobby").addEventListener("pointerdown",e=>{e.target.closest("#preferences,#settingsOpen")||m(!1)});t("homeToggle").onclick=t("homeSound").onclick=()=>a.setSound(!a.sound);[...t("tiers").children].forEach((e,n)=>e.onclick=()=>a.chooseTier(n));a.chooseTier(a.tier);a.setSound(a.sound);var ce=[0,5,3,15,16,...$.filter(e=>![0,5,3,15,16].includes(e))];for(let e of ce)t("spawn").add(new Option(X[e].name,e)),e===5&&t("spawn").add(new Option("Science Lab \u2022 Clash","clash"));t("retry").onclick=()=>location.reload();function z(){if(f)return;m(!1),f=!0,a.spawn=t("spawn").value,t("spawn").disabled=!0,t("launch").hidden=!0,t("boot").hidden=!1,a.progress(6,"Opening "+t("spawn").selectedOptions[0].text+"\u2026");let e=window.AudioContext||window.webkitAudioContext;if(e&&a.sound)try{a.context??(a.context=new e),a.context.resume().catch(()=>{})}catch{}if(a.enter){a.enter(a.spawn);return}if(!t("embeddedGame")){let c=a.tier!==3&&(a.tier===1||matchMedia("(pointer:coarse), (any-pointer:coarse)").matches);for(let s of["walls","asphalt","store","leaves"]){let i=document.createElement("link");i.rel="preload",i.as="image",i.href="a/"+s+(c?"Lite":"")+".webp",i.crossOrigin="anonymous",document.head.appendChild(i)}}let n=document.createElement("script");t("embeddedGame")?n.textContent=t("embeddedGame").textContent:n.src="play.js?v=57c7fcc156b8",n.onerror=a.failed,document.body.appendChild(n)}t("launch").onclick=z;document.addEventListener("keydown",e=>{t("lobby").hidden||(e.code==="Escape"&&m(!1),e.code==="Enter"&&e.target===document.body&&!f&&t("preferences").hidden&&(e.preventDefault(),z()))});window.addEventListener("error",e=>{f&&e.message&&a.failed()});if(!t("embeddedGame")&&!navigator.connection?.saveData){let e=document.createElement("link");e.rel="prefetch",e.as="script",e.href="play.js?v=57c7fcc156b8",document.head.appendChild(e)}})();
+</script>
 </body></html>

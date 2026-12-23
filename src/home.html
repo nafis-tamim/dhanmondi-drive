@@ -1,0 +1,29 @@
+<main id="lobby" aria-label="Dhanmondi Drive home">
+ <div class="skyline"></div>
+ <div class="homeBar">
+  <span class="cityStamp"><i></i>DHAKA <span>/</span> BANGLADESH</span>
+  <div class="homeActions">
+   <button id="homeSound" aria-label="Sound" aria-pressed="true"><svg><use href="#i-audio"/></svg></button>
+   <button id="settingsOpen" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M10 2h4l.6 2.3 2.2 1.2 2.3-.6 2 3.5-1.7 1.7v3.8l1.7 1.7-2 3.5-2.3-.6-2.2 1.2L14 22h-4l-.6-2.3-2.2-1.2-2.3.6-2-3.5 1.7-1.7v-3.8L2.9 8.4l2-3.5 2.3.6 2.2-1.2z"/></svg>Settings</button>
+  </div>
+ </div>
+ <div class="startBox">
+   <h1 class="wordmark">DHANMONDI<strong>DRIVE<i></i></strong></h1>
+   <label for="spawn">Where to start</label>
+   <div class="choose"><svg><use href="#i-pin"/></svg><select id="spawn" aria-label="Where to start"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+   <button id="launch"><span>START GAME</span><svg viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
+   <div id="boot" hidden><progress max="100" value="0"></progress><div role="status" id="status"></div><button id="retry" hidden>Try again</button></div>
+ </div>
+ <div class="homeFoot">
+  <div class="musicStrip"><button id="homeMusic"><span class="vinyl"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 4v16l12-8z"/></svg></span><span id="musicTitle">Start nostalgic music</span></button><button id="skip" aria-label="Next song" hidden><svg viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button></div>
+  <a href="https://nafis-tamim.github.io/" target="_blank" rel="noopener noreferrer">Made by <b>Nafis Tamim</b><svg><use href="#i-link"/></svg></a>
+ </div>
+ <section id="preferences" hidden aria-label="Home settings">
+   <div><h2>Settings</h2><button aria-label="Close settings" id="settingsClose"><svg><use href="#i-close"/></svg></button></div>
+   <h3>Graphics</h3><div id="tiers"><button>Auto</button><button>Low</button><button>Medium</button><button>High</button></div>
+   <div class="soundRow">Sound<button id="homeToggle" role="switch" aria-label="Game sound" aria-checked="true">On</button></div>
+   <label for="songChoice">Nostalgic music</label><select id="songChoice"><option value="0">Chaina Meye</option><option value="1">Ekaki Mon</option></select>
+   <button class="musicButton" id="musicSettings">Start nostalgic music</button>
+ </section>
+</main>
+<audio id="radio" preload="none"></audio>

@@ -1,4 +1,4 @@
-import {abs,min,max,clamp,floor,round,hypot,sin,cos,pi,tau,angle,V,scene,Batch} from './render.js';
+import {compactGraphics,abs,min,max,clamp,floor,round,hypot,sin,cos,pi,tau,angle,V,scene,Batch} from './render.js';
 import {mapBuildings} from './world.js';
 import {roadAt,districtName,edges,lakeShape,places,mapOrder,northUp,local,bearing,inCampus,snap} from './streets.js';
 import {route,dist} from './gps.js';
@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 
 export const fmt=t=>floor(t/60)+':'+String(floor(t%60)).padStart(2,'0')+'.'+floor(t*10%10);
 const mini=$('mini'),map=$('map'),rad=mini.getContext('2d'),big=map.getContext('2d');
-const base=document.createElement('canvas');base.width=base.height=3240;
+const base=document.createElement('canvas');base.width=base.height=compactGraphics?1536:3240;
 const board=base.getContext('2d');
 function rect(g,x,z,w,h,c){g.fillStyle=c;g.fillRect(x-w/2,z-h/2,w,h)}
 function dot(g,x,y,r,c,stroke,sw){
@@ -54,7 +54,7 @@ export function unproject(rx,ry){
  let v=northUp(mapCenter);
  return local({x:v.x+mapSpan*(rx-.5),z:v.z+mapSpan*(ry-.5)})
 }
-const iconOffset=i=>zoomed?[0,0]:({0:[-28,-5],4:[-7,-23],6:[-29,26],5:[29,16],13:[-18,-4],3:[-15,4],1:[6,-27],7:[-3,31]})[i]||[0,0];
+const iconOffset=i=>zoomed?({1:[0,-50],15:[-12,30],16:[17,22],17:[15,-8]})[i]||[0,0]:({0:[-28,-5],4:[-7,-23],6:[-29,26],5:[29,16],13:[-18,-4],3:[-15,4],1:[6,-27],7:[-25,17],15:[-34,47],16:[-66,179],17:[-72,157]})[i]||[0,0];
 export function mapTap(x,y){
  let point=unproject(x,y),match=null,threshold=mapSpan*.026;
  for(const [i,l] of places.entries()){
@@ -93,7 +93,7 @@ export function mapUI(p,yaw,nav,where,parked){
   tag('NEW ELEPHANT ROAD',171,84,.122,18);
   tag('NAEM ROAD',-129,390,0,17);tag('NILKHET ROAD',113,849,.126,17)
  }
- const names=['CITY COLLEGE','DHANMONDI LAKE','NEW MARKET','DHAKA COLLEGE','HAPPY ARCADE • UDVASH','SCIENCE LAB','POPULAR MEDICAL','JIGATOLA','NILKHET','KATABON','SHAHBAG','LABAID','DHAKA UNIVERSITY','TEACHERS’ TRAINING COLLEGE','DU GATE'];
+ const names=['CITY COLLEGE','DHANMONDI LAKE','NEW MARKET','DHAKA COLLEGE','HAPPY ARCADE • UDVASH','SCIENCE LAB','POPULAR MEDICAL','JIGATOLA','NILKHET','KATABON','SHAHBAG','LABAID','DHAKA UNIVERSITY','TEACHERS’ TRAINING COLLEGE','DU GATE','PILKHANA','SHIMANTO SHAMBHAR','SHIMANTO SQUARE'];
  for(const [i,l] of places.entries()){
    const [x,y]=drawPoint({x:l.dx,z:l.dz}),[dx,dy]=iconOffset(i);
    if(dx||dy)line(g,[{x,z:y},{x:x+dx,z:y+dy}],l.color,2.5)
@@ -103,11 +103,11 @@ export function mapUI(p,yaw,nav,where,parked){
    const [dx,dy]=iconOffset(i);x+=dx;y+=dy;
    if(l===where)dot(g,x,y,31,'#ffcf423d','#ffcb43',4);
    dot(g,x,y,19,l.color,'#101d27',4);label(g,mapOrder.indexOf(i)+1,x,y,24,'#101f2a');
-   const text=zoomed?l.name:names[i],size=zoomed?21:18;
-   const left=zoomed?l.dx<0:[0,2,3,4,6,8,13].includes(i);
+   const text=zoomed?l.name:names[i],size=zoomed?21:i===13?16:18;
+   const left=zoomed?l.dx<0&&![1,16,17].includes(i):[0,2,3,4,6,8,13].includes(i);
    g.font='800 '+size+'px Barlow,sans-serif';
    let labelX=x+(left?-1:1)*(28+g.measureText(text).width/2);
-   const row=zoomed?0:({1:-48,7:9,9:40,10:40,12:39,14:10})[i]||0;
+   const row=zoomed?0:({1:-48,9:40,10:40,12:39,14:10})[i]||0;
    if(!zoomed&&[1,9,10,12].includes(i))labelX=x;
    label(g,text,labelX,y+row,size,zoomed?'#f8f8ec':l.color,true)
  }

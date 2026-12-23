@@ -9,7 +9,11 @@ export const life={time:776,rush:null,rally:null,cross:null,wet:false,bubbles:[]
  nextCross:6,nextStorm:124,clearAt:0,nextClash:65,lastCall:-1,steppedOut:null};
 const students=Array.from({length:224},()=>({}));
 const teams=Array.from({length:18},()=>({}));
-const shots=[],spray=[],officer={};
+const shots=[],officers=[{},{}];
+const banter=[
+ ['এই টাকলা, কই যাস?', 'টাকলা, গেট পর্যন্ত আয়!', 'ভাই, আমার কাল পরীক্ষা!', 'টাকলা, চা খাবি?'],
+ ['এই মুরগি, পালাস কেন?', 'মুরগি, সামনে আয়!', 'কোচিংয়ের টাইম শেষ!', 'মুরগি, রাস্তা ছাড়!']
+];
 const centre=100;
 const near=(p,x,z,d)=>hypot(p.x-x,p.z-z)<d;
 export function dismissal(t,dc){
@@ -21,7 +25,7 @@ export function dismount(v,t){
  life.steppedOut={x:v.x-1.17*cos(v.yaw),z:v.z+1.17*sin(v.yaw),a:v.yaw+pi/2,t}
 }
 export function clash(t){
- life.rally={start:t,next:t+.25,i:0,peace:0};
+ life.rally={start:t,next:t+.25,i:0,peace:0,reply:t+.6,thump:t+.35};
  for(let w of teams)delete w.hit;
  if(!shots.length)for(let i=0;i<15;i++){
    const b=new Batch();
@@ -35,15 +39,14 @@ export function clash(t){
      b.rod([0,.121,0],[0,.167,0],.125,0xdea32e,'trim',6)
    }
    let o=b.build();o.visible=false;shots.push({o,start:-10});
-   let q=new Batch();q.rod([0,0,0],[0,0,.78],.04,0xbbe4f5,'trim',4,.103);
-   let jet=q.build();jet.visible=false;spray.push(jet)
+
  }
  for(let r of shots)r.start=-10
 }
 export function stopClash(t){
  life.rally=null;life.nextClash=t+152;life.smoke=false;life.bubbles=[];
  for(let r of shots)r.o.visible=false;
- for(let j of spray)j.visible=false
+
 }
 export const inClash=p=>!!life.rally&&near(p,0,centre,26);
 export function calm(t,p){
@@ -65,7 +68,7 @@ export function stepClock(t,dt,p,sky,toast,allowEvents=true){
  if(!life.rally&&t>life.nextClash&&near(p,0,centre,43)){clash(t);toast('Desi Clash  ·  Science Lab')}
 }
 export function trafficStop(t){
- if(life.rally)return {z:centre};
+ if(life.rally)return {z:centre,span:20};
  if(life.rush&&t-life.rush.start<30)return life.rush;
  return life.cross
 }
@@ -100,22 +103,39 @@ function incident(out,t,dt,p,v,callbacks){
    else if(d<45)callbacks.toast('Science Lab  ·  Traffic moving');
    stopClash(t);return
  }
- if(d>76){life.smoke=false;for(const r of shots)r.o.visible=false;for(const jet of spray)jet.visible=false;return}
- const wave=sin(u*1.24)*3.55;
+ if(d>76){for(const r of shots)r.o.visible=false;return}
+ const wave=sin(u*1.24)*1.42;
  let leaders=[];
  for(let i=0;i<teams.length;i++){
-   let w=teams[i],s=i%2===0?-1:1,k=floor(i/2);
-   let x=s*(4.32+(k%3)*1.09)+wave+.3*sin(k+u*2.78);
-   let z=centre-3.8+k*.91+.72*cos(1.5*u+k);
+   const w=teams[i],s=i%2===0?-1:1,k=floor(i/2);
+   const cycle=u*1.15+k*1.31+(s+1)*.27;
+   let x=s*(.57+(k%3)*.15+1.65*Math.max(0,sin(k*.8+u*2.02)))+wave;
+   let z=centre-4.2+k*1.06+.19*cos(1.5*u+k);
    if(a.peace)x+=s*(1.42-a.peace+t)*3;
-   let actor={x,z,w,yaw:s*pi/2,phase:u*10+k,raise:(i+floor(u*2))%3===0,run:true};
+   const close=!v&&near(p,x,z,1.52)&&!a.peace;
+   const swing=a.peace?1:cycle%1;
+   const actor={x,z,w,uniform:true,fighter:true,hand:floor(cycle)%2?-1:1,
+      yaw:close?Math.atan2(x-p.x,z-p.z):s*pi/2,phase:u*10+k,swing,run:true};
+   if(t-w.hit<2.39)actor.swing=1;
+   if(close&&actor.swing>.099&&actor.swing<.32&&a.reply<t){
+    a.reply=t+1.15;callbacks.slow(.64);audio.punch(true,.44)
+   }
    out.push(actor);leaders.push(actor)
  }
- const call=floor(u/4.72);
  if(!a.peace){
-   const bus=traffic.find(o=>o.type===2&&near(o,0,centre,18));
-   const speaker=call%3===1&&bus?bus:leaders[call%3===2?13:2];
-   life.bubbles.push({x:speaker.x,y:speaker===bus?3.74:2.29,z:speaker.z,line:audio.caption(3+call%3)})
+   if(t>a.thump&&d<18){audio.punch(true,.19);a.thump=t+.43+abs(sin(t*7))*.6}
+   const call=floor(u/3.44);
+   for(let i=0;i<2;i++){
+    const actor=leaders[(call*6+i*5)%18];
+    if(t-actor.w.hit<2.35)continue;
+    life.bubbles.push({x:actor.x,y:2.05,z:actor.z,team:i?'Dhaka College':'City College',
+     line:banter[i][call%banter[i].length]})
+   }
+ }
+ for(const [seat,w] of officers.entries()){
+  const officer={w,x:11.97,z:centre-3.65+seat*1.23,yaw:1.43-seat*.34,police:true,seat};
+  out.push(officer);
+  if(!seat)life.bubbles.unshift({x:officer.x,y:1.8,z:officer.z,team:'BD Police',line:'eder mara mari je keno lage ta keu jane nh.'})
  }
  if(v&&d<8.6&&!a.peace){
    v.hp=max(0,v.hp-dt*1.22);callbacks.slow(Math.exp(-.54*dt))
@@ -135,17 +155,6 @@ function incident(out,t,dt,p,v,callbacks){
      damage(v,3.5,((x-v.x)*sin(v.yaw)+(z-v.z)*cos(v.yaw))<0);
      callbacks.slow(.81);audio.bump();r.hit=true
    }else if(!v&&y<1.83&&near(p,x,z,.47)){callbacks.slow(.31);r.hit=true}
- }
- const police=u>15&&!a.peace;
- if(police)out.push({w:officer,x:6.97,z:centre+7.82,yaw:.87,phase:t*3,idle:true,police:true,raise:true});
- life.smoke=police&&d<22&&u%10<7.7;
- for(let [j,jet] of spray.entries()){
-   jet.visible=police;
-   let f=((t*.98+j/15)%1);
-   if(police){
-     jet.position.set(6.73-10.2*f,1.82+sin(pi*f)*1.62-1.79*f+.13*sin(t*29+j),centre+7.3-8.44*f+sin(t*4)*f);
-     jet.rotation.set(.15-.66*f,.87,0)
-   }
  }
 }
 export function extras(t,dt,p,v,callbacks){

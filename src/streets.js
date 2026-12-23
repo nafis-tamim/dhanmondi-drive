@@ -39,7 +39,7 @@ const jig=[-749,-48],road2=[0,0],science=[0,scienceZ],nil=[0,nilZ],az=[10,1141];
 const kat=[757,255],shah=[1231,426],bata=[536,171],polashi=[206,835];
 const naem=[0,naemZ],green=[0,-83],central=[92,-200];
 const m=street('Mirpur Road',11,[0,-514],[0,-470],[0,-351],[0,-238],[0,-119],green,road2,[0,60],science,[0,195],naem,[0,551],[0,579],[0,750],nil);
-street('Road No. 2',10.7,jig,[-715,-12],[-585,-5],[-529,-3],[-448,-2],[-222,0],road2);
+street('Road No. 2',10.7,jig,[-715,-25],[-683,-13],[-585,-5],[-529,-3],[-448,-2],[-222,0],road2);
 street('New Elephant Road',9,science,[188,106],[275,117],bata,kat,[1040,355],shah);
 street('Pilkhana Road',8.4,[-461,718],[-294,766],[-92,797],nil);
 street('Nilkhet Road',8.4,nil,polashi,[397,857],[650,865],[852,913],[1046,1002]);
@@ -73,9 +73,10 @@ street('Zahir Raihan Road',6.3,polashi,[179,1104],az);
 street('Arts Building Road',5.6,[604,703],[794,743],[978,789],[1114,746]);
 street('DUCSU Road',5.6,[794,743],[852,913]);
 street('Mohsin Hall Road',5.4,[608,376],[707,558],[604,703]);
+street('Shimanto Shambhar Access',5.6,[-683,-13],[-683,73],[-683,114]);
 export const mirpur=m;
 export const district={left:-970,right:1390,top:-520,bottom:1242};
-export const gates={city:[cityX,-16],happy:[-17,arcadeZ],popular:[-101,16],teachers:[-18,ttcZ],dhaka:[-17,dcZ],market:[-16,marketZ],du:duGate};
+export const gates={city:[cityX,-16],happy:[-17,arcadeZ],popular:[-101,16],teachers:[-18,ttcZ],dhaka:[-17,dcZ],market:[-16,marketZ],du:duGate,pilkhana:[-721,-6],shambhar:[-673,73],square:[-636,7]};
 const landmark=(x,z,name,color,type,dx=x,dz=z)=>({x,z,name,color,type,dx,dz});
 export const places=[
  landmark(cityX,-6,'Dhaka City College','#ffce49','campus',cityX,-26),
@@ -92,10 +93,13 @@ export const places=[
  landmark(7,labaidZ,'Labaid','#7fe0df','hospital',36,labaidZ),
  landmark(655,862,'Dhaka University','#a5d884','campus',688,775),
  landmark(-7,ttcZ,'Govt. Teachers’ Training College','#f1b381','campus',-43,ttcZ),
- landmark(234,834,'DU • Mukti O Gonotontro Toron','#f59e94','campus',...duGate)
+ landmark(234,834,'DU • Mukti O Gonotontro Toron','#f59e94','campus',...duGate),
+ landmark(-715,-25,'Pilkhana • Elephant Gate','#ffc795','city',-721,-6),
+ landmark(-683,65,'Shimanto Shambhar','#e2b2fc','shop',-645,76),
+ landmark(-635,-9,'Shimanto Square','#ffbb78','shop',-632,26)
 ];
 // Map numbers follow the Mirpur Road corridor. Fleet stop IDs remain stable.
-export const mapOrder=[11,4,0,6,5,13,3,2,8,14,12,9,10,1,7];
+export const mapOrder=[11,4,0,6,5,13,3,2,8,14,12,9,10,1,7,15,16,17];
 export function project(p,e){
  let t=max(0,min(e.length,(p.x-e.a.x)*e.u+(p.z-e.a.z)*e.v)),q=e.at(t);
  return {...q,t,e,d:hypot(q.x-p.x,q.z-p.z),lane:(p.x-q.x)*e.v-(p.z-q.z)*e.u}
@@ -114,6 +118,7 @@ export function along(way,d,lane=0){
  return {...e.at(d-e.from,lane),angle:e.angle,e}
 }
 export function districtName(x,z){
+ if(x< -610&&z>40&&z<130)return 'Pilkhana';
  if(x< -670)return 'Jigatola';
  if(x>1080&&z<660)return 'Shahbag';
  if(x>210&&z>745)return 'Dhaka University';
@@ -132,6 +137,9 @@ export function districtName(x,z){
 }
 export function inCampus(x,z){return z< -16&&z> -77&&abs(x-cityX)<21}
 export function roadAt(x,z){
+ if(x< -673&&x> -696&&z>43&&z<104)return 'Shimanto Shambhar';
+ if(x< -600&&x> -676&&z> -24&&z<42)return 'Shimanto Square';
+ if(hypot(x+721,z+6)<35)return 'Pilkhana • Elephant Gate';
  if(inCampus(x,z))return z< -55?'Classroom 101':z< -28?'College courtyard':'Main entrance';
  if(x< -9&&x> -50&&abs(z-arcadeZ)<21)return 'Happy Arcade';
  if(x< -45&&x> -133&&z>9&&z<40)return 'Popular Medical';
@@ -142,7 +150,7 @@ export function roadAt(x,z){
  if(x> -55&&x< -10&&z< -12&&z> -72)return 'City College • Mirpur Road';
  return snap({x,z}).e.way.name
 }
-export const coast=[[-457,-650,-527],[-355,-654,-585],[-260,-647,-586],[-162,-607,-574],[-110,-616,-581],[-61,-641,-587],[-24,-683,-590],[12,-680,-592],[38,-669,-579],[70,-614,-538],[125,-545,-488],[171,-486,-456],[204,-453,-442]];
+export const coast=[[-457,-650,-527],[-355,-654,-585],[-260,-647,-586],[-162,-607,-574],[-110,-616,-581],[-61,-641,-587],[-24,-614,-560],[12,-587,-539],[38,-576,-534],[70,-574,-530],[125,-545,-488],[171,-486,-456],[204,-453,-442]];
 export const lakeShape=coast.map(([z,x])=>[x,z]).concat([...coast].reverse().map(([z,_,x])=>[x,z]));
 export function inLake(x,z){
  if(x< -686||x> -438||z> -26&&z<14)return false;

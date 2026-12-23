@@ -1,0 +1,56 @@
+.reticle{pointer-events:none;position:fixed;top:50%;left:50%;border:1px solid #fffa;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%}
+.reticle:after{content:'';position:absolute;inset:8px;background:white;border-radius:50%}
+#hud .drivePad,#hud.driving .walkPad{display:none}
+#hud.driving .drivePad{display:block}
+#stick,#wheel{position:fixed;pointer-events:auto;touch-action:none;display:grid;place-items:center;bottom:var(--foot);width:var(--disc);height:var(--disc);border-radius:50%}
+#stick{background:radial-gradient(circle,#0a121c29,#0e192d70);border:2px solid #ffffff4d;left:calc(var(--l) + 4vw)}
+#stick i{width:43%;height:43%;border-radius:50%;border:1.5px solid #fffe;background:radial-gradient(ellipse at 42% 28%,#fefffed9,#9dabb5aa 84%);box-shadow:0 2px 8px #070a136b}
+#stick b{position:absolute;top:7%;width:0;height:0;border:6px solid transparent;border-top:0;border-bottom-color:#fff8}
+#wheel{right:calc(var(--r) + 1.45vw);filter:drop-shadow(0 3px 6px #10101580);width:var(--steer);height:var(--steer)}
+#wheel svg{width:100%;height:100%}
+#selector{position:fixed;right:var(--r);bottom:calc(var(--foot) + var(--steer) + 6px);padding:3px;display:flex;flex-direction:column;border:1px solid #fff4;background:#070d13c9;border-radius:9px}
+#pads #selector button{width:clamp(32px,5vw,45px);height:clamp(23px,7.4vh,36px);font:800 clamp(15px,4.2vh,19px) Barlow,sans-serif;background:none;border:0;box-shadow:none;backdrop-filter:none;color:#fff9;border-radius:6px}
+#pads #selector .engaged{background:var(--accent);color:#132129}
+#pedalPair{position:fixed;left:calc(var(--l) + 2vw);bottom:var(--foot);display:flex;gap:clamp(12px,2.5vw,32px);align-items:flex-end}
+#pads #pedalPair button{border-radius:13px;background:linear-gradient(110deg,#cad1d4 0%,#8b979d 37%,#4c5b62);border:3px solid #172027;box-shadow:inset 0 0 0 1px #e2eff69c,0 4px 8px #0009;width:clamp(68px,10vw,102px);height:clamp(52px,16vh,82px);padding:5px}
+#pads #pedalPair #gasPedal{width:clamp(49px,7.5vw,73px);height:clamp(82px,27vh,147px)}
+#pedalPair button i{background:radial-gradient(ellipse,#10191e 36%,#0c121a40 45%,transparent 60%) center/50% 33.3%;width:100%;height:100%;pointer-events:none}
+#pedalPair #brakePedal i{background-size:33% 50%}
+#pads #pedalPair button.active{border-color:#ffce55;transform:scale(.94) translateY(2px);background:#ffcd43}
+#toolsPad{display:flex;gap:6px;position:fixed;right:var(--r);top:var(--pad)}
+#pads #toolsPad button{width:var(--small);height:var(--small)}
+#pads button svg{width:56%;height:56%}
+#pads #punch,#pads #jumpPad,#pads #hand,#pads #swapPad,#pads [data-key=ShiftLeft],#pads [data-act=KeyH]{position:fixed;border-color:#fffa;background:#09131c77;width:var(--action);height:var(--action)}
+#pads #punch{bottom:calc(var(--foot) + var(--action)*.26);right:calc(var(--r) + var(--action)*1.39);width:calc(var(--action)*1.37);height:calc(var(--action)*1.37);border-width:2px}
+#pads #jumpPad{right:var(--r);bottom:calc(var(--foot) + 1vh)}
+#pads #swapPad{right:var(--r);bottom:calc(var(--foot) + var(--action)*1.36)}
+#pads [data-key=ShiftLeft]{left:calc(var(--l) + var(--disc) + 5vw);bottom:calc(var(--foot) + var(--disc)*.84)}
+#pads #hand{left:calc(var(--l) + 22vw);bottom:var(--foot);font-size:26px}
+#pads [data-act=KeyH]{bottom:var(--foot);right:calc(var(--r) + var(--steer) + 3vw)}
+#hud.driving #swapPad{right:calc(var(--r) + 7vw);bottom:calc(var(--foot) + var(--steer) + 7px);width:var(--small);height:var(--small)}
+#pads button.active,#pads #punch.active,#pads #hand.active,#pads [data-key=ShiftLeft].active{background:var(--accent);color:#12202b}
+@media (pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px){
+ #hud{--disc:clamp(88px,min(33vh,17vw),154px);--steer:clamp(99px,min(39vh,20vw),198px);--foot:max(12px,4vh,env(safe-area-inset-bottom));--action:clamp(39px,min(13.8vh,7.5vw),66px);--small:clamp(30px,min(9.4vh,5vw),42px);--map:clamp(64px,min(24vh,14vw),139px);--pad:clamp(8px,2.6vh,16px);--l:max(var(--pad),env(safe-area-inset-left));--r:max(var(--pad),env(safe-area-inset-right))}
+ #hud #tips,#hud #locale,#hud #busBar,#hud #clock,#hud .objectiveicon,#hud #full,#events kbd{display:none}
+ #hud #bottom{position:fixed;top:var(--pad);bottom:auto;left:var(--l)}
+ #hud #radar{width:var(--map);height:var(--map);border-radius:7px;overflow:hidden}#hud #mini{border-radius:7px}
+ #hud .top{left:calc(var(--l) + var(--map) + 9px);top:var(--pad)}
+ #hud .top button,#hud #doorBtn{width:var(--small);height:var(--small)}
+ #hud #events{height:var(--small);font-size:12px;left:calc(var(--l) + var(--map) + 2 * var(--small) + 21px);padding:4px 8px;top:var(--pad)}
+ #hud #events svg{width:15px;height:15px}
+ #hud #doorBtn{top:calc(var(--pad) + var(--small) + 7px);left:calc(var(--l) + var(--map) + 9px);padding:0}
+ #hud #stats{left:calc(var(--l) + var(--map) + 10px);top:calc(var(--pad) + var(--small) + 6px);font-size:11px}
+ #hud.driving #stats{left:calc(var(--l) + var(--map) + var(--small) + 15px)}
+ #hud #objective{top:var(--pad);right:calc(var(--r) + 3 * var(--small) + 20px);min-width:0;max-width:27vw;min-height:var(--small);padding:6px 9px}
+ #hud #place{font-size:13px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ #hud .target{min-width:0}#hud .overline{display:none}#hud #distance{font-size:11px}
+ #hud #turn{left:54%;top:calc(var(--pad) + var(--small) + 17px)}
+ #hud #dash{bottom:var(--foot);left:50%;right:auto;transform:translateX(-50%);width:clamp(84px,24vh,148px);height:clamp(84px,24vh,148px);pointer-events:none}
+ #hud #speed{font-size:clamp(27px,8.9vh,50px)}#hud .units{font-size:10px}
+ #hud :is(#context,#talk,#context.two){bottom:var(--foot);font-size:12px;max-width:38%;white-space:normal;text-align:center;padding:7px 10px}
+ #hud #context.two{bottom:calc(var(--foot) + 41px)}
+ #hud.driving :is(#context,#talk){bottom:calc(var(--foot) + clamp(84px,24vh,148px) + 5px)}
+ #hud.driving #context.two{bottom:calc(var(--foot) + clamp(84px,24vh,148px) + 41px)}
+ #hud #toast{max-width:52%;font-size:12px}
+}
+@media(max-width:680px) and (orientation:landscape){#hud #events{font-size:0;gap:0}#hud #objective{max-width:25vw}#hud #distance{display:none}#hud #stats{font-size:10px}#hud.driving #wallet{display:none}}

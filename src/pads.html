@@ -1,0 +1,27 @@
+<div id="pads" class="mobile">
+ <div class="walkPad">
+  <div id="stick" role="group" aria-label="Movement joystick"><i></i><b></b></div>
+  <button data-key="ShiftLeft" aria-label="Sprint"><svg viewBox="0 0 24 24"><circle cx="16" cy="4" r="2.1" fill="currentColor"/><path d="m6 10 4-3 4 1 3 4 4-1m-7-3-4 6 5 3 1 5M10 14l-4 5-4-1"/></svg></button>
+  <span class="reticle"></span>
+  <button data-key="KeyJ" id="punch" aria-label="Punch"><svg viewBox="0 0 40 40"><path d="M7 23V12q1-4 5-2V8q2-4 6-1 3-5 7-1l1 2q5-2 6 3v11l-5 7v5H13v-4L7 23Z" fill="currentColor"/><path stroke="#27323a" d="M12 10v7m6-10v9m7-10v11m-14 0 11 1q2 4-4 5h-3l2 4m13-10q-2 3-5 1-1 3-3 3"/></svg></button>
+  <button data-act="Space" id="jumpPad" aria-label="Jump"><svg viewBox="0 0 24 24"><circle cx="14" cy="5" r="2" fill="currentColor"/><path d="m6 2 3 7 7 2 5-3m-9 2-3 5 7-1 3 5M9 15l-3 5H2"/></svg></button>
+ </div>
+ <div class="drivePad">
+  <div id="pedalPair"><button data-key="PedalBrake" id="brakePedal" aria-label="Brake"><i></i></button><button id="gasPedal" data-key="PedalGas" aria-label="Accelerate"><i></i></button></div>
+  <div id="selector" aria-label="Transmission"><button data-gear="P">P</button><button data-gear="R">R</button><button data-gear="N">N</button><button data-gear="D" class="engaged">D</button></div>
+  <div id="wheel" role="group" aria-label="Steering wheel"><svg viewBox="0 0 120 120">
+   <defs><linearGradient id="rim" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#adb6bd"/><stop offset=".19" stop-color="#343b43"/><stop offset=".55" stop-color="#10151b"/><stop offset="1" stop-color="#59636b"/></linearGradient></defs>
+   <circle cx="60" cy="60" r="52" stroke="#05090c" stroke-width="15"/><circle cx="60" cy="60" r="52" stroke="url(#rim)" stroke-width="11"/>
+   <path d="M7 49q54 17 106 0l-1 13Q68 69 67 112H53Q51 69 8 62Z" fill="url(#rim)" stroke="#0e1317"/>
+   <circle cx="60" cy="60" r="20" fill="#192228" stroke="#747e84" stroke-width="2.5"/><path d="M50 65l6-10m1 10 6-10m1 10 6-10" stroke="#ffcd43" stroke-width="3"/><path d="M60 3v9" stroke="#ffcd43" stroke-width="4"/>
+  </svg></div>
+  <button data-act="KeyH" aria-label="Sound horn"><svg><use href="#i-horn"/></svg></button>
+  <button data-key="Space" id="hand" aria-label="Handbrake">Ⓟ</button>
+ </div>
+ <div id="toolsPad">
+  <button data-act="KeyC" aria-label="Camera"><svg><use href="#i-view"/></svg></button>
+  <button data-act="KeyR" aria-label="Repair or return to college"><svg><use href="#i-reset"/></svg></button>
+  <button data-act="KeyN" aria-label="Nostalgic music"><svg viewBox="0 0 24 24"><path d="M8 18V5l12-2v13M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg></button>
+ </div>
+ <button data-act="KeyF" id="swapPad" aria-label="Enter or exit vehicle"><svg><use href="#i-bus"/></svg></button>
+</div>

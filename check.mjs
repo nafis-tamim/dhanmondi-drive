@@ -10,7 +10,7 @@ const {fleet}=await import('./src/buses.js');
 const {depots,addTraffic,animateTraffic,traffic,closest,take,gap}=await import('./src/vehicles.js');
 const {route,dist}=await import('./src/gps.js');
 const {cityX,ttcZ,dcZ,marketZ,places,edges,snap,geo,latlon,streets,gates,roadAt,inCampus,mapOrder}=await import('./src/streets.js');
-const {initPeople}=await import('./src/people.js');
+const {initPeople,crowd,startPunch,cancelPunch}=await import('./src/people.js');
 initWorld();addTraffic();initPeople();scene.updateMatrixWorld();
 assert.equal(depots.length,7);
 assert.equal(new Set(traffic.map(v=>v.model.group)).size,traffic.length);
@@ -37,6 +37,10 @@ for(let i=1;i<south.length;i++)assert(south[i-1].z<south[i].z);
 for(const z of [ttcZ,dcZ,marketZ])for(let x=-12;x> -41;x-=.25)assert(!solid(x,z,.32));
 assert.equal(snap(places[14]).e.way.name,'Nilkhet Road');
 assert.equal(snap(places[5]).e.way.name,'New Elephant Road');
+assert(dist(geo(23.7383406,90.376367),places[15])<1);
+assert.equal(snap(places[16]).e.way.name,'Shimanto Shambhar Access');
+assert.equal(snap(places[17]).e.way.name,'Road No. 2');
+assert(places[15].dx<places[17].dx&&places[16].dz>places[17].dz);
 const campusRoute=route(places[0],places[2]).path;
 assert(campusRoute.some(p=>dist(p,{x:0,z:0})<.1));
 // The street-level reference is on Road No. 2 in front of Popular Medical.
@@ -128,7 +132,14 @@ const science={x:0,z:100};
 clash(50);
 assert(!calm(54,{x:0,z:0}));
 for(let t=50;t<67;t+=.1)extras(t,.1,science,null,callbacks);
-assert(life.smoke);assert(calm(67,science));assert(!calm(67.1,science));
+assert(!life.smoke);
+const fight=extras(66.98,.08,science,null,callbacks);
+assert.equal(fight.filter(e=>e.police).length,2);
+assert.equal(fight.filter(e=>e.fighter&&e.uniform).length,18);
+assert(life.bubbles.some(b=>b.line==='eder mara mari je keno lage ta keu jane nh.'));
+assert(life.bubbles.some(b=>b.team==='City College'&&b.line.includes('টাকলা')));
+assert(life.bubbles.some(b=>b.team==='Dhaka College'&&b.line.includes('মুরগি')));
+assert(calm(67,science));assert(!calm(67.1,science));
 extras(69,.1,science,null,callbacks);extras(70,.1,science,null,callbacks);
 assert.equal(awards,1);assert(!life.rally&&!life.smoke);
 console.log('Street Life checks passed');
@@ -183,3 +194,25 @@ for(let v of depots){
 }
 console.log('36 km/h stopping distance in metres',{bus:dry,busWet:rain,sedan:car,sedanWet:stop(sedan,true)});
 console.log('Vehicle handling, braking and impact checks passed');
+
+// Check range, cooldown, direction and the separate pool for seated police.
+const walker={x:0,z:100},victim={},behind={},far={},cop={};
+const sample=[{w:victim,x:.18,z:98.75,yaw:0},{w:behind,x:0,z:100.8,yaw:0},
+ {w:far,x:0,z:96,yaw:0},{w:cop,x:0,z:99.21,yaw:0,police:true,seat:0}];
+assert(startPunch(80));assert(!startPunch(80.07));
+crowd(.01,walker,false,80.04,true,sample);
+assert(!victim.hit);
+crowd(.01,walker,false,80.13,true,sample);
+assert(victim.hit===80.13&&victim.dz<0);
+assert(!cop.hit&&!behind.hit&&!far.hit);
+assert(startPunch(80.5));cancelPunch();
+
+const {pad,drivingInput}=await import('./src/controls.js');
+pad.wheel=-.4;pad.gear='R';
+assert.deepEqual(drivingInput(0,0,false,false,true),[-.4,-1,false]);
+assert.deepEqual(drivingInput(0,0,false,true,true),[-.4,0,true]);
+pad.gear='N';assert.deepEqual(drivingInput(0,0,false,false,true),[-.4,0,false]);
+pad.gear='P';assert.deepEqual(drivingInput(0,0,false,false,true),[-.4,0,true]);
+pad.gear='D';assert.deepEqual(drivingInput(0,0,false,false,true),[-.4,1,false]);
+pad.wheel=0;assert.deepEqual(drivingInput(1,-1,false,false,false),[1,-1,false]);
+console.log('Punch, officer and touch transmission checks passed');

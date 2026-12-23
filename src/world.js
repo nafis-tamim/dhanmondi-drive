@@ -1,4 +1,4 @@
-import {plaques,trainingGate,dhakaCollege,universityGate,shops} from './gates.js';
+import {plaques,trainingGate,dhakaCollege,universityGate,jigatola,shops} from './gates.js';
 import {coast,dcZ,ttcZ,marketZ,labaidZ,bridgeZ,duGate} from './streets.js';
 import {campusArt,paving,curbDetails} from './details.js';
 import {bazaar} from './bazaar.js';
@@ -174,6 +174,7 @@ function unit(b,x,z,angle,w,main){
  collider(px,pz,w,d+.34,false,false,angle);b.frame()
 }
 function reserved(e,p){
+ if(p.x> -767&&p.x< -578&&p.z> -31&&p.z<136)return true;
  if(p.x<0&&p.x> -134&&p.z> -118&&p.z<49)return true;
  if(p.x<0&&p.x> -201&&(abs(p.z-ttcZ)<54||abs(p.z-dcZ)<85||abs(p.z-marketZ)<99))return true;
  if(p.x>0&&p.x<50&&(abs(p.z-labaidZ)<31||abs(p.z-606)<37||abs(p.z-659)<39))return true;
@@ -261,20 +262,21 @@ function lakeDistrict(){
    b.quad([a,.094,z],[d,.094,zz],[f,.094,zz],[c,.094,z],white,'lake');
    for(let s of [-1,1]){
     let x=s===1?c:a,X=s===1?f:d;
-    b.quad([x,.112,z],[X,.112,zz],[X+s*53,.112,zz],[x+s*53,.112,z],0x769456);
+    const shore=s===-1&&z>=12?8:53;
+    b.quad([x,.112,z],[X,.112,zz],[X+s*shore,.112,zz],[x+s*shore,.112,z],0x769456);
     for(let h of [.27,1.11])b.rod([x,h,z],[X,h,zz],h<.4?.165:.051,0x606d6c,'base',5);
     for(let i=0;i<7;i++){
       let k=i/7;b.box(x+(X-x)*k,.65,z+(zz-z)*k,.103,1.13,.11,0x454d47);
-      tree(b,x+(X-x)*k+s*range(6,22),z+(zz-z)*(k+.037),range(7,13.5))
+      tree(b,x+(X-x)*k+s*range(4,Math.min(22,shore)),z+(zz-z)*(k+.037),range(7,13.5))
     }
    }
  }
- for(let z of [-22,9]){
+ for(let z of [-22,10]){
   let s=z===-22?-1:1;
-  b.box(-631,.425,z,115,.542,.7,0xb3aba0);
-  b.box(-631,1.27,z,115,.09,.11,0x2f6a56);collider(-631,z,115,.65,true);
-  for(let x=-686;x< -575;x+=2.49)b.box(x,.94,z,.151,.7,.149,0x255450);
-  b.frame(-631,z,s===-1?0:pi);sign(b,20,0,1.92,.44,7.68,1.59);b.frame()
+  b.box(-570,.425,z,64,.542,.7,0xb3aba0);
+  b.box(-570,1.27,z,64,.09,.11,0x2f6a56);collider(-570,z,64,.65,true);
+  for(let x=-602;x< -538;x+=2.49)b.box(x,.94,z,.151,.7,.149,0x255450);
+  b.frame(-570,z,s===-1?0:pi);sign(b,20,0,1.92,.44,7.68,1.59);b.frame()
  }
  finish(b,-590,-114);chunks.at(-1).span=530;
 }
@@ -294,6 +296,7 @@ export function initWorld(){
  b=new Batch();newMarket(b,collider,tree);finish(b,-40,marketZ);
  b=new Batch();universityGate(b,collider);finish(b,...duGate);
  b=new Batch();shops(b,collider);finish(b,23,634);
+ b=new Batch();jigatola(b,collider,tree);finish(b,-660,28);
  lakeDistrict();
  for(const e of edges)roadside(e);
  bazaar(collider,finish);
