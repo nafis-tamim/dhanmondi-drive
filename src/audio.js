@@ -60,6 +60,11 @@ function note(freq,duration,delay=0,type='sine',vol=.105){
  osc.start(t);osc.stop(t+duration+.01)
 }
 export function horn(){note(276,.72,0,'sawtooth',.125);note(348,.78,0,'square',.092);note(142,.75,.022,'triangle',.138)}
+export function bat(runs){
+ note(runs?474:123,.08,0,'triangle',.21);
+ if(runs){note(182,.135,.007,'square',.065);note(91,.12,.017,'triangle',.14)}
+ if(runs>=4)note(928,.26,.1,'sine',.07)
+}
 export function bell(){note(710,.46);note(954,.65,.108)}
 export function bump(){note(71,.35,0,'triangle',.47);note(120,.21,0,'sawtooth',.124)}
 export function step(run){note(95,.11,0,'triangle',run?.184:.121)}

@@ -3,7 +3,7 @@
 import {Batch,white,pi,tau,cos,sin,abs,min,max,clamp,dark} from './render.js';
 const {hypot,pow,sqrt}=Math;
 const power=(x,n)=>Math.sign(x)*pow(abs(x),n);
-function loft(b,rows,col,m='trim',n=18,x=0,ex=1,warp=null){
+export function loft(b,rows,col,m='trim',n=18,x=0,ex=1,warp=null){
  const grid=rows.map(([y,w,d,z=0,t=1],i)=>Array.from({length:n},(_,j)=>{
    let ang=tau*j/n;
    let p=[x+power(sin(ang),ex)*w,y,z+power(cos(ang),ex)*d];

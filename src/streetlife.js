@@ -54,11 +54,11 @@ export function calm(t,p){
  life.rally.peace=t+1.42;
  audio.whistle();return true
 }
-export function stepClock(t,dt,p,sky,toast,allowEvents=true){
+export function stepClock(t,dt,p,sky,toast,allowEvents=true,playing=false){
  const before=floor(life.time);
  life.time+=dt/5;
  if(life.time>=1050)life.time=754;
- if(floor(life.time)!==before&&[780,960].includes(floor(life.time))){
+ if(!playing&&floor(life.time)!==before&&[780,960].includes(floor(life.time))){
    dismissal(t,life.time>=960);
    toast('Rush hour  ·  '+(life.rush.dc?'Dhaka College':'City College')+' ছুটি!')
  }
@@ -77,6 +77,7 @@ function rush(out,t,p){
  let age=t-r.start;
  if(age>48){life.rush=null;return}
  if(!near(p,r.dc?-8:cityX,r.z,90))return;
+ const parked=traffic.filter(a=>a.parked&&!a.controlled&&abs((r.dc?a.z:cityX-a.x)-r.z)<=11&&abs((r.dc?a.x:a.z)+5)<26);
  for(let i=0;i<students.length;i++){
    const w=students[i],lane=i%7,row=floor(i/7),u=age-row*.84-(i%4)*.16;
    if(u<0||u>21)continue;
@@ -85,7 +86,7 @@ function rush(out,t,p){
    let x=-23+min(turn,progress),z=r.z+z0*(1+clamp((x+14)*.15,0,1.4))+side*max(0,progress-turn);
    if(progress>turn)z+=side*.37*sin(i*5);
    // Resolve parked traffic in the gate's local coordinates.
-   for(const a of traffic){
+   for(const a of parked){
      const ax=r.dc?a.x:a.z,az=r.dc?a.z:cityX-a.x;
      if(!a.parked||a.controlled||abs(az-r.z)>11||abs(ax-x)>3)continue;
      const h=a.len*.5+.39;

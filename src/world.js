@@ -2,7 +2,7 @@ import {plaques,trainingGate,dhakaCollege,universityGate,jigatola,shops} from '.
 import {coast,dcZ,ttcZ,marketZ,labaidZ,bridgeZ,duGate} from './streets.js';
 import {campusArt,paving,curbDetails} from './details.js';
 import {bazaar} from './bazaar.js';
-import {T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white} from './render.js';
+import {parkHidden,T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white} from './render.js';
 import {edges,nodes,streets,snap,project,inLake} from './streets.js';
 import {campus,frontage,newMarket,initBoards,badge} from './landmarks.js';
 export {places,roadAt} from './streets.js';
@@ -186,7 +186,7 @@ function reserved(e,p){
  return false
 }
 function finish(b,x,z,cast=true){
- const obj=b.build(scene,true,cast);
+ const obj=parkHidden(b.build(scene,true,cast));
  chunks.push({x,z,obj})
 }
 function roadside(e){

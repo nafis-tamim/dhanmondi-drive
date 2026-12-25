@@ -129,7 +129,7 @@ export function cpu(canvas,world,cam,U,preview=false){
     }
   }
  }
- const pos=new Float32Array(450000);
+ let pos=new Float32Array(450000);
  const near=.115;
  function clipped(i0,i1,i2,uv){
   let out=[],last=i2;
@@ -159,13 +159,16 @@ export function cpu(canvas,world,cam,U,preview=false){
   mode=n==='windshield'?2:n==='mirror'?3:isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
   let env=U.ambience.value,light=U.sunlight.value,sky=U.mist.value;
   let sx1=hw/focal,sy1=hh/focal;
-  for(let i=0;i<v.length;i+=3){
+  const count=Math.min(g.drawRange.count,indices.length);
+  const size=o.frustumCulled?v.length:Math.min(v.length,count*2);
+  if(size>pos.length)pos=new Float32Array(size);
+  for(let i=0;i<size;i+=3){
     let x=v[i],y=v[i+1],z=v[i+2];
     pos[i]=a[0]*x+a[4]*y+a[8]*z+a[12];
     pos[i+1]=a[1]*x+a[5]*y+a[9]*z+a[13];
     pos[i+2]=-(a[2]*x+a[6]*y+a[10]*z+a[14]);
   }
-  for(let t=0;t<indices.length;t+=3){
+  for(let t=0;t<count;t+=3){
     let i=indices[t],j=indices[t+1],k=indices[t+2],p=i*3,q=j*3,r=k*3;
     let z1=pos[p+2],z2=pos[q+2],z3=pos[r+2];
     if(max(z1,z2,z3)<near||min(z1,z2,z3)>151)continue;
@@ -204,10 +207,10 @@ export function cpu(canvas,world,cam,U,preview=false){
        let rr=(.34+.52*min(1,max(0,up*2+.28)))*f;
        r0=r0*(1-f*.52)+rr*env.x;g0=g0*(1-f*.52)+rr*env.y;b0=b0*(1-f*.52)+rr*env.z;
      }
-     const amount=m.uniforms?.soak?.value??0;
+     const amount=n==='folk'?uv[i*2+1]:m.uniforms?.soak?.value??0;
      const wet=amount<0?(U.rain.value&&coverHeight(wx,wz)<wy+.38?1:0):amount;
      if(wet&&!bright&&n!=='cockpit'&&n!=='mirror'){
-      const cloth=m.uniforms?.fabric?.value,glossy=spec||n.startsWith('bus');
+      const cloth=n==='folk'||m.uniforms?.fabric?.value,glossy=spec||n.startsWith('bus');
       const shade=1-wet*(cloth?.36:glossy?.15:.115);
       const gloss=wet*(glossy?.1:cloth?.07:.021)*(.38+ny*ny);
       if(cloth&&z<7){
@@ -293,8 +296,8 @@ export function cpu(canvas,world,cam,U,preview=false){
    }
  }
  return {
- resize(scale){
-   let w=innerWidth,h=innerHeight,px=min(devicePixelRatio,Math.sqrt(1450000/(w*h)))*scale;
+ resize(scale,compact=false){
+   let w=innerWidth,h=innerHeight,px=min(devicePixelRatio,Math.sqrt((compact?530000:1450000)/(w*h)))*scale;
    W=canvas.width=preview?210:round(w*px);H=canvas.height=preview?100:round(h*px);hw=W/2;hh=H/2;
    img=ctx.createImageData(W,H);pixels=new Uint32Array(img.data.buffer);depth=new Float32Array(W*H)
  },

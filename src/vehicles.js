@@ -1,5 +1,5 @@
 import {watchRain} from './monsoon.js';
-import {T,V,scene,pi,tau,cos,sin,rand,range,pick,abs,hypot,max,min,floor,clamp,dark,white,Batch,shadow} from './render.js';
+import {parkHidden,T,V,scene,pi,tau,cos,sin,rand,range,pick,abs,hypot,max,min,floor,clamp,dark,white,Batch,shadow} from './render.js';
 import {sign,solid} from './world.js';
 import {cityX,ttcZ,dcZ,marketZ,streets,along,inLake} from './streets.js';
 import {coach,fleet} from './buses.js';
@@ -172,6 +172,32 @@ function cng(b){
  sign(b,31,0,.731,1.225,.589,.237);
  b.box(0,.34,1.192,1.499,.112,.109,chrome,'metal')
 }
+// A single coloured mesh keeps parked two- and three-wheelers recognizable
+// beyond the boarding distance without drawing every spoke and hub.
+function parkedModel(parent,rick){
+ const b=new Batch(),rim=0x292b32;
+ for(const [x,z] of (rick?[[-.51,.71],[.51,.71],[0,-.98]]:[[0,.72],[0,-.75]])){
+   const p=(i,r)=>[x,.35+r*cos(i*pi/6),z+r*sin(i*pi/6)];
+   for(let j=0;j<12;j++)b.quad(p(j,.35),p(j+1,.35),p(j+1,rick?.27:.19),p(j,rick?.27:.19),rim);
+   b.rod([x,.34,z],[0,rick?.78:.64,z*.57],.053,0x525456,'base',4)
+ }
+ if(rick){
+   b.box(0,.62,.65,.94,.4,.83,0x1b8a71);b.box(0,1.03,1.01,1,.51,.124,0xe4a232);
+   const roof=(j,z)=>[.55*cos(j*pi/8),1.24+.59*sin(j*pi/8),z];
+   for(let j=0;j<8;j++){
+     b.quad(roof(j,.28),roof(j+1,.28),roof(j+1,1.08),roof(j,1.08),j%3?0xb32c20:0xe9a236);
+     b.quad([0,1.24,1.08],roof(j,1.08),roof(j+1,1.08),[0,1.24,1.08],j%2?0xd34923:0xf3b03e)
+   }
+   b.rod([0,.36,-.97],[0,1.17,-.76],.037,0xa1a0a1);
+   b.box(0,.88,-.22,.24,.13,.26,0x472e28)
+ }else{
+   b.box(0,.53,.13,.36,.4,1.08,0x212631);
+   b.rod([0,.74,.11],[0,.84,-.37],.22,0x9c1724,'base',6,.13);
+   b.box(0,.76,.45,.32,.15,.68,rim);b.box(0,.74,.81,.29,.08,.1,0xde3d27);
+   b.rod([0,.36,-.75],[0,1.08,-.423],.062,0x9e9f9d)
+ }
+ const far=b.build(parent);far.visible=false;return far
+}
 function motorcycle(){
  const group=new T.Group(),b=new Batch(),tires=[],red=0x9c1724,silver=0x92989a;
  for(let i of [-1,1]){
@@ -207,7 +233,7 @@ function motorcycle(){
    hub.position.set(0,.329,z);hub.add(o);bodyModel.add(hub);tires.push({o,hub,z,i:1})
  }
  group.add(shadow(0,0,1.21,2.86));
- return {group,bodyModel,tires,radius:.32}
+ return {group,bodyModel,tires,radius:.32,far:parkedModel(group,false)}
 }
 function rickshaw(){
   let b=new Batch();
@@ -247,7 +273,7 @@ function rickshaw(){
   let group=new T.Group(),bodyModel=b.build(group);
   group.add(shadow(0,0,2.06,3.56));
   for(const {hub} of wheels)bodyModel.add(hub);
-  return {group,bodyModel,tires:wheels,radius:.33}
+  return {group,bodyModel,tires:wheels,radius:.33,far:parkedModel(group,true)}
 }
 
 function compact(type,color){
@@ -285,11 +311,13 @@ function compact(type,color){
  return {group,bodyModel,brakes,tires,radius,far}
 }
 function copy(model){
- const group=model.group.clone(),old=[],pairs=new Map();
+ const group=parkHidden(model.group.clone()),old=[],pairs=new Map();
  model.group.traverse(o=>old.push(o));let j=0;
  group.traverse(o=>pairs.set(old[j++],o));
  const result={...model,group};
  for(let k of ['bodyModel','brakes','far'])result[k]=pairs.get(model[k]);
+ parkHidden(result.bodyModel);
+ if(result.far)parkHidden(result.far);
  result.tires=model.tires?.map(t=>({...t,o:pairs.get(t.o),hub:pairs.get(t.hub)}))||[];
  result.doors=model.doors?.map(d=>({...d,o:pairs.get(d.o)}))||[];
  return result
@@ -372,13 +400,14 @@ export function addTraffic(){
  }
 }
 export function animateTraffic(dt,t,focus,player,ped,fast=false,crossing=null,rain=false){
- const active=traffic.filter(a=>abs(a.x-focus.x)<224&&abs(a.z-focus.z)<224);
+ const limit=fast?133:198;
+ const active=traffic.filter(a=>abs(a.x-focus.x)<limit&&abs(a.z-focus.z)<limit);
  for(let a of traffic){
   if(a.controlled)continue;
   const distance=Math.max(abs(a.x-focus.x),abs(a.z-focus.z));
-  let near=distance<(fast?112:167);
+  let near=distance<(fast?105:167);
   if(near&&a.model.far){
-    const far=distance>(fast?30:67);
+    const far=a.type>=3?fast&&distance>19:distance>(fast?24:67);
     a.model.bodyModel.visible=!far;a.model.far.visible=far;
   }
   let obj=a.model.group;obj.visible=near;
@@ -410,7 +439,7 @@ export function animateTraffic(dt,t,focus,player,ped,fast=false,crossing=null,ra
      a.loading=open
     }
    }
-   for(let o of active)if(o!==a&&(o.parked||o.controlled||o.track.way===way&&o.track.side===side||o.track.way.id<way.id))check(o.x,o.z,o.len,o.width,o.yaw)
+   for(let o of active)if(o!==a&&abs(a.x-o.x)<30&&abs(a.z-o.z)<30&&(o.parked||o.controlled||o.track.way===way&&o.track.side===side||o.track.way.id<way.id))check(o.x,o.z,o.len,o.width,o.yaw)
   }
   const previous=a.vel;
   const decel=a.type===2&&t<a.hold?8.4:goal<.18?10.6:5.2;
@@ -419,7 +448,9 @@ export function animateTraffic(dt,t,focus,player,ped,fast=false,crossing=null,ra
   if(w.pos>way.length-6||w.pos<6){
     w.side*=-1;w.lane*=-1;w.pos=clamp(w.pos,6,way.length-6);
   }
-  let q=along(way,w.pos,w.lane);a.x=q.x;a.z=q.z;a.yaw=q.angle+(w.side>0?pi:0);
+  if(w.pos<e.from||w.pos>e.from+e.length)e=way.parts.find(e=>e.from+e.length>=w.pos)||way.parts.at(-1);
+  const offset=w.pos-e.from;
+  a.x=e.a.x+offset*e.u+w.lane*e.v;a.z=e.a.z+offset*e.v-w.lane*e.u;a.yaw=e.angle+(w.side>0?pi:0);
   if(near){
     obj.position.set(a.x,0,a.z);obj.rotation.y=a.yaw;
     if(dt>0)a.model.bodyModel.rotation.x+=((a.vel-previous)/dt*.0035-a.model.bodyModel.rotation.x)*min(1,dt*7);

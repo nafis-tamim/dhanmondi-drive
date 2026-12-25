@@ -112,7 +112,7 @@ function splashes(entry,t){
  }
 }
 let lastWet=-Infinity;
-export function monsoon(scene,camera,U,t,dt,fast,hero,inside){
+export function monsoon(scene,camera,U,t,dt,fast,hero,inside,crowd=[]){
  const wet=U.rain.value>0,p=camera.position;
  if(wet)lastWet=t;
  if(!wet&&(lastWet===-Infinity||t-lastWet>18)){
@@ -136,6 +136,14 @@ export function monsoon(scene,camera,U,t,dt,fast,hero,inside){
  }
  shower.visible=wet;
  if(!wet)return;
+ // Walkers share a draw buffer, so sample a few nearby shoulders directly
+ // instead of registering a separate scene object and rain material per NPC.
+ for(let i=0;i<min(crowd.length,fast?9:20);i++){
+   const e=crowd[i];
+   if(e.d>11)break;
+   if(t-e.w.hit<2.4)continue;
+   splashes({root:e.rig.group},t+e.w.code*.318)
+ }
  const limit=fast?1950:count;
  const rot=camera.matrixWorld.elements;
  for(let i=0;i<limit;i++){
@@ -158,6 +166,8 @@ export function monsoon(scene,camera,U,t,dt,fast,hero,inside){
    streak(x,.036,z,-a*.18,.023,0,.32)
   }
  }
- positions.needsUpdate=colors.needsUpdate=true;
+ for(const attr of [positions,colors]){
+   attr.clearUpdateRanges();attr.addUpdateRange(0,used*attr.itemSize);attr.needsUpdate=true
+ }
  shower.geometry.setDrawRange(0,used);
 }

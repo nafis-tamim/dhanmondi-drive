@@ -11,7 +11,7 @@ const {fleet}=await import('./src/buses.js');
 const {depots,addTraffic,animateTraffic,traffic,closest,take,gap}=await import('./src/vehicles.js');
 const {route,dist}=await import('./src/gps.js');
 const {cityX,ttcZ,dcZ,marketZ,places,edges,snap,geo,latlon,streets,gates,roadAt,inCampus,mapOrder}=await import('./src/streets.js');
-const {initPeople,crowd,startPunch,cancelPunch}=await import('./src/people.js');
+const {initPeople,crowd,drawCrowd,startPunch,cancelPunch}=await import('./src/people.js');
 initWorld();addTraffic();const student=initPeople();scene.updateMatrixWorld();
 assert.equal(depots.length,7);
 assert.equal(new Set(traffic.map(v=>v.model.group)).size,traffic.length);
@@ -132,6 +132,72 @@ assert.equal(shirt.material.uniforms.soak.value,0);
 assert.equal(coach.finish.level,0);
 student.group.position.copy(pose);camera.position.copy(eye);coach.model.group.visible=false;
 console.log('Monsoon, roof cover, wet surfaces, wipers and five driver views passed');
+{
+ // Activity rules, draw batching and interactions at the three starting points.
+ const {roundFor,tickRound,swing,stops,lanes,finish}=await import('./src/challenges.js');
+ const {offer,residents,sportPose}=await import('./src/activities.js');
+ const gateView={x:cityX-.36,z:-11.42};
+ assert.equal(offer(gateView,0).id,'sprint');
+ assert.equal(offer({x:cityX,z:-19},0).id,'courier');
+ assert.equal(offer({x:cityX,z:-34},0).id,'cricket');
+ assert(!offer({x:cityX,z:-52},0));
+ const locals=[],chats=[];
+ residents(locals,chats,.1,gateView,null,false);
+ assert(locals.length>=14&&chats.length===1);
+ for(const v of locals.filter(v=>v.game))assert(!solid(v.x,v.z,.24),v.game);
+ camera.position.set(cityX,1.8,-9);camera.lookAt(cityX,1,-25);camera.updateMatrixWorld();
+ for(const fast of [true,false]){
+  crowd(.016,gateView,false,.1,fast,locals);
+  drawCrowd(camera,.1,.016,fast,false,false);
+  const mesh=scene.getObjectByName('Street crowd');
+  assert(mesh.visible&&mesh.material.defines.CROWD);
+  assert(mesh.geometry.drawRange.count>2000&&mesh.geometry.drawRange.count<=mesh.geometry.index.count);
+  assert.equal(mesh.geometry.drawRange.count%6,0);
+  assert.equal(scene.getObjectsByProperty('name','Street crowd').length,1)
+ }
+ for(const jumped of [true,false]){
+  const a=roundFor('sprint',0),p={x:cityX-.81,z:-13};
+  sportPose(a,0,student);
+  for(let i=0;i<=550&&!a.complete;i++){
+    const t=i/40;
+    p.z=Math.max(finish,-13-Math.max(t-3,0)*5.79);
+    const high=jumped&&lanes.some(z=>Math.abs(p.z-z)<.25);
+    tickRound(a,t,.025,p,0,high?.8:0,false)
+  }
+  assert.equal(a.won,jumped);assert.equal(a.points,jumped?3:0)
+ }
+ for(const correct of [false,true]){
+  const a=roundFor('cricket',0);
+  assert.equal(swing(a,0),null);
+  for(let i=0;i<6;i++){
+    const t=a.target;
+    sportPose(a,t,student);
+    tickRound(a,t-.15,.02);
+    if(correct){
+      assert.equal(swing(a,t),6);assert.equal(swing(a,t+.01),null);
+      sportPose(a,t+.1,student)
+    }
+    tickRound(a,t+.48,.05);tickRound(a,t+1.07,.02)
+  }
+  assert(a.complete&&a.won===correct);
+  assert.deepEqual(a.history,Array(6).fill(correct?6:0));
+  assert.equal(a.points,correct?36:0)
+ }
+ sportPose(null,0,student);
+ const run=roundFor('courier',0,75);
+ tickRound(run,3,.05,stops[2],0);
+ assert.equal(run.stage,0);
+ for(const [i,target] of stops.entries()){
+  tickRound(run,i*20+5,.05,target,5);
+  assert.equal(run.stage,i);
+  tickRound(run,i*20+8,.05,target,0);
+  assert.equal(run.stage,i+1)
+ }
+ assert(run.won&&run.record&&run.best===48);
+ const late=roundFor('courier',0);
+ tickRound(late,85,.05,stops[0],0);assert(late.complete&&!late.won);
+ console.log('Street crowd, race, batting timing, deliveries and rewards passed');
+}
 const programs={},checked=new Set();
 let triangles=0;
 scene.traverse(o=>{
@@ -140,7 +206,7 @@ scene.traverse(o=>{
  assert(o.geometry.attributes.position.array.every(Number.isFinite));
  const m=o.material;
  if(m.fragmentShader)programs[m.name||'sky']=[m.fragmentShader,m.vertexShader,m.defines];
- triangles+=o.geometry.index.count/3;
+ triangles+=Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3;
 });
 const {finishMaterial}=await import('./src/finish.js');
 programs.finish=[finishMaterial.fragmentShader,finishMaterial.vertexShader,{}];

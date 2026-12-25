@@ -54,3 +54,45 @@
  #hud #toast{max-width:52%;font-size:12px}
 }
 @media(max-width:680px) and (orientation:landscape){#hud #events{font-size:0;gap:0}#hud #objective{max-width:25vw}#hud #distance{display:none}#hud #stats{font-size:10px}#hud.driving #wallet{display:none}}
+
+/* Live challenges share the bus selector's space. Keep touch targets clear
+   of steering and pedals, even on short phones with a safe-area inset. */
+#fieldTrips .play{background:linear-gradient(125deg,#0b8a701f,#42e5aa13);border-color:#6ce0c836}
+#fieldTrips .play svg{color:#80efc9}
+#hud:is([data-sport="cricket"],[data-sport="sprint"],[data-sport="courier"],[data-sport="result"]) :is(#turn,#tips,#busBar){display:none}
+#hud[data-sport="cricket"] :is(.walkPad,#context,#swapPad,[data-act=KeyC]),#hud[data-sport="sprint"] :is(#punch,#swapPad){display:none!important}
+#scoreCard{
+ position:absolute;left:50%;top:var(--pad);transform:translateX(-50%);width:clamp(275px,30vw,360px);
+ background:linear-gradient(116deg,#101d29f5,#192631ed);box-shadow:0 6px 28px #040e1844;
+ border-radius:9px;border:1px solid #ffffff24;border-left:3px solid var(--accent);
+ padding:10px 42px 10px 13px;font-size:15px;font-variant-numeric:tabular-nums
+}
+#scoreCard.success{--accent:#73eac1}
+.matchRow{display:flex;gap:5px;justify-content:space-between;align-items:center}
+#matchTitle{font-weight:800}#matchScore{font-weight:800;color:var(--accent)}
+#matchNote{color:#e1eaf3;margin-top:5px;font:700 14px/1.24 Barlow,BN,sans-serif}
+#stopMatch{position:absolute;right:0;top:0;width:40px;height:100%;color:#d3e1ea}
+#stopMatch svg{width:17px}#stopMatch:hover{color:var(--accent)}
+#raceBar{position:relative;height:5px;background:#ffffff33;border-radius:5px;margin-top:7px}
+#raceInk{display:block;height:100%;background:var(--accent);transform-origin:left;border-radius:5px}
+#needle{display:none;position:absolute;top:-3px;bottom:-3px;width:4px;transform:translateX(-50%);border-radius:2px;background:white;box-shadow:0 0 4px #0008}
+#scoreCard.timing #raceBar{height:10px;background:linear-gradient(90deg,#597186 61%,#d19741 61% 67.6%,#249c6b 67.6% 71.4%,#8affae 71.4% 78.6%,#249c6b 78.6% 82.4%,#d19741 82.4% 89%,#597186 89%)}
+.timing #raceInk{display:none}.timing #needle{display:block}
+#replay{background:var(--accent);color:#0c2028;padding:5px 12px;margin-top:7px;border-radius:5px;font-weight:800}
+#hud[data-sport="cricket"] #talk{font:800 18px Barlow;padding:14px 34px;min-width:126px;border:2px solid #fff6;border-radius:12px}
+@media (max-width:1080px),(pointer:coarse),(max-height:520px){
+ #hud[data-sport]:not([data-sport=""]) :is(#objective,#stats){display:none}
+ #scoreCard{left:54%;width:clamp(215px,37vw,320px);font-size:13px;padding:7px 34px 7px 9px}
+ #matchNote{font-size:12px;margin-top:4px}#stopMatch{width:34px}
+ #raceBar{margin-top:5px}
+ #hud[data-sport="cricket"] #talk{bottom:max(6vh,15px);padding:11px 27px}
+}
+@media (max-width:840px) and (orientation:landscape){
+ #hud[data-sport]:not([data-sport=""]) #events{font-size:0;gap:0}
+ #scoreCard{left:55%;width:clamp(220px,38vw,311px);font-size:12px}
+}
+@media (max-height:435px) and (orientation:landscape){
+ #overlay #life{padding:10px 14px}#life .head{gap:8px}
+ #fieldTrips{padding:6px 0;gap:4px}#fieldTrips button{min-height:47px;padding:5px 6px}
+ #life .eyebrow{display:none}#life h1{font-size:27px}
+}

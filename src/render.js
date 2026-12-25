@@ -10,6 +10,12 @@ export const damp=(x,y,h,dt)=>mix(x,y,1-Math.exp(-h*dt)), angle=a=>Math.atan2(si
 let seed=49127;
 export const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 export const range=(a,b)=>mix(a,b,rand()), pick=a=>a[floor(rand()*a.length)];
+// The renderer normally walks every child of an invisible Object3D to
+// update world transforms. Park inactive chunks and traffic hierarchies.
+function updateVisible(force){
+ if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force)
+}
+export function parkHidden(group){group.updateMatrixWorld=updateVisible;return group}
 export const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.06,460);
 export const canvas=document.querySelector('#game');
 export const compactGraphics=!!(window.gameMenu&&window.gameMenu.tier!==3&&
@@ -110,7 +116,7 @@ const baseVert=`
  vec4 pos=modelMatrix*p;vP=pos.xyz;
  gl_Position=projectionMatrix*viewMatrix*pos;
  }`;
-function surface(name='base'){
+export function surface(name='base'){
  if(mats[name])return mats[name];
  let defs={};
  if(tex[name])defs.TEX=1;
@@ -126,6 +132,7 @@ function surface(name='base'){
  if(name==='glass')defs.GLASS=1;
  if(name==='metal')defs.CHROME=1;
  if(name==='weave')defs.CLOTH=1;
+ if(name==='folk')defs.CROWD=1;
  if(name==='skin')defs.SKIN=1;
  if(name==='hair')defs.HAIR=1;
  if(name==='mark')defs.PAINTLINE=1;
@@ -170,6 +177,9 @@ function surface(name='base'){
     vec3 N=normalize(vN);vec3 base=vC;
     float shower=exposedRain();
     float waterFilm=soak<0.?shower:soak;
+    #ifdef CROWD
+     waterFilm=vUv.y;
+    #endif
     #ifdef TEX
       vec4 pixel=texture2D(atlas,vUv);
       #ifdef FOLIAGE
@@ -203,6 +213,10 @@ function surface(name='base'){
     float edge=1.-sat(abs(dot(N,eye)));
     vec3 halfWay=normalize(eye+light);
     float spec=sat(dot(N,halfWay));
+    #ifdef CROWD
+     c+=vec3(.046,.058,.079)*edge*edge;
+     c=mix(c,c*vec3(.57,.625,.685)+vec3(.06)*pow(spec,19.),waterFilm);
+    #endif
     #ifdef SKIN
      float warm=pow(sat((dot(light,N)+.41)/1.41),1.35);
      c=base*(ambience*.935+sunlight*sh*(.23+.91*warm)+fill);
@@ -276,7 +290,7 @@ function surface(name='base'){
        c+=env*(.085+f*.33)+sun*pow(max(0.,dot(r,light)),84.)*sh*1.4;
      #endif
     #endif
-    #if !defined(WATER) && !defined(GLOW) && !defined(COCKPIT)
+    #if !defined(WATER) && !defined(GLOW) && !defined(COCKPIT) && !defined(CROWD)
     if(waterFilm>.001){
       vec3 P=localPoint;
       float distWater=length(vP-cameraPosition);
@@ -364,7 +378,16 @@ function surface(name='base'){
       c=mix(c,refl,gloss);
       c+=sun*pow(max(0.,dot(reflect(-eye,N),light)),60.)*.45*sh;
     #endif
-    gl_FragColor=vec4(haze(c,vP),1.);
+    vec3 finalColor=haze(c,vP);
+    // The single-pass path keeps a mild contrast curve and warmth even
+    // without the High preset's separate depth and colour pass.
+    if(simple>.5){
+      float luminance=dot(finalColor,vec3(.213,.715,.072));
+      vec3 graded=clamp(mix(vec3(luminance),finalColor,1.048),0.,1.);
+      finalColor=mix(graded,graded*graded*(3.-2.*graded),.135);
+      finalColor+=vec3(.014,.006,-.004)*smoothstep(.57,1.,luminance);
+    }
+    gl_FragColor=vec4(finalColor,1.);
    }`
  });
  mat.name=name;return mat;
@@ -415,9 +438,10 @@ export function lighting(i){
 }
 export function resize(scale=1){
  let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();
- if(software)return software.resize(scale);
+ if(software)return software.resize(scale,compactGraphics&&scale<1);
  let px=min(devicePixelRatio,1.6,Math.sqrt(2400000/(w*h)))*scale;
- renderer.setPixelRatio(px);renderer.setSize(w,h,false);
+ if(compactGraphics&&scale<1)px=min(devicePixelRatio,max(.87,min(px,Math.sqrt(670000/(w*h)))));
+ renderer.setDrawingBufferSize(w,h,px);
  renderer.getDrawingBufferSize(U.view.value);
  mirror.setSize(round(w*px*.48),round(h*px*.48));
 }

@@ -38,6 +38,13 @@
 <div id="smoke" hidden></div>
 <div id="hud">
  <div id="dialogue"></div>
+ <aside id="scoreCard" hidden aria-label="Challenge">
+  <div class="matchRow"><b id="matchTitle"></b><span id="matchScore"></span></div>
+  <div id="raceBar"><i id="raceInk"></i><b id="needle"></b></div>
+  <div id="matchNote"></div>
+  <button id="stopMatch" aria-label="Close challenge" title="Close challenge"><svg><use href="#i-close"/></svg></button>
+  <button id="replay" hidden>Play again</button>
+ </aside>
  <div id="stats"><span id="wallet">৳900</span><span id="aura">0 AURA</span><span id="health" hidden></span><span id="eventTag" hidden></span></div>
  <div class="top">
   <button class="circle" id="pause" title="Pause and settings (P)" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
@@ -76,6 +83,9 @@
  <section id="life" role="dialog" aria-label="Street Life" hidden>
   <div class="head"><div><div class="eyebrow">DHANMONDI &nbsp; / &nbsp; DHAKA</div><h1>STREET <i>LIFE</i></h1></div><span id="balance"></span><button class="circle close" aria-label="Close Street Life"><svg><use href="#i-close"/></svg></button></div>
   <div id="fieldTrips">
+   <button data-trip="cricket" class="play"><svg viewBox="0 0 24 24"><path d="m2 20 6-6 2 2-6 6zM7 13 18 2l4 4-11 11zM15 5l4 4"/><circle cx="19" cy="18" r="3"/></svg><b>Courtyard cricket</b><small id="cricketBest">12 runs in 6 balls · ৳250</small></button>
+   <button data-trip="sprint" class="play"><svg><use href="#i-step"/></svg><b>Campus sprint</b><small id="sprintBest">Beat Siam · ৳150</small></button>
+   <button data-trip="courier" class="play"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4"/></svg><b>Mirpur express</b><small id="courierBest">3 stops by bike · ৳400</small></button>
    <button data-trip="clash"><svg viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20m-1-8h4m10 0h4M12 3v4m0 10v4"/></svg><b>Science Lab Clash</b><small>Punch or whistle · +2,000 aura</small></button>
    <button data-trip="weather"><svg><use href="#i-fog"/></svg><b id="weatherName">Rain mode</b><small>Flooding &amp; double fares</small></button>
    <button data-trip="taxi"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 3-9-3-3m2 7 6 5h6l-5-7h7V7a5 5 0 0 0-10 0"/></svg><b>Ride to Science Lab</b><small id="price">Sit in the back</small></button>

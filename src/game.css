@@ -197,9 +197,9 @@ h3{margin:0 0 12px;font-size:18px}
 #fieldTrips button{display:grid;grid-template-columns:23px 1fr;grid-template-rows:auto auto;gap:5px 9px;align-content:center;justify-content:start;text-align:left;background:#c1e6ff0d;border:1px solid #e6eff514;border-radius:9px;padding:14px 9px;min-height:76px;font-family:Barlow,BN,sans-serif}
 #fieldTrips svg{grid-row:1/-1;color:#ffd364;align-self:start;width:21px}
 #fieldTrips small{font-size:13px;color:#b2c3ce}
-#fieldTrips button:first-child{background:linear-gradient(125deg,#fa733b30,#f9651a08);border-color:#ff8d582e}
-#fieldTrips button:first-child svg{color:#ff9662}
-#fieldTrips button:nth-child(2) svg{color:#80d0ff}
+#fieldTrips [data-trip="clash"]{background:linear-gradient(125deg,#fa733b30,#f9651a08);border-color:#ff8d582e}
+#fieldTrips [data-trip="clash"] svg{color:#ff9662}
+#fieldTrips [data-trip="weather"] svg{color:#80d0ff}
 #fieldTrips button:is(:hover,:focus-visible){background:#538ba144;border-color:#a1c0d460}
 #life .actions{gap:7px}#life .actions button{gap:7px;padding:10px 16px}#playSound svg{width:17px}
 #life p{margin:16px 0 0;font-size:14px}

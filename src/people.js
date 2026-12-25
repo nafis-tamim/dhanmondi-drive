@@ -1,3 +1,4 @@
+import {gesture,drawPeople,preparePeople} from './citizens.js';
 import {watchRain} from './monsoon.js';
 import {punch} from './audio.js';
 import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
@@ -41,12 +42,18 @@ export function figure(top,trousers,tone,player=false,long=false){
  const group=new T.Group(),body=new T.Group();group.add(body);group.add(shadow(0,0,1.14,.87));
  let hair=0x211b19,bag=player||rand()<.28;
  let b=new Batch(),m='trim';
- let pack,neck;
+ let pack,neck,lids;
  if(player){
    uniform(b,tone);pack=satchel(body);
    neck=new T.Group();neck.position.y=1.47;body.add(neck);
    const skull=new Batch();head(skull,tone);
-   const faceGroup=skull.build(neck);faceGroup.position.y=-1.47
+   const faceGroup=skull.build(neck);faceGroup.position.y=-1.47;
+   const eyelids=new Batch();
+   for(const s of [-1,1]){
+     eyelids.box(.034*s,0,-.109,.034,.015,.003,tone,'skin');
+     eyelids.box(.034*s,-.003,-.111,.029,.002,.002,0x493127,'skin')
+   }
+   lids=eyelids.build(neck);lids.visible=false
  }else{
  pedestrian(b,tone,top,m);
  if(top===0xf5f7fc){
@@ -123,6 +130,7 @@ export function figure(top,trousers,tone,player=false,long=false){
      b.box(i*.034,.146,-.128,.066,.006,.014,0xe4b557,m)
    }})
  }
+ const step=walking(body,limbs,player,neck,pack,lids);
  return {group,body,limbs,wear(id,on){for(const o of outfit[id]||[])o.visible=on},
  sit(motor=false){
    body.position.z=0;body.rotation.set(motor?-.164:.026,0,0);body.position.y=motor?-.12:.074;
@@ -140,7 +148,10 @@ export function figure(top,trousers,tone,player=false,long=false){
     arm.rotation.x=1.09;
     forearm.rotation.x=.17;
    }
- },step(phase,stride=1,run=0,jump=0,t=0,land=0){
+ },step};
+}
+function walking(body,limbs,player,neck,pack,lids){
+ return function step(phase,stride=1,run=0,jump=0,t=0,land=0){
    const breathe=sin(2.58*t),bounce=sin(pi*land),idle=1-stride;
    const sway=player?.015*sin(t*1.12)*idle:0;
    body.rotation.z=sway-.019*stride*cos(phase);
@@ -149,6 +160,8 @@ export function figure(top,trousers,tone,player=false,long=false){
    body.position.y=jump+stride*(.024+.029*run)*(1-abs(cos(phase)))-.017*stride-.092*bounce+.004*breathe*idle;
    body.rotation.y=.084*stride*cos(phase)+sway*2;
    if(player){
+     const blink=max(0,1-abs((t+.64)%3.91-1.94)*11);
+     lids.visible=blink>0;lids.scale.y=blink;lids.position.y=.132-.007*blink;
      neck.rotation.y=-.68*body.rotation.y+.106*idle*sin(.81*t);
      neck.rotation.x=-.57*body.rotation.x+.012*breathe;
      pack.position.x=.01*sin(phase-.47)*stride;
@@ -164,9 +177,9 @@ export function figure(top,trousers,tone,player=false,long=false){
     forearm.rotation.x=.241+.32*stride+run*.67+.17*release*stride+.52*jump;
     forearm.rotation.z=-s*.051
    }
- }};
+ }
 }
-let people=[],students=[],pullers=[];
+const pool=[],pullers=[];
 export let driver;
 const officers=[];
 let swung=-1,side=1,pending=false;
@@ -232,37 +245,33 @@ export function placeDriver(v,phase,rig=driver){
  rig.group.position.set(v.x-.117*sin(v.yaw),0,v.z-.117*cos(v.yaw));
  rig.group.rotation.y=v.yaw;rig.group.visible=true;rig.pedal(phase)
 }
-// Campus crowds switch to a single mesh per person beyond the foreground.
-function distant(i){
- const b=new Batch(),top=0xf5f7fc,navy=0x242c3a,m='trim',face=skin[i%4];
- b.rod([0,.82,0],[0,1.419,0],.16,top,m,6,.232);
- b.box(0,1.556,0,.193,.252,.204,face,m);b.box(0,1.698,.007,.214,.124,.22,0x211c1c,m);
- b.box(0,1.18,.204,.34,.42,.15,0x1d2c3b,m);b.box(0,1.274,-.194,.048,.26,.028,0x235a84,m);
- for(let s of [-1,1]){
-  let k=(i%2?1:-1)*s;
-  b.rod([s*.185,1.362,0],[s*.239,.93,.207*k],.078,top,m,5,.057);
-  b.rod([s*.239,.93,.207*k],[s*.26,.815,.224*k],.051,face,m,5);
-  b.rod([s*.083,.89,0],[s*.114,.105,-.23*k],.102,navy,m,6,.061);
-  b.box(.114*s,.067,-.23*k-.046,.141,.112,.22,0x22212a,m)
+// Pose nearby people on reusable joints and stream their visible faces together.
+// Only the host player, police and riders need individual scene graphs.
+function poseRig(){
+ const group=new T.Group(),body=new T.Group(),neck=new T.Group();
+ group.add(body);body.add(neck);neck.position.y=1.47;
+ const joints=[body,neck],limbs=[];
+ for(const s of [-1,1]){
+   const thigh=new T.Group(),calf=new T.Group(),arm=new T.Group(),forearm=new T.Group();
+   body.add(thigh,arm);thigh.add(calf);arm.add(forearm);
+   thigh.position.set(.095*s,.89,0);calf.position.set(0,-.414,0);
+   arm.position.set(s*.203,1.353,0);forearm.position.set(0,-.308,0);
+   joints.push(thigh,calf,arm,forearm);limbs.push({s,thigh,calf,arm,forearm})
  }
- let group=b.build();watchRain(group);group.add(shadow(0,0,1,.65));return {group,step(phase){group.position.y+=abs(sin(phase))*.079}}
+ return {group,body,neck,joints,limbs,step:walking(body,limbs,false)}
 }
+let visiblePeople=[];
+export function drawCrowd(...args){drawPeople(visiblePeople,...args)}
+export function peopleInView(){return visiblePeople}
 export function initPeople(){
- kit();let hero=figure(0xf8f9fc,0x242730,0xa26743,true);
- for(let i=0;i<30;i++){
-  const student=i%5===0;
-  let color=student?0xf5f7fc:pick([0xeacc6c,0xe5e9eb,0xeea571,0xc24937,0x279297,0x494363,0xce6169,0x316878,0x612740,0x679cb5]);
-  let rig=figure(color,student?0x25394f:pick(denim),pick(skin),false,rand()<.33);
-  let k=range(.911,1.042);rig.group.scale.setScalar(k);
-  people.push(rig);
- }
+ preparePeople();kit();let hero=figure(0xf8f9fc,0x242730,0xa26743,true);
  officers.push(teaBreak(0),teaBreak(1));
  driver=figure(0x45948c,0x53545a,0x955834);driver.group.visible=false;
  for(let j=0;j<6;j++)pullers.push(figure(j%2?0x778aa1:0xbc8141,0x354651,skin[j%4]));
  return hero;
 }
-const walkers=[];
-export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
+const walkers=[];let nextCode=1;
+export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0,game){
  if(!walkers.length){
    for(let i=0;i<4;i++)walkers.push({h:false,start:-21,end:27,fixed:-12.7-i*.38,v:i%2?.76:-.85,pos:-18+i*11.33,a:i*2.2});
    for(let i=0;i<5;i++)walkers.push({h:i>2,start:i>2?-51:-8,end:i>2?-34:8,fixed:i>2?7:-33-i*9,v:i%2?.63:-.77,pos:i>2?-41:2.77*i,a:i});
@@ -270,7 +279,7 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
     if(w.h){w.fixed=cityX-w.fixed;w.h=false}
     else{const start=w.start;w.start=cityX-w.end;w.end=cityX-start;w.pos=cityX-w.pos;w.v*=-1;w.h=true}
    }
-   for(const e of edges)for(let i=0;i<Math.ceil(e.length/(e.width>8?29:59));i++){
+   for(const e of edges)for(let i=0;i<Math.ceil(e.length/(e.width>8?13:39));i++){
      let side=i%2===0?1:-1;
      walkers.push({e,start:8,end:e.length-8,fixed:side*(e.width+range(1.32,3.25)),v:pick([-1,1])*range(.74,1.37),pos:range(9,e.length-9),a:range(-pi,pi)})
    }
@@ -279,9 +288,13 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
  for(let w of walkers){
   w.pos+=dt*w.v;
   if(w.pos<w.start||w.pos>w.end){w.v*=-1;w.pos+=dt*w.v}
+  if(w.e&&(abs(w.e.a.x+w.pos*w.e.u-p.x)>73||abs(w.e.a.z+w.pos*w.e.v-p.z)>73))continue;
   const {x,z}=w.e?w.e.at(w.pos,w.fixed):{x:w.h?w.pos:w.fixed,z:w.h?w.fixed:w.pos};
-  const d=hypot(p.x-x,p.z-z);
-  if(d>55||solid(x,z,.24))continue;
+  if(game==='cricket'&&abs(x-cityX)<3.65&&z< -30&&z> -54)continue;
+  if(game==='sprint'&&abs(x-cityX)<2.79&&z< -10&&z> -54)continue;
+  const ds=(p.x-x)**2+(p.z-z)**2;
+  if(ds>55*55||solid(x,z,.24))continue;
+  const d=Math.sqrt(ds);
   near.push({w,x,z,d,y:.115,yaw:w.e?w.e.angle+(w.v>0?pi:0):w.h?(w.v>0?-pi/2:pi/2):(w.v>0?pi:0),phase:w.pos*4.14+w.a})
  }
  for(const r of officers)r.group.visible=false;let school=[],hits=0;
@@ -297,25 +310,24 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
    if(e.d<65)(e.uniform?school:near).push(e)
  }
  const byDist=(a,b)=>a.d-b.d;
- near.sort(byDist);near.length=min(near.length,fast?17:people.length);
- const left=new Set(people);
- for(let e of near)if(e.w.rig&&e.w.rig.owner===e.w)left.delete(e.w.rig);
- for(let e of near)if(!e.w.rig||e.w.rig.owner!==e.w){let rig=left.values().next().value;rig.owner=e.w;e.w.rig=rig;left.delete(rig)}
- for(let rig of left)rig.group.visible=false;
- school.sort(byDist);school.length=min(school.length,fast?52:99);
- while(students.length<school.length){
-   let i=students.length,rig=i<18?figure(0xf5f7fc,0x202839,skin[i%4]):distant(i);
-   rig.group.scale.setScalar(.94+.079*Math.abs(sin(i*31)));students.push(rig)
+ const ricks=traffic.filter(v=>v.type===3&&!v.controlled&&!v.unmanned&&hypot(v.x-p.x,v.z-p.z)<37)
+   .sort((a,b)=>hypot(a.x-p.x,a.z-p.z)-hypot(b.x-p.x,b.z-p.z));
+ if(fast)for(const [i,v] of ricks.slice(0,6).entries()){
+   const x=v.x-.117*sin(v.yaw),z=v.z-.117*cos(v.yaw);
+   near.push({x,z,y:0,w:v.driver??={},look:11-i%2*4,d:hypot(x-p.x,z-p.z),yaw:v.yaw,idle:true,saddle:true})
  }
- for(let i=school.length;i<students.length;i++)students[i].group.visible=false;
- for(let [i,e] of school.entries()){e.rig=students[i];near.push(e)}
+ near.sort(byDist);
+ near.length=min(near.length,fast?33:52);
+ school.sort(byDist);school.length=min(school.length,fast?62:105);
+ near.push(...school);near.sort(byDist);
+ visiblePeople=near;
  if(pending&&t-swung>=.09){
    pending=false;
    if(!drive&&t-swung<.46){
     let target,best=Infinity;
     for(const e of near){
      const dot=-(e.x-p.x)*sin(yaw)-(e.z-p.z)*cos(yaw);
-     if(e.d>1.88||dot<e.d*.48||t-e.w.hit<2.36)continue;
+     if(e.saddle||e.d>1.88||dot<e.d*.48||t-e.w.hit<2.36)continue;
      const score=e.d+(e.d-dot)*1.2;
      if(score<best){best=score;target=e}
     }
@@ -326,9 +338,13 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
     }
    }
  }
- for(let e of near){
-   const {w,x,z}=e,rig=e.rig||w.rig,g=rig.group;
-   if(abs(speed)>(drive?1.8:1.7)&&t>(w.hit??-10)+2.5&&e.d<6&&(drive?gap(ride,e)<.32:e.d<.55)){
+ for(const [index,e] of near.entries()){
+   const {w,x,z}=e,rig=pool[index]??=poseRig(),g=rig.group;
+   e.rig=rig;
+   w.code??=nextCode++;
+   e.look??=e.uniform?[0,1,14,12][w.code%4]:(w.code*7+3)%16;
+   g.scale.setScalar(e.height||(.93+.10*abs(sin(w.code*31.31))));
+   if(!e.saddle&&abs(speed)>(drive?1.8:1.7)&&t>(w.hit??-10)+2.5&&e.d<6&&(drive?gap(ride,e)<.32:e.d<.55)){
     const lateral=(x-p.x)*cos(yaw)-(z-p.z)*sin(yaw)<0?-1:1;
     w.hit=t;w.sign=lateral;w.power=min(6.6,abs(speed)*.34+.75);
     w.dx=(-sin(yaw)*Math.sign(speed)+cos(yaw)*lateral*.74)*w.power;
@@ -337,7 +353,13 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
    }
    g.visible=true;g.position.set(x,e.y??(abs(x)>11?.114:0),z);
    g.rotation.set(0,e.yaw,0,'YXZ');
-   rig.step(e.phase??t*9,e.idle?0:.87,e.run?1:0);
+   rig.step(e.phase??t*9,e.idle?0:.87,e.run?1:0,0,t);
+   if(e.saddle){
+     rig.body.position.set(0,.071,0);rig.body.rotation.x=-.121;
+     for(let {thigh,calf,arm,forearm} of rig.limbs){
+       thigh.rotation.x=.85;calf.rotation.x=-1.25;arm.rotation.x=1.09;forearm.rotation.x=.17
+     }
+   }else gesture(rig,e,t,p);
    if(e.fighter)strikePose(rig,e.swing,e.hand);
    if(e.raise&&rig.limbs){rig.limbs[0].arm.rotation.x=2.54+sin(t*9)*.52;rig.limbs[0].forearm.rotation.x=.29}
    const age=t-w.hit;
@@ -353,9 +375,7 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0){
    }
  }
  // A driver disappears from the saddle when control transfers to the player.
- const ricks=traffic.filter(v=>v.type===3&&!v.controlled&&!v.unmanned&&hypot(v.x-p.x,v.z-p.z)<37)
-   .sort((a,b)=>hypot(a.x-p.x,a.z-p.z)-hypot(b.x-p.x,b.z-p.z));
- pullers.forEach((r,i)=>{r.group.visible=!!ricks[i];if(ricks[i])placeDriver(ricks[i],0,r)});
+ pullers.forEach((r,i)=>{r.group.visible=!fast&&!!ricks[i];if(r.group.visible)placeDriver(ricks[i],0,r)});
  return hits
 }
 

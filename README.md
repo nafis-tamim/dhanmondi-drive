@@ -25,9 +25,25 @@ Press **P** and select **High** under **Graphics** to keep the most detailed lig
 
 The student has a modelled face, hair, glasses, uniform, shoes and a backpack that moves with each step. Drag to face the student, then use the mouse wheel or pinch with two fingers to zoom in third person.
 
+On phones, try **Auto** first. The game adjusts resolution as the frame time changes. Low keeps nearby faces, uniforms, bags, vehicle paint and weather effects. People further away use simpler meshes, and the game draws the visible crowd together. Desktop High retains the reflection, shadow and depth passes.
+
 ## Street Life
 
 Press **G** or tap the gold **Street Life** button for a shortcut to an event or destination. Use **E** or tap the gold prompt for the available action.
+
+### Play a challenge
+
+Meet the three hosts on the path from the City College gate to the courtyard. You can also pick a game in **Street Life** from anywhere. Win cash and aura, then choose **Play again** to beat your time or score. Your personal bests stay in this browser when local storage is available.
+
+| Challenge | How to play | Reward |
+| --- | --- | --- |
+| Campus sprint | Race Siam from the gate. Hold Shift + W or push the stick fully forward. Jump at each yellow stripe with Space or the jump button. Each missed hurdle adds 0.86 seconds. | ৳150 and 300 aura |
+| Courtyard cricket | Score 12 runs in one over against Rafi. Tap Swing, click the pitch or press Space when the marker reaches green. Hit the centre for six. | ৳250 and 500 aura |
+| Mirpur express | Take Shuvo’s bike and slow down inside each yellow ring at Science Lab, Dhaka College and New Market within 85 seconds. Watch for the parked college bus after the second stop. | ৳400 and 800 aura |
+
+The cross on the score panel ends a challenge. Pausing or opening a menu freezes the clock. Choosing another trip, setting a new destination or recovering your vehicle ends the current attempt.
+
+### Explore the streets
 
 - Buy রঙ চা, ঝালমুড়ি or ফুচকা beside the City College gate to boost your sprint for two minutes. Buy books, a hoodie, trainers and sunglasses at Science Lab or New Market. Visit the same type of stall to change back for free.
 - **F** lets you pedal a rickshaw. **E** near one buys a passenger ride to Science Lab. Get out early with **F**. The fare doubles from ৳30 to ৳60 in the rain.
@@ -73,7 +89,7 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Street Life menu | G |
 | Punch | J or left click |
 | Play or pause music | N |
-| Buy, hire, cross the bridge or whistle | E |
+| Talk to a host, buy, hire, cross the bridge or whistle | E |
 | Choose bus | 1 to 7 |
 | Drive or walk | W A S D or arrow keys |
 | Stop at a marker or jump on foot | Space |
