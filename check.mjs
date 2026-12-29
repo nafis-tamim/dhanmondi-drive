@@ -70,7 +70,44 @@ for(const a of places){
 }
 const {cockpitOf,updateCab}=await import('./src/cockpits.js');
 const {refreshCover,coverHeight,sheltered}=await import('./src/cover.js');
-const {U,camera}=await import('./src/render.js');
+const {U,camera,modes,lighting}=await import('./src/render.js');
+assert.equal(modes[4][0],'Winter fog');
+lighting(4);assert.equal(U.winter.value,1);
+lighting(0);assert.equal(U.winter.value,0);
+const {bridges,bridgeStep,entrance,entry,stairX,deckHeight}=await import('./src/footbridge.js');
+assert.equal(bridges.length,3);
+for(const centre of bridges)for(const side of [-1,1]){
+ const x=side*stairX,below=centre+side*(entry+1);
+ assert.deepEqual(entrance({x,z:below,y:.121}),{side,z:centre});
+ assert.equal(bridgeStep(null,0,centre),null);
+ assert.equal(bridgeStep(null,x,centre+side*8),false);
+ let support=null,level=.121;
+ for(let i=0;i<=92;i++){
+   support=bridgeStep(support,x,centre+side*(entry-.03-i*.1));
+   assert(support&&support.h>=level&&support.h-level<.1);
+   level=support.h
+ }
+ assert.equal(support.h,deckHeight);
+ for(let i=0;i<=116;i++){
+   support=bridgeStep(support,x-side*i*.2,centre);
+   assert.equal(support.h,deckHeight)
+ }
+ assert.equal(bridgeStep(support,0,centre+1.5),false);
+ assert.equal(bridgeStep(support,-side*12.7,centre),false);
+ let edge=support;
+ for(let i=1;i<=80;i++){
+   const hit=bridgeStep(edge,-side*(stairX+i*.01),centre);
+   if(!hit)break;
+   edge=hit;
+   assert(bridgeStep(edge,-side*(stairX+i*.01),centre-side*1.8).stairs);
+ }
+ for(let i=0;i<=92;i++){
+   support=bridgeStep(support,-x,centre-side*i*.1);
+   assert(support&&support.h<=level&&level-support.h<.1);
+   level=support.h
+ }
+ assert.equal(bridgeStep(support,-x,centre-side*(entry+.1)),null);
+}
 const {monsoon}=await import('./src/monsoon.js');
 for(const z of [-24,-44,-63,-10]){
  refreshCover(cityX,z);

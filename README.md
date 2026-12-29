@@ -4,7 +4,7 @@
 
 Choose **Where to start** on the home screen, then **Start Game**. Pick **Science Lab • Clash** to jump into the event. **Pause → Where to start** takes you back to the location picker. The home screen runs independently of the 3D city.
 
-- **Environment** offers Golden hour, Daylight, Monsoon and Blue hour. Select **Random** to pick one of the four each time you start. Golden hour is the initial setting.
+- **Environment** offers Golden hour, Daylight, Monsoon, Blue hour and **Winter fog**. Choose **Random** to pick one of the five each time you start. You can also switch in **Pause → Lighting & weather**. Winter fog settles low over the roads and keeps automatic rainstorms off.
 - **Graphics** gives you Auto, Low, Medium and High. Your browser remembers both settings.
 - **Music** starts or pauses the nostalgic mix. Use the skip button for the next song or choose a track in **Settings**.
 - Tap a Bangla tip in the game to visit the Science Lab clash or start the music. Turn them off under **Settings → Game tips**.
@@ -56,7 +56,7 @@ The cross on the score panel ends a challenge. Pausing or opening a menu freezes
 
 - Buy রঙ চা, ঝালমুড়ি or ফুচকা beside the City College gate to boost your sprint for two minutes. Buy books, a hoodie, trainers and sunglasses at Science Lab or New Market. Visit the same type of stall to change back for free.
 - **F** lets you pedal a rickshaw. **E** near one buys a passenger ride to Science Lab. Get out early with **F**. The fare doubles from ৳30 to ৳60 in the rain.
-- Select the footbridge and use **E** by the stairs for a guided crossing above the traffic.
+- Open **Street Life (G) → Footbridge** to start at the Science Lab stairs. Hold **W** or push the joystick forward to climb. Turn with **A / D** or steer with the joystick, cross the deck and walk down the far stairs. Stop or turn back anywhere. All three Mirpur Road bridges work this way. **E** or **Auto-cross** at the foot of the stairs still gives you a guided crossing.
 - A minute on the city clock takes five seconds. At 1 PM and 4 PM, 224 students leave City College and Dhaka College respectively in waves. The game draws fewer distant pedestrians on slower devices.
 - Watch for running pedestrians and sudden bus stops. Monsoon weather reduces speed, traction and braking. Select **Rain mode** to play in the rain until you clear it.
 - In **Science Lab Clash**, click or hold **J** to punch, or press **K** to kick. The kick reaches further and takes longer to recover. Use the fist and boot buttons on mobile. Dodge the bottles, brick pieces and paper packets. Watch the students trade quips while two police officers sit and drink tea. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.

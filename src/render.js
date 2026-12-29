@@ -43,7 +43,7 @@ export const U={
  movingDepth:{value:null},movingMatrix:{value:new T.Matrix4()},nearActive:{value:0},shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
  rear:{value:null},roofMap:{value:coverTexture},roofOrigin:{value:new T.Vector2()},soak:{value:-1},fabric:{value:0},
  micro:{value:null},waterVP:{value:new T.Matrix4()},reflected:{value:0},wake:{value:new T.Vector4()},
- simple:{value:0}, rain:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
+ simple:{value:0}, winter:{value:0}, rain:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
 };
 export const software=gl?null:cpu(canvas,scene,camera,U);
 let mirror=new T.WebGLRenderTarget(512,320,{magFilter:T.LinearFilter,minFilter:T.LinearFilter});
@@ -58,7 +58,7 @@ const shadowCam=new T.OrthographicCamera(-91,91,91,-91,.5,320);
 const lightGrid=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 const shared=`
 uniform vec3 sky, mist, sun, light, ambience, sunlight, head, hd;
-uniform float night, time, wet, simple, rain;
+uniform float night, time, wet, simple, rain, winter;
 uniform sampler2D shadowTex, grit;
 uniform mat4 sm,movingMatrix;
 uniform sampler2D movingDepth;
@@ -100,6 +100,18 @@ vec3 haze(vec3 color,vec3 pos){
  vec3 v=pos-cameraPosition;
  float dist=length(v);
  float k=1.-exp(-pow(dist*(.00705+rain*.0046),1.49));
+ if(winter>.5){
+   // Ground mist thins as the observer climbs above traffic. A shallow
+   // clear zone keeps a windscreen, nearby people and stair treads sharp.
+   float altitude=max(0.,(cameraPosition.y+pos.y)*.5-1.5);
+   float density=.013+.019*exp(-.095*altitude);
+   vec2 centre=(cameraPosition.xz+pos.xz)*.5;
+   float drift=.92+.12*sin(dot(centre,vec2(.094,.046))+.21*time)+.08*cos(.145*centre.y-.11*time);
+   float d=max(0.,dist-3.8)*density*drift;
+   float fog=1.-exp(-d*(.63+.39*d));
+   float halo=pow(sat(dot(v/max(.01,dist),light)),11.);
+   return mix(color,mist+sun*(.11*halo),fog);
+ }
  float shafts=pow(max(0.,dot(normalize(v),light)),7.);
  color+=sun*shafts*(.065+k*.22)*(1.-night)*(.98-rain*.72);
  return mix(color, mix(mist,sky,sat(normalize(v).y)*.77),k);
@@ -495,6 +507,10 @@ export async function loadArt(lite=false){
     float cloud=n(p)*.50+n(p*2.31)*.27+n(p*5.1)*.14+n(p*10.)*.065+n(p*22.)*.025;
     color=mix(color,mix(sky*.69+mist*.31,mist*1.16,smoothstep(.39,.81,cloud)),smoothstep(.38,.63,cloud)*smoothstep(.02,.22,a)*.94);
     color+=sun*(pow(s,12.)*.17+pow(s,115.)*.38+pow(s,900.)*.41+smoothstep(.9994,.99965,s));
+    if(winter>.5){
+      color=mix(mist,sky,smoothstep(.025,.92,a));
+      color+=sun*(pow(s,9.)*.10+pow(s,172.)*.17+smoothstep(.9983,.9997,s)*.41);
+    }
     gl_FragColor=vec4(color,1.);
    }`
  }));dome.frustumCulled=false;dome.renderOrder=6;scene.add(dome);dome.layers.enable(2);
@@ -503,12 +519,13 @@ export const modes=[
  ['Golden hour',[.16,.49,.75],[.97,.858,.731],[1,.78,.55],[.685,.761,.869],[.685,.526,.344],.29,0],
  ['Daylight',[.09,.425,.75],[.827,.922,.969],[1,.97,.89],[.786,.84,.89],[.53,.48,.393],.13,0],
  ['Monsoon',[.164,.22,.31],[.52,.627,.68],[.23,.265,.31],[.59,.682,.766],[.16,.149,.14],1,.33],
- ['Blue hour',[.019,.055,.156],[.36,.324,.397],[.65,.323,.16],[.322,.372,.56],[.195,.123,.096],.87,1]
+ ['Blue hour',[.019,.055,.156],[.36,.324,.397],[.65,.323,.16],[.322,.372,.56],[.195,.123,.096],.87,1],
+ ['Winter fog',[.61,.7,.79],[.795,.84,.869],[1.,.878,.721],[.748,.795,.867],[.296,.26,.203],.095,.17]
 ];
 export function lighting(i){
  let [,s,m,t,a,l,w,n]=modes[i];
  for(let [k,v] of Object.entries({sky:s,mist:m,sun:t,ambience:a,sunlight:l}))U[k].value.set(...v);
- U.wet.value=w;U.night.value=n;
+ U.wet.value=w;U.night.value=n;U.winter.value=+(i===4);
 }
 export function resize(scale=1){
  let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();

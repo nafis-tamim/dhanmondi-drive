@@ -274,10 +274,27 @@ export function cpu(canvas,world,cam,U,preview=false){
     if(y>=horizon||align<.58)pixels.fill(packed(r,g,b),y*W,y*W+W);
     else for(let x=0;x<W;x++){
      let d=((x-sunX)**2+(y-sunY)**2)/(focal*focal);
-     let glow=(d<.00068?255:72/(1+d*40)+126/(1+d*510))*align;
+     let glow=(U.winter.value?11/(1+d*24)+76/(1+d*460):d<.00068?255:72/(1+d*40)+126/(1+d*510))*align;
      pixels[y*W+x]=packed(r+glow*light.x,g+glow*light.y,b+glow*light.z)
     }
   }
+ }
+ // Use the reciprocal depth buffer once for the whole compatibility view,
+ // including road and lake. Update a small distance table instead of taking
+ // an exponential for every pixel.
+ const mistRamp=new Float32Array(513);
+ function winterFog(){
+   const mist=U.mist.value,phase=.094*CX+.046*CZ+U.time.value*.21;
+   const density=(.013+.019*Math.exp(-.095*max(0,cam.position.y-1.5)))*(.96+.093*sin(phase));
+   for(let i=0;i<=512;i++){
+    const d=max(0,i*.25-3.8)*density;
+    mistRamp[i]=1-Math.exp(-d*(.63+.39*d))
+   }
+   for(let i=0;i<depth.length;i++){
+    const inv=depth[i];if(!inv||inv>.26)continue;
+    const f=mistRamp[min(512,floor(4/inv))],c=pixels[i];
+    pixels[i]=packed((c&255)*(1-f)+255*mist.x*f,((c>>>8)&255)*(1-f)+255*mist.y*f,((c>>>16)&255)*(1-f)+255*mist.z*f)
+   }
  }
  function road(){
    const m=cam.matrixWorld.elements,cy=cam.position.y,T=get(U.grit.value),lit=U.sunlight.value,amb=U.ambience.value,mist=U.mist.value;
@@ -340,6 +357,7 @@ export function cpu(canvas,world,cam,U,preview=false){
     for(let o of lakes)mesh(o);
     road();
     for(let o of shadows)mesh(o);
+    if(U.winter.value)winterFog();
     for(const o of lines)storm(o.geometry);
     for(const o of panes)mesh(o);
     ctx.putImageData(img,0,0)

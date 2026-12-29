@@ -1,3 +1,4 @@
+import {bridges,stairX,entry,steps,tread,rise,landingEdge,deckHeight,heightAt} from './footbridge.js';
 import {benches} from './water.js';
 import {lakeMeshes,lakeView} from './lake.js';
 import {plaques,trainingGate,dhakaCollege,universityGate,jigatola,shops} from './gates.js';
@@ -122,20 +123,43 @@ function bridge(b,x,z){
  b.frame(x,z);
  const metal=0x314444;
  if(z===bridgeZ){
-  for(let i=-6;i<=6;i++){b.box(i*1.99,8.377,0,.063,.11,2.82,0x2c5343);for(let d of [-1,1])b.box(i*1.99,7.41,d*1.4,.077,2.28,.11,0x134036)}
+  for(let i=-6;i<=6;i++){
+   b.box(i*1.99,8.377,0,.063,.11,2.82,0x2c5343);
+   for(const d of [-1,1])if(i*d<6)b.box(i*1.99,7.41,d*1.4,.077,2.28,.11,0x134036)
+  }
   b.box(0,8.606,0,26.24,.134,3.5,0x1d614c);
-  for(let t of [-1,1]){b.box(0,8.46,t*1.69,26.24,.36,.11,0x547a54);for(let j=-11;j<12;j++)b.rod([j,5.39,t*1.46],[j+1,6.86,t*1.46],.041,0x365547)}
+  for(const d of [-1,1]){
+   b.box(0,8.46,d*1.69,26.24,.36,.11,0x547a54);
+   for(let j=-11;j<12;j++)if(d*j<10)b.rod([j,5.39,d*1.46],[j+d,6.86,d*1.46],.041,0x365547)
+  }
  }
- for(let i of [-1,1]){
+ for(const i of [-1,1]){
   b.box(i*11.28,2.84,0,1.05,5.68,2.04,0x918d80);
   collider(x+i*11.28,z,1.05,2.04,false,true);
-  b.box(0,6.24,i*1.39,25.48,.078,.112,metal);
-  b.box(0,6.84,i*1.39,25.51,.078,.093,metal);
-  for(let j=-22;j<=22;j++)b.box(j*.57,6.2,i*1.39,.054,1.41,.054,metal);
-  for(let j=0;j<21;j++)b.box(11.6*i,5.45-.251*j,i*(2+.34*j),2,.26,.34,0x85847b);
-  b.rod([11.6*i,6.57,1.32*i],[11.6*i,1.35,8.9*i],.088,metal);
+  // Leave both landings open to the stairways. Guard the ends of the deck.
+  for(const y of [6.24,6.84]){
+    b.box(-i*1.035,y,i*1.39,23.27,.078,.098,metal);
+    b.box(i*12.62,y,0,.09,.078,2.83,metal)
+  }
+  for(let j=0;j<=41;j++)b.box(i*(10.59-j*.565),6.2,i*1.39,.054,1.41,.054,metal);
+  for(let j=-2;j<=2;j++)b.box(i*12.62,6.2,j*.56,.054,1.41,.054,metal);
+  for(let j=0;j<steps;j++){
+    const d=entry-(j+.5)*tread,y=.121+rise*(j+1);
+    b.box(stairX*i,y-rise*.55,i*d,2.04,rise*1.1,tread+.002,0x928e86);
+    b.box(stairX*i,y+.004,i*(d+tread*.5-.018),1.91,.011,.034,
+      j%5===0||j===steps-1?0xf5b844:0xcac6b8)
+  }
+  for(const edge of [-.98,.98]){
+    const sx=i*(stairX+edge);
+    for(const dy of [.59,1.115])b.rod([sx,deckHeight+dy,i*landingEdge],[sx,.121+dy,i*entry],.043,metal,'base',7);
+    for(let j=0;j<=steps;j+=2){
+      const d=entry-j*tread;
+      b.box(sx,heightAt(d)+.573,i*d,.056,1.17,.056,metal)
+    }
+    b.rod([sx,deckHeight-.164,i*landingEdge],[sx,.06,i*entry],.135,metal,'base',5)
+  }
  }
- b.box(0,5.41,0,25.36,.54,3,metal);
+ b.box(0,deckHeight-.27,0,25.36,.54,landingEdge*2,metal);
  // Face both approaches. Keep the other bridges' directional signs.
  for(const reverse of [false,true]){
   b.frame(x,z,reverse?pi:0);
@@ -332,7 +356,7 @@ export function initWorld(){
  lakeDistrict();
  for(const e of edges)roadside(e);
  bazaar(collider,finish);
- for(let z of [bridgeZ,605,784]){
+ for(let z of bridges){
    b=new Batch();bridge(b,0,z);finish(b,0,z)
  }
  for(let [x,z,a,id] of [[-28,13,pi/2,33],[12.88,61,pi,17],[44,102,pi/2,35],[12.62,788,0,19],[-721,4,-pi/2,21],[743,264,pi/2,18],[1206,432,pi/2,20],[633,876,pi/2,22]]){

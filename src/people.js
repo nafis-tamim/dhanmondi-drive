@@ -5,6 +5,7 @@ import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
 import {T,scene,Batch,clamp,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
 import {gap,traffic} from './vehicles.js';
 import {solid} from './world.js';
+import {bridges,entry,stairX} from './footbridge.js';
 import {edges,cityX} from './streets.js';
 import {paint,texture,tau} from './render.js';
 import {crest,udLogo} from './landmarks.js';
@@ -318,7 +319,15 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0,game){
   w.pos+=dt*w.v;
   if(w.pos<w.start||w.pos>w.end){w.v*=-1;w.pos+=dt*w.v}
   if(w.e&&(abs(w.e.a.x+w.pos*w.e.u-p.x)>73||abs(w.e.a.z+w.pos*w.e.v-p.z)>73))continue;
-  const {x,z}=w.e?w.e.at(w.pos,w.fixed):{x:w.h?w.pos:w.fixed,z:w.h?w.fixed:w.pos};
+  let {x,z}=w.e?w.e.at(w.pos,w.fixed):{x:w.h?w.pos:w.fixed,z:w.h?w.fixed:w.pos};
+  // Steer along the outer pavement instead of walking through the bottom steps.
+  if(abs(abs(x)-stairX)<1.4){
+    const side=Math.sign(x);
+    for(const centre of bridges){
+      const dz=(z-centre)*side;
+      if(dz>1&&dz<entry+3)x+=clamp(min(dz-1,entry+3-dz)/2.5)*(side*(stairX+1.4)-x)
+    }
+  }
   if(game==='cricket'&&abs(x-cityX)<3.65&&z< -30&&z> -54)continue;
   if(game==='sprint'&&abs(x-cityX)<2.79&&z< -10&&z> -54)continue;
   const ds=(p.x-x)**2+(p.z-z)**2;
@@ -426,4 +435,3 @@ export function platform(remaining,p,yaw,outbound,doorZ=-3.66){
    rig.step(u*8.83,.93)
  });
 }
-

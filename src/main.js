@@ -1,3 +1,4 @@
+import {bridges,entrance,bridgeStep,stairX,entry,heightAt,rise,deckHeight} from './footbridge.js';
 import {topAt,roofOf,carry} from './footing.js';
 import {controls,steerAxis,steeringUI} from './steering.js';
 import {picker,nearPier} from './choice.js';
@@ -97,29 +98,30 @@ function chauffeur(step){
  playerPos.x-=sin(target)*n;playerPos.z-=cos(target)*n;playerPos.y=0;
  gas=false;brake=false;syncRide()
 }
-// Cross above traffic, following the stair treads and the covered walkway.
-let bridgeTour=null;
-function crossBridge(side){
- footRide=gripEdge=null;vz=jump=0;
- const z=115;
- bridgeTour={side,progress:0};
+// E offers a guided crossing. Approaching the bottom step on foot
+// instead keeps full control of movement, turning, stopping and descent.
+let bridgeTour=null,footSpan=null;
+const onBridge=()=>!!(bridgeTour||footSpan);
+function crossBridge(side,z){
+ footRide=gripEdge=footSpan=null;vz=jump=0;
+ bridgeTour={side,z,progress:0};
  heroYaw=camYaw=side<0?pi:0;stationary=false;camTilt=.118;camMode=0;
- walker.set(side*11.6,.12,z+side*9.3);clearRoute();
+ walker.set(side*stairX,.121,z+side*entry);clearRoute()
 }
 function walkBridge(step){
- let a=bridgeTour,side=a.side,k=weather===2?2.1:2.9;
- let t=a.progress+=step*k;
+ const a=bridgeTour,{side,z}=a,k=weather===2?2.1:2.9;
+ const t=a.progress+=step*k,length=2*(entry+stairX);
  walk=1;run=false;
  walkTime+=step*k*3.67;
- if(t>41.8){
-   bridgeTour=null;walkTo(-side*12.58,115-side*9.82,side<0?pi:0);return
+ if(t>=length){
+   bridgeTour=null;walkTo(-side*stairX,z-side*(entry+.89),side<0?pi:0);return
  }
- let f=clamp((t-9.3)/23.2,0,1),steps=clamp(min(t,41.8-t)-.33,0,7.24);
- walker.set(side*(11.6-23.2*f),.12+steps*.765,115+side*(max(0,9.3-t)-max(0,t-32.5)));
- const goal=t<9.3||t>=32.5?(side<0?pi:0):side*pi/2;
+ const f=clamp((t-entry)/(stairX*2)),offset=side*(max(0,entry-t)-max(0,t-length+entry));
+ walker.set(side*stairX*(1-2*f),heightAt(abs(offset)),z+offset);
+ const goal=t<entry||t>=length-entry?(side<0?pi:0):side*pi/2;
  heroYaw+=angle(goal-heroYaw)*(1-Math.exp(-7*step));
  if(!mouse&&clock>dragUntil)camYaw+=angle(goal-camYaw)*(1-Math.exp(-4*step));
- if(t>7.5&&t<34.3)camTilt=.059;
+ camTilt=damp(camTilt,t<entry?-.12:t<length-entry?.09:.48,5,step)
 }
 let match=null,result=null;
 function closeGame(){
@@ -256,7 +258,9 @@ function streetAction(){
  if(!drive&&nearPier(walker))return {type:'swan',label:'Swan boat  ·  Pedal'};
  if(match)return match.kind==='cricket'?{type:'bat',label:'Swing'}:null;
  if(bridgeTour)return {type:'finish',label:'Finish crossing'};
- if(!drive&&hypot(abs(walker.x)-11.6,walker.z-115-Math.sign(walker.x)*9.3)<2.38)return {type:'bridge',label:'Cross the footbridge'};
+ if(footSpan)return null;
+ const stair=!drive&&entrance(walker);
+ if(stair)return {type:'bridge',...stair,label:'Auto-cross'};
  if(inClash(point()))return {type:'peace',label:life.rally.peace?audio.caption(2):'Blow whistle  ·  +2,000 AURA'};
  if(passenger)return {type:'exit',label:'Stop the rickshaw'};
  if(drive)return null;
@@ -276,7 +280,7 @@ function interact(){
  if(action.type==='moor'){moor();return}
  if(action.type==='game'){adventure(action.id);return}
  if(action.type==='bat'){batNow();return}
- if(action.type==='bridge'){crossBridge(Math.sign(walker.x));return}
+ if(action.type==='bridge'){crossBridge(action.side,action.z);return}
  if(action.type==='finish'){bridgeTour.progress=42;walkBridge(.01);return}
  if(action.type==='taxi'){streetRide(action.v);return}
  if(action.type==='exit'){swap();return}
@@ -292,7 +296,8 @@ function interact(){
 }
 function adventure(k){
  open('');
- if(k==='weather'){sky(weather===2?0:2);toast(life.wet?'Rain mode  ·  Rickshaw fare ৳60':'Dry roads  ·  Rickshaw fare ৳30');return}
+ if(k==='weather'){
+   sky(weather===2?(life.beforeStorm??0):2);toast(life.wet?'Rain mode  ·  Rickshaw fare ৳60':'Dry roads  ·  Rickshaw fare ৳30');return}
  closeGame();
  if(Object.prototype.hasOwnProperty.call(sports,k)){playGame(k);return}
  if(k==='lake'){visitPier();return}
@@ -325,7 +330,10 @@ function adventure(k){
    streetRide(v)
  }else if(k==='rickshaw'){board(standRick)}
  else if(k==='newMarket'){walkTo(-12.1,marketZ-14.4,pi/2)}
- else if(k==='bridge'){walkTo(-12.4,104.22,pi+.44);camTilt=-.177}
+ else if(k==='bridge'){
+   walkTo(-stairX,bridges[0]-entry-1.48,pi);camTilt=-.154;
+   toast(touch?'Push the stick up to climb  ·  Turn on the landing':'W to climb  ·  A / D to turn at the top',3600)
+ }
  else if(k==='gate')home();
  else if(k==='view')viewpoint(13.84,-19.8,1.017,-.299,53,places[0].name)
 }
@@ -333,7 +341,7 @@ function adventure(k){
 let nextTip=14,tipUntil=0,tipCount=0;
 function streetTips(){
  const el=$('streetTip');
- if(boating()||match||result||!lobby?.tips||passenger||bridgeTour||boarding||inClash(point())||$('toast').classList.contains('show')){
+ if(boating()||match||result||!lobby?.tips||passenger||onBridge()||boarding||inClash(point())||$('toast').classList.contains('show')){
   el.hidden=true;return
  }
  if(clock>=tipUntil)el.hidden=true;
@@ -355,7 +363,7 @@ function streetUI(){
  const hp=drive&&!passenger&&!boating(),low=hp&&ride.hp<32;
  $('health').hidden=!hp;
  if(hp){text('health',ride.hp>0?'HP '+Math.ceil(ride.hp):'R  ·  Repair');$('health').classList.toggle('bad',low)}
- const weatherLabel=water(p)?'Waterlogged':outside(p)?'Rain':'';
+ const weatherLabel=water(p)?'Waterlogged':outside(p)?'Rain':weather===4?'Winter fog':'';
  const label=inClash(p)?'Science Lab Clash':life.rush&&abs(life.rush.z-p.z)<57?'Rush hour':
   boostUntil>clock&&!drive?'Sprint +  '+Math.ceil(boostUntil-clock)+'s':weatherLabel;
  text('eventTag',label);$('eventTag').hidden=!label;
@@ -364,8 +372,11 @@ function streetUI(){
  if(drive&&ride.hp<=0)text('health',touch?'Tap ↻':'R  ·  Repair');
  if(passenger){text('taskName','Passenger  ·  ৳'+passenger.cost);text('action','Get out')}
  if(action?.type==='stall'&&$('context').textContent==='Walk through the college gate')$('context').hidden=true;
- if(action?.type==='bridge')$('context').hidden=true;
- if(inClash(p)||match)$('context').hidden=true;
+ if(action?.type==='bridge'){
+   text('context',touch?'Walk up with the joystick':'W  ·  Walk up the stairs');
+   $('context').hidden=false
+ }
+ if(match||inClash(p)&&action?.type!=='bridge')$('context').hidden=true;
  streetTips();
 }
 const captions=[];
@@ -401,7 +412,7 @@ function updateStreet(){
  });
  residents(actors,life.bubbles,clock,p,match,drive||!!result||!!life.rush||!!arrivalLens||!!shopNear(p));
  if(!drive&&!match&&!bridgeTour&&!gripEdge&&(act('KeyK')?startKick(clock):act('KeyJ')&&startPunch(clock))){stationary=false;arrivalLens=0;heroYaw=camYaw}
- const hits=crowd(dt,p,drive,clock,fastMode(),actors,v,passenger||boating()||bridgeTour||walker.y+jump>.74&&!drive?0:drive?speed:walk*(run?5.79:2.86),drive?yaw:camYaw,match?.kind);
+ const hits=crowd(dt,p,drive,clock,fastMode(),actors,v,passenger||boating()||onBridge()||walker.y+jump>.74&&!drive?0:drive?speed:walk*(run?5.79:2.86),drive?yaw:camYaw,match?.kind);
  if(hits){
    if(drive){speed*=max(.58,1-.12*hits);ride.hp=max(0,ride.hp-min(hits*1.3,6))}
    else if(jump<.5)stagger=clock+.19;
@@ -436,7 +447,7 @@ function syncRide(){
  ride.model.group.position.copy(playerPos);ride.model.group.rotation.y=yaw
 }
 function leave(){
- footRide=gripEdge=null;
+ footRide=gripEdge=footSpan=null;
  if(!drive)return;
  closeGame();
  if(passenger){passenger=null;waypoint=null;ride.unmanned=false}
@@ -454,7 +465,7 @@ function leave(){
 }
 function board(v,quick=false){
  closeGame();
- bridgeTour=null;
+ bridgeTour=footSpan=null;
  if(!v)return;
  const resume=v===ride&&stage>=0;
  const savedPin=stage===-1?waypoint:null;
@@ -612,8 +623,11 @@ function navView(){
  let d=waypoint?max(a.length,dist(p,waypoint)):0;
  text('distance',waypoint?round(d)+' m'+(stage>=0&&started?'   ·   '+fmt(timer):''):'Open city map');
  icon($('objective'),stage<0?(waypoint?'pin':'map'):'flag');
- if(bridgeTour){
-    text('taskName','On foot');text('place','Science Lab');text('distance','Footbridge');$('context').hidden=true;return
+ if(onBridge()){
+    const z=footSpan?.centre??bridgeTour.z;
+    text('taskName',z===bridges[0]?'Science Lab':'Mirpur Road');text('place','Footbridge');
+    text('distance',bridgeTour?'Auto-cross':footSpan.stairs?'Stairs':abs(walker.x)>10.5?'Turn on the landing':'Above Mirpur Road');
+    text('stage','');text('action','On foot');$('context').hidden=$('turn').hidden=true;return
  }
  if(!drive){
    let nearby=closest(walker),inside=inCampus(walker.x,walker.z),msg='';
@@ -651,6 +665,7 @@ function updateControls(){
 }
 function swap(){
  if(boating()){moor();return}
+ if(footSpan){toast('Walk down to street level to choose a ride');return}
  if(bridgeTour||boarding>0)return;
  if(drive){
    if(passenger)speed=0;
@@ -720,12 +735,12 @@ function setQuality(v){
  [...$('quality').children].forEach((b,i)=>b.classList.toggle('selected',i===v))
 }
 function sky(i,storm=false){
- if(storm)life.beforeStorm=weather;
+ if((storm||i===2)&&weather!==2)life.beforeStorm=weather;
  life.wet=i===2;U.rain.value=+life.wet;
- life.nextStorm=clock+124;life.clearAt=storm?clock+48:0;
+ life.nextStorm=i===4?Infinity:clock+124;life.clearAt=storm?clock+48:0;
  [...$('lights').children].forEach((el,n)=>el.classList.toggle('selected',i===n));
  weather=i;lighting(weather);if(!fastMode())captureEnv(point());
- icon($('clock'),['sun','sun','fog','moon'][i]);
+ icon($('clock'),['sun','sun','fog','moon','winter'][i]);
 
 }
 function options(id,labels,cb,idx,swatch=false){
@@ -778,7 +793,7 @@ function pulse(k){
    recover();toast(drive?'Repaired  ·  Back on the road':'Dhaka City College');
    if(stage>=0&&started){timer+=5;toast("Recovered  ·  +5 seconds")}
  }
- if(k==='Space'&&!(match&&clock<match.start)&&!drive&&!bridgeTour&&jump===0&&!gripEdge){vz=5.18;takeoff=walker.y;footRide=null}
+ if(k==='Space'&&!(match&&clock<match.start)&&!drive&&!onBridge()&&jump===0&&!gripEdge){vz=5.18;takeoff=walker.y;footRide=null}
 }
 function setup(){
  bindPads(()=>speed,toast);steeringUI(save,get);
@@ -801,7 +816,7 @@ function setup(){
  $('visit').onclick=()=>{mapVisit=true;open('map')};
  $('gps').onclick=()=>{mapVisit=false;open('map')};
  $('zoom').onclick=()=>{toggleZoom();open('map')};
- $('context').onclick=()=>{if(!drive)swap()};
+ $('context').onclick=()=>{if(!drive&&!entrance(walker)&&!onBridge())swap()};
  $('engine').textContent=software?'Compatibility graphics':'WebGL 2 graphics';
  if(location.protocol==='file:')$('download').hidden=true;
  if(!document.fullscreenEnabled)$('full').hidden=true;
@@ -972,6 +987,9 @@ function advance(p,step,A,W,hand){
 let takeoff=0,footRide=null,gripEdge=null;
 const localRides=[];
 function probeFeet(x,z,feet,forward){
+ const span=bridgeStep(footSpan,x,z);
+ if(span===false)return null;
+ if(span&&(footSpan||feet<.6))return {h:span.h,span};
  const pier=isPier(x,z,-.13);
  if(!pier&&inLake(x,z))return null;
  const q=snap({x,z}),curb=pier?.316:q.d>q.e.width?.121:0;
@@ -1028,6 +1046,7 @@ function moveFeet(p,dx,dz,step){
  if(dz&&!gripEdge)go(p.x,p.z+dz);
  if(gripEdge)return;
  support??=probeFeet(p.x,p.z,feet,false);
+ footSpan=support?.span||null;
  const base=support?.h??(isPier(p.x,p.z)?.316:onSidewalk(p)?.121:0);
  const standing=jump===0&&vz===0&&feet-base<=.245;
  airborne=jump;
@@ -1064,13 +1083,19 @@ function physics(step){
    camYaw+=A*step*2.42;
    const face=stick>.01?camYaw+Math.atan2(-pad.x,pad.y):camYaw;
    if(A||W)heroYaw+=angle(face-heroYaw)*(1-Math.exp(-17*step));
-   if(W&&!mouse&&clock>dragUntil)camTilt=damp(camTilt,.108,3,step);
+   if(W&&!mouse&&clock>dragUntil){
+     const incline=footSpan?.stairs?cos(camYaw)*Math.sign(p.x):0;
+     camTilt=damp(camTilt,.108-.315*incline,4.5,step)
+   }
    run=!!(act('ShiftLeft')||act('ShiftRight')||stick>.83);
    walk=damp(walk,W,jump>.01?3:W?9.8:13.5,step);
    let pace=walk*(run?5.79*(clock<boostUntil?sprintMult:1):2.86)*(water(p)?.55:outside(p)?.75:1)*(clock<stagger?.33:1);
+   if(footSpan?.stairs)pace*=.69;
    let dx=-sin(heroYaw)*step*pace,dz=-cos(heroYaw)*step*pace;
+   const x0=p.x,z0=p.z;
    moveFeet(p,dx,dz,step);
-   walkTime+=Math.sign(walk)*abs(pace)*step*(run?2.06:3.67);
+   const travel=footSpan?hypot(p.x-x0,p.z-z0):abs(pace)*step;
+   walkTime+=Math.sign(walk)*travel*(footSpan?.stairs?(run?3.48:5.2):run?2.06:3.67);
    if(floor(walkTime/pi)!==prevPace){prevPace=floor(walkTime/pi);if(jump<.01)audio.step(run)}
    landing=max(0,landing-step*3.65);
  }
@@ -1088,7 +1113,7 @@ function simulateWorld(elapsed){
  const platform=drive||bridgeTour?null:footRide;
  const anchor=platform&&{x:platform.x,z:platform.z,yaw:platform.yaw};
  const ticks=max(1,Math.ceil(elapsed*24));
- for(let i=0;i<ticks;i++)animateTraffic(elapsed/ticks,clock-elapsed+(i+1)*elapsed/ticks,point(),ride,drive||platform?null:walker,fastMode(),trafficStop(clock),weather===2);
+ for(let i=0;i<ticks;i++)animateTraffic(elapsed/ticks,clock-elapsed+(i+1)*elapsed/ticks,point(),ride,drive||platform||onBridge()?null:walker,fastMode(),trafficStop(clock),weather===2);
  if(platform&&hypot(anchor.x-platform.x,anchor.z-platform.z)<2)carry(walker,platform,anchor)
 }
 function cameraUpdate(){
@@ -1100,6 +1125,17 @@ function cameraUpdate(){
   hero.group.visible=camMode===0&&!viewing;hero.group.position.copy(walker);hero.group.rotation.set(0,heroYaw,0,"YXZ");
   hero.group.position.y+=max(0,jump-1.24);
   hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,min(1.24,jump),clock,landing);
+  if(footSpan?.stairs||bridgeTour&&p.y<deckHeight){
+    // The controller follows a smooth slope. Lift the soles to mid-tread
+    // and bend the recovering knee to clear the next riser.
+    hero.group.position.y+=max(0,min(rise*.52,p.y-.121,deckHeight-p.y));
+    const lift=abs(walk)*max(0,cos(heroYaw)*Math.sign(p.x)*Math.sign(walk));
+    hero.body.rotation.x-=lift*.064;
+    for(const {s,thigh,calf} of hero.limbs){
+      const flex=lift*(.14+.34*max(0,s*sin(walkTime+.36)));
+      thigh.rotation.x+=flex;calf.rotation.x-=flex*1.21
+    }
+  }
   if(gripEdge){
     const u=gripEdge.age/gripEdge.duration;
     hero.body.rotation.x=-.29*sin(pi*u);
@@ -1154,14 +1190,14 @@ function cameraUpdate(){
  }else{
   let distance=drive?(camMode===1?14.71:stationary?12.71:11.65)*(bus()?1:ride.type===0?.674:.525):stationary?3.59:3.27;
   if(boating())distance=camMode===1?10.5:6.74;
-  if(bridgeTour)distance=2.45;
+  if(onBridge())distance=2.45;
   if(camera.aspect<.8&&drive)distance*=1.15;
   distance*=lookZoom;
   if(!drive&&tilt<-.19&&abs(walk)<.01)distance+=clamp((-tilt-.19)*13.8,0,2.7);
   let h=drive?(bus()?camMode===1?2.15:stationary?2.61:2.79:1.55):stationary?1.654:1.312+jump*.65;
   let ex=distance*cos(tilt),ey=distance*sin(tilt);
   for(let i=.5;i<ex;i+=.27){
-    if(!boating()&&!bridgeTour&&blocked(p.x+i*dx,p.z+i*dz,.185,false)){
+    if(!boating()&&!onBridge()&&blocked(p.x+i*dx,p.z+i*dz,.185,false)){
       ex=max(.22,i-.36);ey=ex*Math.tan(tilt);break;
     }
   }
@@ -1183,6 +1219,15 @@ function cameraUpdate(){
       ex=limit;ey=ex*Math.tan(tilt);
       if(ex<1.22){ex=0;h=1.611+jump;ey=0;hero.group.visible=false}
     }
+  }
+  // Stepping down looks back toward the deck. Lift the trailing camera
+  // over higher treads, and keep it below the covered bridge roof.
+  if(onBridge()){
+    const centre=footSpan?.centre??bridgeTour.z;
+    const behind=abs(p.z+dz*ex-centre);
+    if(abs(p.x)>10&&behind<abs(p.z-centre))ey=max(ey,heightAt(behind)-p.y+.76-h);
+    if(centre===bridges[0]&&behind<1.93)ey=min(ey,8.13-p.y-h);
+    tilt=Math.atan2(ey,ex)
   }
   camera.position.set(p.x+dx*ex,max(.42,p.y+h+ey),p.z+dz*ex);
  }

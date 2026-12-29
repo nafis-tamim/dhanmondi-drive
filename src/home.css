@@ -14,6 +14,8 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
 #lobby[data-scene="2"] .skyline{filter:saturate(.5)}
 #lobby[data-scene="2"] .skyline:after{background:repeating-linear-gradient(103deg,transparent 0 12px,#c7e5ff0b 13px,transparent 14px 20px),linear-gradient(155deg,#1234499c,#081c2894)}
 #lobby[data-scene="3"] .skyline:after{background:linear-gradient(180deg,#0d1d75c9,#122a7488 45%,#0211329c);mix-blend-mode:hard-light}
+#lobby[data-scene="4"] .skyline{filter:saturate(.32)}
+#lobby[data-scene="4"] .skyline:after{background:linear-gradient(90deg,#04131d70,transparent 66%),linear-gradient(177deg,#95b8d653,#dce9efb0 46%,#b3d0e39e 58%,#20374932 85%)}
 .homeBar,.homeFoot{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cityStamp,.homeActions,.homeFoot a{display:flex;align-items:center;gap:11px}
 .cityStamp{font:800 clamp(11px,1vw,15px) Barlow,sans-serif;letter-spacing:.17em;text-shadow:0 1px 5px #000}
@@ -115,7 +117,7 @@ body.home #hud,body.home #portrait,body.home #overlay,body.home #grade,body.home
  .panelHead{margin-bottom:9px}#homePanelTitle{font-size:22px}
  .choices{grid-template-columns:repeat(2,1fr)}
  .choices button{min-height:42px}
- #scenes>button:first-child{grid-column:span 2}
+ #scenes button{gap:8px;padding:7px 10px;font-size:15px}
  .soundRow{padding:5px 0}#preferences label{margin:7px 0 4px}
 }
 @media(orientation:landscape) and (max-width:830px){
