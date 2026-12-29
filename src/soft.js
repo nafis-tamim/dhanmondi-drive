@@ -90,7 +90,23 @@ export function cpu(canvas,world,cam,U,preview=false){
     let q=aq+idq*(y-ay)+dq*(xl-l),u=au+idu*(y-ay)+du*(xl-l),v=av+idv*(y-ay)+dv*(xl-l);
     for(let i=y*W+xl,end=y*W+xr;i<end;i++,q+=dq,u+=du,v+=dv){
       if(depth[i]>=q)continue;
-      if(!tex){
+      if(mode===4){
+       // Reflect the visible skyline about the horizon. Edge pixels beyond
+       // the field of view fall back to sky colour on software-only devices.
+       const m=cam.matrixWorld.elements,d=1/q,f=((i%W)-hw)/focal,h=(hh-y)/focal;
+       const px=CX+d*(m[0]*f+m[4]*h-m[8]),pz=CZ+d*(m[2]*f+m[6]*h-m[10]);
+       const t=U.time.value,k=.6*sin(1.4*px+.87*pz-3.28*t)+.4*sin(3.23*pz-1.51*px-4*t);
+       const ripple=.63*k+.31*sin(9*px+21*pz+2*t)+.1*sin(29*pz+px+t);
+       const row=floor(horizon-(y-horizon)*.79+ripple*focal*.071);
+       const col=floor((i%W)+k*3);
+       const c=row>=0&&row<H&&col>=0&&col<W?pixels[row*W+col]:0xffedd4b9;
+       const fres=.19+.43*max(0,1-(y-horizon)/focal)**3;
+       const a=U.wake.value,dx=px-a.x,dz=pz-a.y,along=dx*sin(a.z)+dz*cos(a.z);
+       const edge=abs(dx*cos(a.z)-dz*sin(a.z))-.78-.24*along;
+       const foam=a.w*max(0,1-abs(edge)*2.7)*max(0,1-abs(along-4.3)/4.3)*max(0,56+95*ripple);
+       const glint=foam+max(0,18+15*ripple+110*max(0,ripple-.81))*(1-night*.52);
+       pixels[i]=packed((c&255)*fres+glint,((c>>>8)&255)*fres+glint+46,((c>>>16)&255)*fres+glint+54);
+      }else if(!tex){
        pixels[i]=solid;
       }else{
        let zz=1/q,tx=floor(u*zz),ty=floor(v*zz);
@@ -156,7 +172,7 @@ export function cpu(canvas,world,cam,U,preview=false){
   let isTree=n==='leaves',bright=n==='glow'||n==='dials'||n==='console',sign=n==='heritage'||n==='districtSigns'||n==='emblem'||n==='sign'||n==='store'||n==='plate'||n.startsWith('bus'),spec=n==='paint'||n==='glass'||n==='metal';
   drop=!colors;tex=get(n==='mirror'?U.rear.value:m.uniforms?.atlas?.value||m.map);
   film=n.startsWith('bus')?max(0,m.uniforms.soak.value):0;
-  mode=n==='windshield'?2:n==='mirror'?3:isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
+  mode=n==='lake'?4:n==='windshield'?2:n==='mirror'?3:isTree?1:0;tile=n==='pave';uvB=tile||n==='brick';
   let env=U.ambience.value,light=U.sunlight.value,sky=U.mist.value;
   let sx1=hw/focal,sy1=hh/focal;
   const count=Math.min(g.drawRange.count,indices.length);
@@ -222,7 +238,7 @@ export function cpu(canvas,world,cam,U,preview=false){
      fog=min(.96,max(0,z-3)*.0065);if(n==='pave'||n==='lake')fog*=.2;
      cr=r0*(1-fog);cg=g0*(1-fog);cb=b0*(1-fog);
      fr=sky.x*fog*255;fg=sky.y*fog*255;fb=sky.z*fog*255;
-     if(n==='lake'){cr=.108;cg=.341;cb=.36}
+
     }
     if(min(z1,z2,z3)<near)clipped(i,j,k,uv);
     else span(hw+x1*focal/z1,hh-y1*focal/z1,1/z1,uv[i*2],uv[i*2+1],hw+x2*focal/z2,hh-y2*focal/z2,1/z2,uv[j*2],uv[j*2+1],hw+x3*focal/z3,hh-y3*focal/z3,1/z3,uv[k*2],uv[k*2+1]);
@@ -309,17 +325,19 @@ export function cpu(canvas,world,cam,U,preview=false){
     focal=cam.projectionMatrix.elements[5]*hh;
     horizon=hh-focal*cam.matrixWorld.elements[9]/cam.matrixWorld.elements[5];
     depth.fill(0);background();
-    const shadows=[],list=[],panes=[],lines=[];
+    const shadows=[],list=[],panes=[],lines=[],lakes=[];
     world.traverseVisible(o=>{
       if(preview&&(o.layers.isEnabled(5)||o.isLineSegments))return;
       if(o.isLineSegments&&o.geometry.attributes.color)lines.push(o);
       if(o.material?.name==='windshield'){panes.push(o);return}
       if(o.isMesh&&o.geometry.index){
-       if(o.geometry.attributes.tint)list.push(o);
+       if(o.material?.name==='lake')lakes.push(o);
+       else if(o.geometry.attributes.tint)list.push(o);
        else if(o.material.map)shadows.push(o)
       }
     });
     for(let o of list)mesh(o);
+    for(let o of lakes)mesh(o);
     road();
     for(let o of shadows)mesh(o);
     for(const o of lines)storm(o.geometry);

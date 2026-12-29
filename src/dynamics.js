@@ -16,7 +16,7 @@ export const preset=i=>specs[i];
 const g=9.81;
 export function motion(){
  return {speed:0,side:0,rate:0,steer:0,delta:0,throttle:0,accel:0,lat:0,slip:0,gear:1,
-  rev:0,rpm:0,shift:0,roll:0,rollV:0,pitch:0,pitchV:0,heave:0,heaveV:0,travel:0,braking:false}
+  rev:0,rpm:0,shift:0,bank:0,grade:0,ground:0,roll:0,rollV:0,pitch:0,pitchV:0,heave:0,heaveV:0,travel:0,braking:false}
 }
 function spring(d,k,target,hz,ratio,dt){
  const f=hz*2*PI,key=k+'V';
@@ -35,6 +35,26 @@ function gears(d,v,dt){
  const rev=clamp(s/steps[d.gear-1]+d.throttle*.12,.04,1);
  d.rev=follow(d.rev,rev,d.shift>.01?14:8,dt);
  d.rpm=(v.type===2?635:880)+d.rev*[5150,4530,1920,0,8530][v.type]
+}
+// Fit a road plane to the tyre contacts. Three wheel layouts use the
+// real front or rear axle width. A motorbike has no lateral wheel pair.
+export function terrain(d,wheels,sample){
+ let y=0,ny=0,fy=0,ry=0,fn=0,rn=0,front=0,rear=0,bank=0,spread=0;
+ for(const tyre of wheels){
+   const x=tyre.hub.position.x,z=tyre.z,h=sample(x,z);
+   tyre.ground=h;y+=h;ny++;
+   if(z<0){fy+=h;fn++;front-=z}else{ry+=h;rn++;rear+=z}
+   bank+=h*x;spread+=x*x
+ }
+ const old=d.ground;
+ d.ground=ny?y/ny:0;
+ d.bank=spread?clamp(bank/spread,-.14,.14):0;
+ d.grade=fn&&rn?(fy/fn-ry/rn)/(front/fn+rear/rn):0;
+ if(abs(d.speed)>1){
+   const change=d.ground-old;
+   d.heaveV+=change*min(4,abs(d.speed)*.73);
+   d.pitchV+=change*1.2
+ }
 }
 export function integrate(d,v,dt,turn,input,park,wet,flood,load=0,offRoad=false){
  let [mass,L,front,h,lock,mu,brake,rolling,drag,hz,response]=specs[v.type];
@@ -65,7 +85,10 @@ export function integrate(d,v,dt,turn,input,park,wet,flood,load=0,offRoad=false)
  if(s>top)drive-=sign(d.speed)*(s-top)*2.25;
  // Apply load transfer and a shared friction budget for braking and cornering.
  const q=clamp(front-d.accel*h/(L*g),.18,.83),frontL=L*(1-front),rearL=L*front;
- const friction=av*Math.sqrt(max(.145,1-(drive/av)**2*.92));
+ // As weight moves to the outer tyres the unloaded pair lose grip
+ // slightly faster than the other pair gain it.
+ const transfer=v.type===4?0:clamp(abs(d.lat)*h/(max(v.width,.9)*g),0,.55);
+ const friction=av*(1-.27*transfer**2)*Math.sqrt(max(.145,1-(drive/av)**2*.92));
  const a=atan2(d.side-d.rate*frontL,max(2.8,s))+d.delta*sign(d.speed);
  const b=atan2(d.side+d.rate*rearL,max(2.8,s));
  const ff=q*friction*Math.tanh(11.6*a/grip);
@@ -90,10 +113,12 @@ export function integrate(d,v,dt,turn,input,park,wet,flood,load=0,offRoad=false)
  d.travel+=dt*d.speed;
  const t=d.travel;
  const rough=clamp(s/5,0,1)*(offRoad?.034:.012);
- const bump=rough*(.68*sin(t*1.44)+.38*sin(t*4.26)+.27*cos(t*7.27));
+ const tracks=t=>rough*(.68*sin(t*1.44)+.38*sin(t*4.26)+.27*cos(t*7.27));
+ const fore=tracks(t+L*(1-front)),aft=tracks(t-L*front);
+ const bump=fore*front+aft*(1-front);
  const lean=v.type===4?atan(d.lat/g)*.82:-d.lat*[.0108,.0154,.0135,.012,0][v.type];
- spring(d,'roll',clamp(lean,-.71,.71)+.27*bump,hz*.94,.72,dt);
- spring(d,'pitch',clamp(d.accel*h/L*.026,-.097,.09)+.42*bump,hz,.65,dt);
+ spring(d,'roll',clamp(lean,-.71,.71)+.27*bump+d.bank,hz*.94,.72,dt);
+ spring(d,'pitch',clamp(d.accel*h/L*.026,-.097,.09)+(fore-aft)/L+d.grade,hz,.65,dt);
  spring(d,'heave',bump,hz*1.48,.6,dt);
  if(abs(d.speed)<.03){d.rate=follow(d.rate,0,20,dt);d.side=follow(d.side,0,19,dt)}
  return d

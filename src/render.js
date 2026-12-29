@@ -1,3 +1,6 @@
+import {platforms} from './footing.js';
+import {microtexture,brdf} from './materials.js';
+import {gerstner,level,nearLake} from './water.js';
 import {coverTexture} from './monsoon.js';
 import {registerRoofs} from './cover.js';
 import {setupFinish} from './finish.js';
@@ -17,6 +20,9 @@ function updateVisible(force){
 }
 export function parkHidden(group){group.updateMatrixWorld=updateVisible;return group}
 export const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.06,460);
+// The city is in absolute coordinates. Only moving actors need world
+// matrices evaluated again when several cameras render the same frame.
+scene.matrixAutoUpdate=false;
 export const canvas=document.querySelector('#game');
 export const compactGraphics=!!(window.gameMenu&&window.gameMenu.tier!==3&&
   (window.gameMenu.tier===1||window.matchMedia?.('(pointer:coarse), (any-pointer:coarse)').matches));
@@ -36,6 +42,7 @@ export const U={
  wet:{value:.6}, night:{value:0}, time:{value:0}, view:{value:new T.Vector2()}, 
  movingDepth:{value:null},movingMatrix:{value:new T.Matrix4()},nearActive:{value:0},shadowTex:{value:null},sm:{value:new T.Matrix4()},reflection:{value:null},grit:{value:null},
  rear:{value:null},roofMap:{value:coverTexture},roofOrigin:{value:new T.Vector2()},soak:{value:-1},fabric:{value:0},
+ micro:{value:null},waterVP:{value:new T.Matrix4()},reflected:{value:0},wake:{value:new T.Vector4()},
  simple:{value:0}, rain:{value:0}, head:{value:V(0,-100,0)}, hd:{value:V(0,0,-1)}
 };
 export const software=gl?null:cpu(canvas,scene,camera,U);
@@ -99,6 +106,10 @@ vec3 haze(vec3 color,vec3 pos){
 }
 `;
 const baseVert=`
+ #ifdef LAKE
+ uniform float time;
+ ${gerstner}
+ #endif
  attribute vec3 tint;
  varying vec3 vP,vN,vC;
  varying vec2 vUv; varying vec3 localPoint;
@@ -106,6 +117,9 @@ const baseVert=`
  vUv=uv;vC=tint;localPoint=position;
  vec4 p=vec4(position,1.);
  vec3 n=normal;
+ #ifdef LAKE
+ displace(p.xyz,n);
+ #endif
  #ifdef USE_INSTANCING
   p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
   #ifdef USE_INSTANCING_COLOR
@@ -144,7 +158,10 @@ export function surface(name='base'){
   side:T.DoubleSide,defines:defs,
   uniforms:{...U, atlas:{value:tex[name]||null},localSky:{value:env}},
   vertexShader:baseVert,
-  fragmentShader:shared+`
+  fragmentShader:shared+brdf+`
+   uniform mat4 waterVP;
+   uniform float reflected;
+   uniform vec4 wake;
    varying vec3 vP,vN,vC;
    varying vec2 vUv; varying vec3 localPoint;
    uniform vec2 view;
@@ -202,6 +219,25 @@ export function surface(name='base'){
      float wear=texture2D(grit,vP.xz*.22).r;
      if(wear<.25)discard;
      base*=mix(.49,1.,smoothstep(.24,.49,wear))*(1.-wet*.225);
+    #endif
+    vec4 mineral=vec4(.5,.5,.68,1.);
+    #if defined(STONE) || defined(REFLECT) || defined(COACH) || defined(WATER)
+    #ifndef LAKE
+     vec3 anchor=localPoint;
+     #if defined(STONE) || defined(WATER)
+       anchor=vP;
+     #endif
+     vec3 tangent=abs(N.y)>.87?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),N));
+     vec3 bitangent=normalize(cross(N,tangent));
+     vec2 uvDetail=vec2(dot(anchor,tangent),dot(anchor,bitangent));
+     mineral=texture2D(micro,uvDetail*.81);
+     float strength=.038;
+     #if defined(WATER) || defined(STONE)
+      strength=.32-.19*waterFilm;
+      base*=.53+.54*min(1.,mineral.a+.09);
+     #endif
+     N=normalize(N+strength*(tangent*(mineral.r-.5)+bitangent*(mineral.g-.5)));
+    #endif
     #endif
     vec3 eye=normalize(cameraPosition-vP);
     float ndl=sat(dot(N,light));
@@ -346,10 +382,28 @@ export function surface(name='base'){
       float fres=pow(1.-abs(eye.y),2.);
       vec2 offset=vec2(grain.b-.43,grain.r-.45);
       #ifdef LAKE
-       offset=texture2D(grit,p*vec2(.17,.64)+time*.027).rg-.46;
-       uv+=offset*vec2(.13,.42);
-       c=vec3(.095,.295,.3)*ambience;
-       float gloss=.52+.38*fres;
+       vec2 side=vec2(cos(wake.z),-sin(wake.z)),stern=vec2(-side.y,side.x);
+       vec2 d=p-wake.xy;
+       vec2 local=vec2(abs(dot(d,side)),dot(d,stern));
+       float hull=abs(length(local*vec2(1.08,.475))-1.);
+       float distWake=abs(local.x-.74-.256*local.y);
+       float wakeMask=wake.w*smoothstep(-.35,1.4,local.y)*(1.-smoothstep(1.6,12.,local.y));
+       float foam=wakeMask*(1.-smoothstep(.01,.59,distWake))+.46*(1.-smoothstep(.01,.14,hull));
+       vec2 ripple=texture2D(micro,p*.39+time*vec2(.037,-.024)).rg-.5;
+       vec2 ripple2=texture2D(micro,p.yx*.74-time*vec2(.031,.043)).rg-.5;
+       vec2 slope=N.xz+(.19+.43*foam+.18*rain)*ripple+.12*ripple2;
+       vec3 wNormal=normalize(vec3(slope.x,1.,slope.y));
+       vec4 projected=waterVP*vec4(vP.x,.094,vP.z,1.);
+       uv=projected.xy/max(.0001,projected.w)*.5+.5;
+       uv+=slope*vec2(.079,.205)*clamp(14./max(1.,length(vP-cameraPosition)),.36,1.);
+       float cosine=clamp(dot(eye,wNormal),.001,1.);
+       fres=.021+.979*pow(1.-cosine,4.);
+       float glint=pow(sat(dot(reflect(-eye,wNormal),light)),146.);
+       vec3 depthTint=mix(vec3(.031,.164,.184),vec3(.09,.396,.38),smoothstep(.24,.73,patchiness));
+       c=depthTint*(ambience+sunlight*(.21+sh*.37));
+       c+=sun*glint*sh*.93;
+       c+=foam*vec3(.64,.79,.79)*smoothstep(.13,.65,grain.g);
+       float gloss=mix(.29,.91,fres)*(1.-foam*.55);
       #else
        uv+=offset*vec2(.029,.12);
        float gloss=(.08+.53*wet*(1.-.82*(rain-shower)))*(.17+.83*fres)*(.56+.57*smoothstep(.395,.56,patchiness));
@@ -369,7 +423,7 @@ export function surface(name='base'){
        c+=vec3(1.,.94,.8)*beam(vP)*(.28+.34*grain.r);
       #endif
       vec3 refl;
-      if(simple>.5){
+      if(reflected<.5){
         refl=mix(mist,sky,sat(abs(eye.y)*1.3))*.7;
         gloss*=.6;
       }else{
@@ -377,6 +431,20 @@ export function surface(name='base'){
       }
       c=mix(c,refl,gloss);
       c+=sun*pow(max(0.,dot(reflect(-eye,N),light)),60.)*.45*sh;
+    #endif
+    #if defined(REFLECT) || defined(COACH) || defined(STONE) || defined(WATER)
+    #ifndef LAKE
+     float metalness=0.;
+     float roughness=.18+.68*mineral.b;
+     #if defined(REFLECT) || defined(COACH)
+       roughness=.12+.29*mineral.b;
+     #endif
+     #ifdef CHROME
+       metalness=.83;
+     #endif
+     roughness=max(.15,roughness*(1.-.51*waterFilm));
+     c+=sunlight*sh*ggx(base,N,eye,roughness,metalness)*(.49+.38*metalness);
+    #endif
     #endif
     vec3 finalColor=haze(c,vP);
     // The single-pass path keeps a mild contrast curve and warmth even
@@ -387,7 +455,13 @@ export function surface(name='base'){
       finalColor=mix(graded,graded*graded*(3.-2.*graded),.135);
       finalColor+=vec3(.014,.006,-.004)*smoothstep(.57,1.,luminance);
     }
-    gl_FragColor=vec4(finalColor,1.);
+    float emissive=0.;
+    #ifdef GLOW
+      emissive=.55+.41*night;
+    #elif defined(SIGN)
+      emissive=.35*night;
+    #endif
+    gl_FragColor=vec4(finalColor,1.-emissive);
    }`
  });
  mat.name=name;return mat;
@@ -398,7 +472,7 @@ export function texture(name,t,repeat=false){
 }
 export async function loadArt(lite=false){
  await Promise.all(['walls','store','leaves','asphalt'].map(async n=>{texture(n,await texLoad.loadAsync(window.ART?.['a/'+n+'.webp']||'a/'+n+(lite?'Lite':'')+'.webp'),n==='asphalt')}));
- U.grit.value=tex.asphalt;
+ U.grit.value=tex.asphalt;U.micro.value=microtexture();
  U.shadowTex.value=shadowBuf.depthTexture;U.movingDepth.value=moving.depthTexture;
  U.reflection.value=mirror.texture;
  const noise=paint(512,512,(g,w,h)=>{
@@ -463,6 +537,8 @@ export function setShadows(point){
  saved.forEach(([o,m])=>o.material=m);
 }
 const lastProbe=V(1000,0,1000);
+let reflectionTime=-10,wasShore=false;
+const reflectedView=new T.Matrix4();
 export function captureEnv(pos){
  if(software)return;
  lastProbe.copy(pos);cubeCam.position.copy(pos);cubeCam.position.y=2.05;
@@ -470,6 +546,12 @@ export function captureEnv(pos){
 }
 export function render(reflect=true,focus=camera.position){
  if(software)return software.render();
+ // Share poses between the shadow, reflection and final scene passes.
+ scene.updateMatrixWorld();
+ scene.matrixWorldAutoUpdate=false;
+ try{renderViews(reflect,focus)}finally{scene.matrixWorldAutoUpdate=true}
+}
+function renderViews(reflect,focus){
  U.simple.value=reflect?0:1;U.nearActive.value=0;
  if(reflect){
    if(lastProbe.distanceTo(focus)>74)captureEnv(focus);
@@ -480,15 +562,22 @@ export function render(reflect=true,focus=camera.position){
    renderer.render(scene,nearCam);scene.overrideMaterial=null;renderer.setRenderTarget(null);
    U.nearActive.value=1
  }
- if(reflect){
- mirrorCam.copy(camera);mirrorCam.position.y*=-1;
- let p=camera.getWorldDirection(V());p.y*=-1;
- mirrorCam.lookAt(p.add(mirrorCam.position));
- mirrorCam.layers.disable(3);mirrorCam.layers.set(0);
- renderer.setRenderTarget(mirror);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);
+ const shore=nearLake(focus);
+ U.reflected.value=+(reflect||shore);
+ if(reflect||shore&&(!wasShore||U.time.value-reflectionTime>=.08)){
+   reflectionTime=U.time.value;
+   mirrorCam.copy(camera);
+   mirrorCam.position.y=(shore?2*level:0)-camera.position.y;
+   const p=camera.getWorldDirection(V());p.y*=-1;
+   mirrorCam.up.set(0,1,0);mirrorCam.lookAt(p.add(mirrorCam.position));
+   mirrorCam.layers.set(0);mirrorCam.updateMatrixWorld();
+   reflectedView.multiplyMatrices(mirrorCam.projectionMatrix,mirrorCam.matrixWorldInverse);
+   U.waterVP.value.copy(reflectedView);
+   renderer.setRenderTarget(mirror);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null)
  }
+ wasShore=shore;
  camera.layers.enable(3);
- if(reflect)finish(scene,camera,U.view.value);else renderer.render(scene,camera);
+ if(reflect)finish(scene,camera,U.view.value,U);else renderer.render(scene,camera);
 }
 const cache={};
 function rgb(c){
@@ -544,7 +633,7 @@ export class Batch {
  build(parent=scene,stat=false,cast=true){
  let group=new T.Group();
  for(let [name,a]of Object.entries(this.m)){
-  if(stat&&name!=='leaves')registerRoofs(a);
+  if(stat&&name!=='leaves'){registerRoofs(a);platforms(a)}
   const g=new T.BufferGeometry();
   for(let [k,n,w]of [['position','p',3],['normal','n',3],['uv','uv',2],['tint','t',3]])g.setAttribute(k,new T.Float32BufferAttribute(a[n],w));
   g.setIndex(a.i);g.computeBoundingSphere();
@@ -556,6 +645,10 @@ export class Batch {
   }else if(cast&&name!=='glow')mesh.layers.enable(4);
  }
  if(parent)parent.add(group);
+ if(stat&&parent===scene){
+   group.updateMatrixWorld(true);
+   group.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
+ }
  return group;
  }
 }

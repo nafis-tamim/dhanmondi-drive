@@ -1,3 +1,8 @@
+import {topAt,roofOf,carry} from './footing.js';
+import {controls,steerAxis,steeringUI} from './steering.js';
+import {picker,nearPier} from './choice.js';
+import {boat,dockside} from './lake.js';
+import {paddle,wakeState,dock,berth,level,isPier,onBank} from './water.js';
 import {roundFor,tickRound,swing,stops,sports,timeScore} from './challenges.js';
 import {offer,residents,sportPose} from './activities.js';
 import {driverTilt,updateCab} from './cockpits.js';
@@ -6,14 +11,14 @@ import {sheltered} from './cover.js';
 import {pad,releasePad,setGear,bindPads,drivingInput} from './controls.js';
 const lobby=window.gameMenu;
 import {tracks} from './traces.js';
-import {motion,contact,integrate,impulse} from './dynamics.js';
+import {motion,terrain,contact,integrate,impulse} from './dynamics.js';
 import {T,scene,camera,canvas,compactGraphics,software,renderer,loadArt,resize,render,U,lighting,modes,captureEnv,setShadows,V,min,max,pi,tau,round,cos,sin,floor,clamp,mix,damp,angle,abs,hypot} from './render.js';
 import {initWorld,places,solid,nearby,seeBlocks} from './world.js';
 import {animateGates} from './gates.js';
 import {cityX,ttcZ,dcZ,marketZ,arcadeZ,duGate,mapOrder,inCampus,inLake,districtName,roadAt} from './streets.js';
 import {fleet} from './buses.js';
 import {addTraffic,animateTraffic,traffic,depots,closest,gap,take,standRick,motorbike} from './vehicles.js';
-import {initPeople,crowd,drawCrowd,peopleInView,heroStrike,startPunch,cancelPunch,platform,driver,placeDriver} from './people.js';
+import {initPeople,crowd,drawCrowd,peopleInView,heroStrike,startPunch,startKick,cancelPunch,platform,driver,placeDriver} from './people.js';
 import {fmt,dist,route,snap,mapTap,toggleZoom,zoomed,mapUI,miniUI,buildMap,hint,getMark,gauge} from './nav.js';
 import {life,dismissal,dismount,clash,stopClash,inClash,calm,trafficStop,stepClock,extras} from './streetlife.js';
 import {products,shopNear} from './bazaar.js';
@@ -95,6 +100,7 @@ function chauffeur(step){
 // Cross above traffic, following the stair treads and the covered walkway.
 let bridgeTour=null;
 function crossBridge(side){
+ footRide=gripEdge=null;vz=jump=0;
  const z=115;
  bridgeTour={side,progress:0};
  heroYaw=camYaw=side<0?pi:0;stationary=false;camTilt=.118;camMode=0;
@@ -213,7 +219,41 @@ function records(){
  }
 }
 
+const boating=()=>drive&&ride?.type===5;
+const up=V(0,1,0);
+let waterMotion=wakeState(),rideChoices=[];
+function visitPier(){
+ walkTo(dock.x-.78,-30.84,-.92);
+ camTilt=.212;lookZoom=1.14;
+ toast(touch?'ধানমন্ডি লেক  ·  Tap Swan boat':'ধানমন্ডি লেক  ·  E to pedal',2200)
+}
+function launchBoat(){
+ const v=boat();
+ Object.assign(v,berth,{yaw:0});
+ v.model.group.position.set(v.x,level,v.z);v.model.bodyModel.rotation.set(0,0,0);
+ waterMotion=wakeState();board(v);clearRoute();
+ camMode=0;camTilt=.24;camYaw=-.61;stationary=false;dragUntil=clock+1.9;
+ toast(touch?'Hold Pedal  ·  Steer right of the pier':'W to pedal  ·  A / D steer  ·  S reverse',2700)
+}
+function moor(){
+ if(!boating())return;
+ visitPier();toast('Back at the jetty')
+}
+function showRides(){
+ if(drive||bridgeTour||boarding||match)return;
+ open('rides');
+ rideChoices=picker(walker,({v,mode})=>{
+   open('');
+   if(v.type===5){launchBoat();return}
+   if(mode==='Passenger'){streetRide(v);return}
+   board(v)
+ },fare());
+ rideChoices[0]?.focus({preventScroll:true})
+}
+
 function streetAction(){
+ if(boating())return {type:'moor',label:'Return to jetty'};
+ if(!drive&&nearPier(walker))return {type:'swan',label:'Swan boat  ·  Pedal'};
  if(match)return match.kind==='cricket'?{type:'bat',label:'Swing'}:null;
  if(bridgeTour)return {type:'finish',label:'Finish crossing'};
  if(!drive&&hypot(abs(walker.x)-11.6,walker.z-115-Math.sign(walker.x)*9.3)<2.38)return {type:'bridge',label:'Cross the footbridge'};
@@ -232,6 +272,8 @@ function streetAction(){
 function interact(){
  const action=streetAction();
  if(!action){toast('Go near a stall or rickshaw  ·  G for street events');return}
+ if(action.type==='swan'){launchBoat();return}
+ if(action.type==='moor'){moor();return}
  if(action.type==='game'){adventure(action.id);return}
  if(action.type==='bat'){batNow();return}
  if(action.type==='bridge'){crossBridge(Math.sign(walker.x));return}
@@ -253,6 +295,7 @@ function adventure(k){
  if(k==='weather'){sky(weather===2?0:2);toast(life.wet?'Rain mode  ·  Rickshaw fare ৳60':'Dry roads  ·  Rickshaw fare ৳30');return}
  closeGame();
  if(Object.prototype.hasOwnProperty.call(sports,k)){playGame(k);return}
+ if(k==='lake'){visitPier();return}
  if(k==='one'||k==='four'){
    const dc=k==='four';dismissal(clock,dc);
    dc?walkTo(-8.32,dcZ,pi/2):walkTo(cityX,-8.32,0);camTilt=.043;
@@ -269,7 +312,7 @@ function adventure(k){
      if(!found)walkTo(4.1,89.5,pi+.055)
    }else if(!drive||passenger)walkTo(4.1,89.5,pi+.055);
    stationary=false;camTilt=drive?.21:.103;
-   toast(drive?'Science Lab  ·  Dodge or blow the whistle':touch?'Tap the fist to punch':'Click or J to punch  ·  E for peace',1900)
+   toast(drive?'Science Lab  ·  Dodge or blow the whistle':touch?'Use fist or kick':'J punch  ·  K kick  ·  E for peace',1900)
  }else if(k==='tea'){walkTo(cityX+5.54,-11.92,0);camTilt=.015}
  else if(k==='market'){walkTo(-13.365,115.94,.69);camTilt=.037}
  else if(k==='moto'){board(motorbike)}
@@ -290,7 +333,7 @@ function adventure(k){
 let nextTip=14,tipUntil=0,tipCount=0;
 function streetTips(){
  const el=$('streetTip');
- if(match||result||!lobby?.tips||passenger||bridgeTour||boarding||inClash(point())||$('toast').classList.contains('show')){
+ if(boating()||match||result||!lobby?.tips||passenger||bridgeTour||boarding||inClash(point())||$('toast').classList.contains('show')){
   el.hidden=true;return
  }
  if(clock>=tipUntil)el.hidden=true;
@@ -309,7 +352,7 @@ function streetUI(){
  const p=point(),action=streetAction(),n=floor(life.time);
  text('time',String(floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'));
  text('wallet','৳'+cash);text('aura',aura.toLocaleString('en-US')+' AURA');
- const hp=drive&&!passenger,low=hp&&ride.hp<32;
+ const hp=drive&&!passenger&&!boating(),low=hp&&ride.hp<32;
  $('health').hidden=!hp;
  if(hp){text('health',ride.hp>0?'HP '+Math.ceil(ride.hp):'R  ·  Repair');$('health').classList.toggle('bad',low)}
  const weatherLabel=water(p)?'Waterlogged':outside(p)?'Rain':'';
@@ -351,14 +394,14 @@ function bubbles(){
  for(let i=placed.length;i<captions.length;i++)captions[i].hidden=true
 }
 function updateStreet(){
- const p=point(),v=drive&&!passenger?ride:null;
+ const p=point(),v=drive&&!passenger&&!boating()?ride:null;
  const actors=extras(clock,dt,p,v,{
    toast,slow(f){if(drive)speed*=f;else stagger=clock+.44},
    bonus(){aura+=2000;cash+=150;audio.bell();toast('Peacekeeper  ·  +2,000 AURA  /  +৳150',4600)}
  });
  residents(actors,life.bubbles,clock,p,match,drive||!!result||!!life.rush||!!arrivalLens||!!shopNear(p));
- if(!drive&&!match&&act('KeyJ')&&!bridgeTour&&startPunch(clock)){stationary=false;arrivalLens=0;heroYaw=camYaw}
- const hits=crowd(dt,p,drive,clock,fastMode(),actors,v,passenger||bridgeTour||jump>.63?0:drive?speed:walk*(run?5.79:2.86),drive?yaw:camYaw,match?.kind);
+ if(!drive&&!match&&!bridgeTour&&!gripEdge&&(act('KeyK')?startKick(clock):act('KeyJ')&&startPunch(clock))){stationary=false;arrivalLens=0;heroYaw=camYaw}
+ const hits=crowd(dt,p,drive,clock,fastMode(),actors,v,passenger||boating()||bridgeTour||walker.y+jump>.74&&!drive?0:drive?speed:walk*(run?5.79:2.86),drive?yaw:camYaw,match?.kind);
  if(hits){
    if(drive){speed*=max(.58,1-.12*hits);ride.hp=max(0,ride.hp-min(hits*1.3,6))}
    else if(jump<.5)stagger=clock+.19;
@@ -393,11 +436,17 @@ function syncRide(){
  ride.model.group.position.copy(playerPos);ride.model.group.rotation.y=yaw
 }
 function leave(){
+ footRide=gripEdge=null;
  if(!drive)return;
  closeGame();
  if(passenger){passenger=null;waypoint=null;ride.unmanned=false}
  driver.group.visible=false;
- syncRide();bodyPose(motion());take(ride,false);drive=false;
+ syncRide();bodyPose(motion());take(ride,false);
+ if(boating()){
+   Object.assign(ride,berth,{yaw:0});car.group.position.set(berth.x,level,berth.z);car.group.rotation.y=0;
+   playerPos.copy(car.group.position)
+ }
+ drive=false;
  speed=steer=walk=jump=vz=0;gas=brake=false;
  doors(false);door=0;
  for(let d of car.doors)d.o.position.z=car.doorZ+d.s*.259;
@@ -443,8 +492,8 @@ function walkTo(x,z,a,quiet=false){
  bridgeTour=null;
  leave();clearRoute();autoRoute=true;
  const q=safeFoot(x,z);
- walker.set(q.x,0,q.z);walker.y=onSidewalk(walker)?.12:0;
- landing=airborne=0;lookZoom=1;walk=jump=vz=speed=steer=0;camYaw=heroYaw=a;camTilt=quiet?-.137:.066;camMode=0;
+ walker.set(q.x,0,q.z);walker.y=isPier(walker.x,walker.z)?.316:onSidewalk(walker)?.12:0;
+ footRide=gripEdge=null;landing=airborne=0;lookZoom=1;walk=jump=vz=speed=steer=0;camYaw=heroYaw=a;camTilt=quiet?-.137:.066;camMode=0;
  stationary=quiet;dragUntil=0;hero.group.visible=true;hero.group.position.copy(walker);
  hero.group.rotation.y=heroYaw;hero.step(0,0);updateControls();updateTabs();clearKeys();tipsAt=clock
 }
@@ -466,7 +515,7 @@ function visit(pin){
  else if(pin===places[15])viewpoint(-710.8,-34.4,pi-.34,-.124,49,pin.name);
  else if(pin===places[16])viewpoint(-690,73,-pi/2,-.459,72,pin.name);
  else if(pin===places[17])viewpoint(-636,-19,pi,-.315,61,pin.name);
- else if(pin===places[1])viewpoint(-612,-16,.285,.045,61,pin.name);
+ else if(pin===places[1])visitPier();
  else if(pin===places[4])viewpoint(12.6,arcadeZ,pi/2,-.245,49,pin.name);
  else if(pin===places[6])viewpoint(-101,-11.55,pi,-.229,49,pin.name);
  else if(pin===places[11])viewpoint(-12.13,pin.z,-pi/2,-.306,55,pin.name);
@@ -478,6 +527,7 @@ function visit(pin){
 }
 function recover(){
  closeGame();
+ if(boating()){moor();return}
  if(!drive){home();return}
  chassis=motion();repair(ride);
  const q=snap(playerPos),e=q.e;
@@ -502,6 +552,7 @@ function beginTour(){
 }
 function setPin(pin){
  closeGame();
+ if(boating())visitPier();
  autoRoute=false;clearRoute();waypoint=pin;doors(false);open('');
  toast(pin?'Route set  ·  '+pin.name:'Free roam')
 }
@@ -548,6 +599,12 @@ function navView(){
  let p=point(),a=route(p,waypoint),heading=drive?yaw:camYaw;
  miniUI(p,heading,a,waypoint,drive?null:playerPos);
  hint(a,heading);
+ if(boating()||!drive&&nearPier(p)){
+   text('place','Dhanmondi Lake');text('taskName',boating()?'Swan boat':'Jetty');
+   text('stage','');text('distance',boating()?round(dist(p,dock))+' m to jetty':'Swan boat');
+   text('action',boating()?'Return to jetty':'Choose ride');
+   $('context').hidden=$('turn').hidden=true;return
+ }
  $('turn').hidden=$('turn').hidden||stationary;
  text('taskName',stage<0?(waypoint?'GPS route':'Free roam'):'Bus route');
  text('stage',stage<0?'':(stage+1)+' / 3');
@@ -562,7 +619,7 @@ function navView(){
    let nearby=closest(walker),inside=inCampus(walker.x,walker.z),msg='';
    let label=nearby?.name;
    if(nearby?.type===2)label=nearby.name+' bus';
-   if(nearby)msg=touch?'Tap to ride  ·  '+label:'F   ·   Enter '+label;
+   if(nearby)msg=(touch?'Choose ride':'F  ·  Choose ride')+'  ·  '+label;
    else if(inside)msg=walker.z< -56?'Room 101   ·   Physics':walker.z< -31?'DCC   ·   Courtyard':'Dhaka City College   ·   Main hall';
    else if(walker.z< -9&&walker.z> -18&&abs(walker.x-cityX)<5)msg='Walk through the college gate';
    $('context').hidden=!msg;
@@ -570,7 +627,7 @@ function navView(){
    if(!waypoint){
     text('taskName',inside?'On campus':'On foot');text('stage','');
     text('place',inside?roadAt(walker.x,walker.z):nearby?nearby.name:districtName(walker.x,walker.z));
-    text('distance',inside?'Open city map':nearby?'Enter vehicle  ·  '+(touch?'Tap':'F'):'Explore the city');
+    text('distance',inside?'Open city map':nearby?'Choose ride  ·  '+(touch?'Tap':'F'):'Explore the city');
    }
    if(!waypoint&&walker.z< -9&&walker.z>= -16&&abs(walker.x-cityX)<5&&cos(camYaw)>.35){
      text('place','Dhaka City College');
@@ -579,19 +636,21 @@ function navView(){
    if(!waypoint&&abs(walker.x-cityX)<34&&walker.z< -9&&walker.z> -17&&cos(camYaw)<-.63)text('place','Popular Medical');
    if(!waypoint&&arrivalLens)text('place',arrivalName);
    if(!waypoint&&roadAt(walker.x,walker.z)==='Happy Arcade')text('place','Happy Arcade • Udvash');
-   text('action',nearby?'Enter':'Find vehicle')
+   text('action','Choose ride')
  }else if(!bus()){
    $('context').hidden=true;if(!waypoint){text('place',ride.name);text('taskName','Free roam')}
  }
 }
 function updateControls(){
  $('dash').hidden=!drive;$('context').hidden=true;
- text('movement',drive?'Drive':'Walk');text('action',drive?'Get out':'Enter');$('doorBtn').hidden=!(drive&&bus());
+ text('movement',drive?'Drive':'Walk');text('action',drive?'Get out':'Choose ride');$('doorBtn').hidden=!(drive&&bus());
  icon(document.querySelector('[data-act="KeyF"]'),drive?'step':'bus');
+ $('hud').classList.toggle('boating',boating());
  $('hud').classList.toggle('driving',drive);setGear('D');cancelPunch();releasePad();
- text('recover',drive?'Recover vehicle':'Return to gate');lastNavigation=-1;
+ text('recover',boating()?'Return to jetty':drive?'Recover vehicle':'Return to gate');lastNavigation=-1;
 }
 function swap(){
+ if(boating()){moor();return}
  if(bridgeTour||boarding>0)return;
  if(drive){
    if(passenger)speed=0;
@@ -607,9 +666,7 @@ function swap(){
    hero.group.visible=true;hero.group.rotation.y=yaw;hero.group.position.copy(walker);hero.step(0,0);
    camYaw=heroYaw=yaw;camTilt=.144;updateTabs();updateControls();tipsAt=clock
  }else{
-   let target=closest(walker);
-   if(!target){toast('Stand beside a vehicle and try again');return}
-   board(target)
+   showRides()
  }
 }
 function blocked(x,z,r,moving=true){
@@ -617,7 +674,8 @@ function blocked(x,z,r,moving=true){
  if(!moving)return false;
  const courtyard=inCampus(x,z)||x<0&&x> -182&&abs(z-dcZ)<72||x<0&&x> -130&&abs(z-ttcZ)<43||x<0&&x> -105&&abs(z-marketZ)<88;
  const q=snap({x,z});
- if(inLake(x,z)||!courtyard&&q.d>q.e.width+19)return true;
+ if(isPier(x,z,-.13))return false;
+ if(inLake(x,z)||!courtyard&&q.d>q.e.width+19&&!onBank(x,z))return true;
  for(let a of traffic){
    if(a.controlled||abs(a.x-x)>8||abs(a.z-z)>8)continue;
    if(gap(a,{x,z})<r)return true
@@ -628,7 +686,7 @@ function clearKeys(){releasePad();cancelPunch();for(let k in key)key[k]=false;fo
 function open(panel){
  menu=panel;clearKeys();audio.quiet(!!menu);
  $('overlay').hidden=!menu;$('hud').hidden=!!menu;
- $('life').hidden=menu!=='life';
+ $('life').hidden=menu!=='life';$('chooseRide').hidden=menu!=='rides';
  if(menu==='life'){
    records();
    text('weatherName',life.wet?'Clear skies':'Rain mode');
@@ -648,7 +706,7 @@ function open(panel){
   text('routeInfo',fleet[vehicle].name+'  ·  '+sequence.map(n=>places[n].name).join(' / ')+'. Stop inside each marker to board passengers.');
   all('#places button').forEach((b,i)=>b.classList.toggle('active',waypoint===places[mapOrder[i]]));
  }
- if(menu){$(menu==='pause'?'menu':menu==='life'?'life':'mapView').scrollTop=0}
+ if(menu){$(menu==='pause'?'menu':menu==='life'?'life':menu==='rides'?'chooseRide':'mapView').scrollTop=0}
  else{canvas.focus({preventScroll:true});last=performance.now();lastNavigation=-1}
 }
 function setScale(v){
@@ -685,6 +743,11 @@ function pulse(k){
  if(k==='Escape'||k==='KeyP'){open(menu?'':'pause');return}
  if(k==='KeyG'){open(menu==='life'?'':'life');return}
  if(k==='KeyM'){open(menu==='map'?'':'map');return}
+ if(menu==='rides'){
+   if(k==='KeyF'||k==='Enter')rideChoices[0]?.click();
+   else if(/^(Digit|Numpad)[1-9]$/.test(k))rideChoices[+k.slice(-1)-1]?.click();
+   return
+ }
  if(menu)return;
  if(k==='KeyN'){lobby.toggleMusic();toast(lobby.playing?$('musicTitle').textContent:'Music paused',1400);return}
  if(k==='KeyB'){
@@ -701,7 +764,7 @@ function pulse(k){
   if(abs(speed)>.67){toast('Stop the bus to use the door');return}
   speed=0;doors(!doorTarget);return
  }
- if(k==='KeyH'){if(drive&&ride.type===3)audio.ring();else audio.horn()}
+ if(k==='KeyH'){if(drive&&(ride.type===3||boating()))audio.ring();else audio.horn()}
  if(k==='KeyC'){
    if(arrivalLens){arrivalLens=0;return}
    camMode=(camMode+1)%(drive?3:2);stationary=false;
@@ -710,14 +773,15 @@ function pulse(k){
    toast((drive?['Chase camera','High camera','Driver view']:['Third person','First person'])[camMode],1100)
  }
  if(k==='KeyR'){
+   if(boating()){moor();return}
    if(passenger){swap();return}
    recover();toast(drive?'Repaired  ·  Back on the road':'Dhaka City College');
    if(stage>=0&&started){timer+=5;toast("Recovered  ·  +5 seconds")}
  }
- if(k==='Space'&&!(match&&clock<match.start)&&!drive&&!bridgeTour&&jump===0)vz=5.18;
+ if(k==='Space'&&!(match&&clock<match.start)&&!drive&&!bridgeTour&&jump===0&&!gripEdge){vz=5.18;takeoff=walker.y;footRide=null}
 }
 function setup(){
- bindPads(()=>speed,toast);
+ bindPads(()=>speed,toast);steeringUI(save,get);
  $('streetTip').onclick=()=>{
   if(menu||$('streetTip').hidden)return;
   $('streetTip').hidden=true;
@@ -737,7 +801,7 @@ function setup(){
  $('visit').onclick=()=>{mapVisit=true;open('map')};
  $('gps').onclick=()=>{mapVisit=false;open('map')};
  $('zoom').onclick=()=>{toggleZoom();open('map')};
- $('context').onclick=()=>{if(!drive&&closest(walker))swap()};
+ $('context').onclick=()=>{if(!drive)swap()};
  $('engine').textContent=software?'Compatibility graphics':'WebGL 2 graphics';
  if(location.protocol==='file:')$('download').hidden=true;
  if(!document.fullscreenEnabled)$('full').hidden=true;
@@ -774,6 +838,9 @@ function setup(){
  addEventListener('keydown',e=>{
    if(menu==='lobby'||e.ctrlKey||e.altKey||e.metaKey)return;
    let k=aliases[e.code]||e.code;
+   if(menu==='rides'&&(k==='KeyF'||/^(Digit|Numpad)[1-9]$/.test(k))){
+     e.preventDefault();if(!e.repeat)pulse(k);return
+   }
    if(menu&&!['Escape','KeyP','KeyG','KeyM'].includes(k))return;
    if(k==='Space'&&e.target.tagName==='BUTTON'&&menu)return;
    if(['KeyW','KeyS','KeyA','KeyD','Space','KeyF','KeyG','KeyE','KeyR','KeyC','KeyM'].includes(k))e.preventDefault();
@@ -805,7 +872,7 @@ function setup(){
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(r){zoomBy(r/spread());dragUntil=clock+1.6;return}
   if(mouse!==e.pointerId)return;
-  camYaw-=(e.clientX-mx)*.0054;camTilt=clamp(camTilt+(e.clientY-my)*.0035,drive&&camMode<2?-.074:-.95,1.18);
+  camYaw-=(e.clientX-mx)*.0054*controls.look;camTilt=clamp(camTilt+(e.clientY-my)*.0035*controls.look,drive&&camMode<2?-.074:-.95,1.18);
   mx=e.clientX;my=e.clientY;dragUntil=clock+1.6;
  };
  canvas.onpointerup=e=>{
@@ -863,17 +930,24 @@ function bodyPose(d){
  for(let t of car.tires){
    t.restY??=t.hub.position.y;
    const axle=t.hub.position;
-   axle.y=t.restY+clamp(-d.heave+d.pitch*t.z-d.roll*axle.x,-.16,.16)
+   axle.y=t.restY+clamp((d===chassis?(t.ground??0)-d.ground:0)-d.heave+d.pitch*t.z-d.roll*axle.x,-.16,.16)
  }
 }
 function advance(p,step,A,W,hand){
- const flood=water(p),pavement=onSidewalk(p);
+ const flood=water(p),road=snap(p),pavement=road.d>road.e.width;
  if((W||hand)&&!boarding&&doorTarget)doors(false);
  let d=chassis;
  d.speed=speed;
  if(boarding>0||door>.08||ride.hp<=0){
    d.speed=d.side=d.rate=0;W=0;hand=true
  }
+ const s=sin(yaw),c=cos(yaw);
+ // Avoid querying four lanes per substep when the complete car is on asphalt.
+ const flat=road.d+hypot(ride.width,ride.len)*.5+.2<road.e.width;
+ terrain(d,car.tires,flat?()=>0:(x,z)=>{
+   const q=snap({x:p.x+x*c+z*s,z:p.z-x*s+z*c});
+   return .113*clamp(.5+(q.d-q.e.width)*3.46)
+ });
  integrate(d,ride,step,A,W,hand,weather===2,flood,passengers,pavement);
  steer=d.steer;gas=!!W&&!d.braking;brake=d.braking;
  let next=yaw+step*d.rate;
@@ -892,25 +966,99 @@ function advance(p,step,A,W,hand){
    if(h.depth>.63||contacts(x,z,next)){d.rate*=.44;x=p.x;z=p.z;next=yaw}
  }
  p.x=x;p.z=z;yaw=next;speed=d.speed;
- const up=pavement?.113:0;
- if(abs(up-p.y)>.102&&abs(speed)>1){
-    d.heaveV+=(up-p.y)*3;d.pitchV+=(up-p.y)*1.5
- }
- p.y=damp(p.y,up,18,step);
+ p.y=damp(p.y,d.ground,18,step);
 }
 
+let takeoff=0,footRide=null,gripEdge=null;
+const localRides=[];
+function probeFeet(x,z,feet,forward){
+ const pier=isPier(x,z,-.13);
+ if(!pier&&inLake(x,z))return null;
+ const q=snap({x,z}),curb=pier?.316:q.d>q.e.width?.121:0;
+ if(q.d>q.e.width+19&&!pier&&!onBank(x,z)&&!inCampus(x,z)&&
+   !(x<0&&(x> -182&&abs(z-dcZ)<72||x> -130&&abs(z-ttcZ)<43||x> -105&&abs(z-marketZ)<88)))return null;
+ const catchable=forward&&!match&&jump>.61&&feet-takeoff>.61&&vz>=-1.6;
+ const stepUp=jump>.01?.055:.245,limit=feet+(catchable?2.2:stepUp);
+ const obstacle=solid(x,z,.287);
+ if(obstacle&&solid(x,z,.287,false))return null;
+ let h=curb,vehicle=null;
+ if(!match&&!pier&&(obstacle||feet>.235)){
+   const surface=topAt(x,z,limit,obstacle?.355:.115);
+   if(obstacle&&!surface)return null;
+   h=max(h,surface)
+ }else if(obstacle)return null;
+ for(const v of localRides){
+   if(gap(v,{x,z})>.289)continue;
+   const roof=roofOf(v,x,z);
+   if(roof>limit||match)return null;
+   if(roof>h){vehicle=v;h=roof}
+ }
+ if(h>feet+stepUp+.001&&(!catchable||vehicle&&abs(vehicle.vel)>1.7)&&h>.33)return null;
+ return {h,vehicle,grab:h>max(feet+stepUp+.001,.33)}
+}
+function climbStep(step,p){
+ const g=gripEdge;
+ g.age+=step;
+ const u=clamp(g.age/g.duration),a=u*u*(3-2*u);
+ const x=g.x+(g.vehicle?g.vehicle.x-g.vx:0),z=g.z+(g.vehicle?g.vehicle.z-g.vz:0);
+ p.x=mix(g.sx,x,a);p.z=mix(g.sz,z,a);
+ p.y=mix(g.start,g.h,1-(1-u)**2)+sin(pi*u)*.072;
+ if(u===1){gripEdge=null;footRide=g.vehicle;landing=.72;audio.step(true)}
+}
+function moveFeet(p,dx,dz,step){
+ if(gripEdge){climbStep(step,p);return}
+ const feet=p.y+jump;
+ let support;
+ function go(x,z){
+   let hit=probeFeet(x,z,feet,true);
+   if(!hit)return;
+   if(hit.grab){
+     // Pull over the lip only when there is a second contact on top.
+     const scale=.47/(hypot(dx,dz)||1),tx=x+dx*scale,tz=z+dz*scale;
+     const land=probeFeet(tx,tz,feet,true);
+     if(!land||abs(land.h-hit.h)>.32)return;
+     const v=land.vehicle;
+     gripEdge={age:0,sx:p.x,sz:p.z,x:tx,z:tz,start:feet,h:land.h,
+       duration:.16+.17*(land.h-feet),vehicle:v,vx:v?.x,vz:v?.z};
+     footRide=null;vz=jump=walk=0;climbStep(step,p);return
+   }
+   p.x=x;p.z=z;support=hit
+ }
+ if(dx)go(p.x+dx,p.z);
+ if(dz&&!gripEdge)go(p.x,p.z+dz);
+ if(gripEdge)return;
+ support??=probeFeet(p.x,p.z,feet,false);
+ const base=support?.h??(isPier(p.x,p.z)?.316:onSidewalk(p)?.121:0);
+ const standing=jump===0&&vz===0&&feet-base<=.245;
+ airborne=jump;
+ vz-=step*10.8;
+ jump=standing?0:max(0,feet+step*vz-base);
+ p.y=base;
+ footRide=jump===0?support?.vehicle:null;
+ if(jump===0){
+   if(airborne>0&&vz<-1){landing=min(1,-vz*.27);audio.step(true)}
+   vz=0
+ }else if(!airborne&&vz<0)takeoff=feet
+}
 function physics(step){
  if(match&&(match.kind==='cricket'||clock<match.start||match.arrival))return;
  let A=+act('KeyA')-act('KeyD'),W=+act('KeyW')-act('KeyS'),hand=act('Space');
  const stick=hypot(pad.x,pad.y);
  if(drive){
   [A,W,hand]=drivingInput(A,W,hand,!!act('PedalBrake'),!!act('PedalGas'));
+  A=steerAxis(step,A,act('SteerL'),act('SteerR'));
  }else if(!drive&&stick>.01)W=stick;
  let p=point();
  if(A||W||hand||drive)arrivalLens=0;
  if(A||W){if(stationary){stationary=false;dragUntil=0;if(drive)camYaw=yaw+introYaw}if(drive&&stage>=0)started=true}
  if(bridgeTour)walkBridge(step);
  else if(passenger)chauffeur(step);
+ else if(boating()){
+   yaw=paddle(waterMotion,p,yaw,clock,step,A,W,hand);
+   speed=waterMotion.surge;steer=A;gas=!!W;brake=hand;
+   chassis.pitch=waterMotion.pitch;chassis.roll=waterMotion.roll;
+   car.pedals.rotation.x=waterMotion.phase
+ }
  else if(drive)advance(p,step,A,W,hand);
  else{
    camYaw+=A*step*2.42;
@@ -921,26 +1069,27 @@ function physics(step){
    walk=damp(walk,W,jump>.01?3:W?9.8:13.5,step);
    let pace=walk*(run?5.79*(clock<boostUntil?sprintMult:1):2.86)*(water(p)?.55:outside(p)?.75:1)*(clock<stagger?.33:1);
    let dx=-sin(heroYaw)*step*pace,dz=-cos(heroYaw)*step*pace;
-   const good=(x,z)=>!blocked(x,z,.29);
-   if(dx&&good(p.x+dx,p.z))p.x+=dx;
-   if(dz&&good(p.x,p.z+dz))p.z+=dz;
+   moveFeet(p,dx,dz,step);
    walkTime+=Math.sign(walk)*abs(pace)*step*(run?2.06:3.67);
    if(floor(walkTime/pi)!==prevPace){prevPace=floor(walkTime/pi);if(jump<.01)audio.step(run)}
-   airborne=jump;
-   vz-=step*10.8;jump=max(0,jump+step*vz);
-   if(jump===0){if(airborne>0){landing=1;audio.step(true)}vz=0}
    landing=max(0,landing-step*3.65);
-   walker.y=onSidewalk(walker)?.121:0;
  }
  if(drive)syncRide()
 }
 // Tyre contacts still run at 100 Hz. Step the traffic network once per frame
 // with a bounded catch-up step instead of scanning the city at every tyre step.
 function simulateWorld(elapsed){
+ localRides.length=0;
+ if(!drive&&!bridgeTour)for(const v of traffic){
+   if(!v.controlled&&abs(v.x-walker.x)<10&&abs(v.z-walker.z)<10)localRides.push(v)
+ }
  const steps=max(1,Math.ceil(elapsed*100));
  for(let i=0;i<steps;i++)physics(elapsed/steps);
+ const platform=drive||bridgeTour?null:footRide;
+ const anchor=platform&&{x:platform.x,z:platform.z,yaw:platform.yaw};
  const ticks=max(1,Math.ceil(elapsed*24));
- for(let i=0;i<ticks;i++)animateTraffic(elapsed/ticks,clock-elapsed+(i+1)*elapsed/ticks,point(),ride,drive?null:walker,fastMode(),trafficStop(clock),weather===2);
+ for(let i=0;i<ticks;i++)animateTraffic(elapsed/ticks,clock-elapsed+(i+1)*elapsed/ticks,point(),ride,drive||platform?null:walker,fastMode(),trafficStop(clock),weather===2);
+ if(platform&&hypot(anchor.x-platform.x,anchor.z-platform.z)<2)carry(walker,platform,anchor)
 }
 function cameraUpdate(){
  let p=point();
@@ -949,7 +1098,26 @@ function cameraUpdate(){
  if(abs(fov-camera.fov)>.016){camera.fov=fov;camera.updateProjectionMatrix()}
  if(!drive){
   hero.group.visible=camMode===0&&!viewing;hero.group.position.copy(walker);hero.group.rotation.set(0,heroYaw,0,"YXZ");
-  hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,jump,clock,landing);heroStrike(hero,clock)
+  hero.group.position.y+=max(0,jump-1.24);
+  hero.step(walkTime,abs(walk),run&&abs(walk)>.15?1:0,min(1.24,jump),clock,landing);
+  if(gripEdge){
+    const u=gripEdge.age/gripEdge.duration;
+    hero.body.rotation.x=-.29*sin(pi*u);
+    for(const limb of hero.limbs){
+      limb.arm.rotation.x=2.44*(1-u);limb.forearm.rotation.x=.81*sin(pi*u);
+      limb.thigh.rotation.x=(limb.s>0?1.24:.48)*sin(pi*u);
+      limb.calf.rotation.x=-1.27*sin(pi*u)
+    }
+  }else heroStrike(hero,clock)
+ }else if(boating()){
+  hero.group.visible=camMode!==2;
+  hero.group.position.set(-.39,-.254,.286).applyEuler(car.bodyModel.rotation).applyAxisAngle(up,yaw).add(p);
+  hero.group.rotation.set(chassis.pitch,yaw,chassis.roll,'YXZ');hero.sit();
+  for(const {s,thigh,calf,arm,forearm} of hero.limbs){
+   thigh.rotation.x=1.38+.26*s*sin(waterMotion.phase);
+   calf.rotation.x=-1.25+.38*s*cos(waterMotion.phase);
+   arm.rotation.x=.25;forearm.rotation.x=.96
+  }
  }else if(ride.type===3||ride.type===4){
   hero.group.visible=camMode!==2;
   let shift=passenger?.606:ride.type===4?.128:-.117;
@@ -985,6 +1153,7 @@ function cameraUpdate(){
   camera.position.y+=drive?(passenger?1.54:ride.eye):1.611+jump+.026*abs(walk)*sin(walkTime*2)
  }else{
   let distance=drive?(camMode===1?14.71:stationary?12.71:11.65)*(bus()?1:ride.type===0?.674:.525):stationary?3.59:3.27;
+  if(boating())distance=camMode===1?10.5:6.74;
   if(bridgeTour)distance=2.45;
   if(camera.aspect<.8&&drive)distance*=1.15;
   distance*=lookZoom;
@@ -992,7 +1161,7 @@ function cameraUpdate(){
   let h=drive?(bus()?camMode===1?2.15:stationary?2.61:2.79:1.55):stationary?1.654:1.312+jump*.65;
   let ex=distance*cos(tilt),ey=distance*sin(tilt);
   for(let i=.5;i<ex;i+=.27){
-    if(!bridgeTour&&blocked(p.x+i*dx,p.z+i*dz,.185,false)){
+    if(!boating()&&!bridgeTour&&blocked(p.x+i*dx,p.z+i*dz,.185,false)){
       ex=max(.22,i-.36);ey=ex*Math.tan(tilt);break;
     }
   }
@@ -1040,7 +1209,7 @@ function visuals(){
  let p=point();
  if(drive){
  syncRide();
- car.bodyModel.visible=camMode!==2||!!passenger&&!act('KeyV');
+ car.bodyModel.visible=boating()||camMode!==2||!!passenger&&!act('KeyV');
  door=damp(door,doorTarget,7.4,dt);
  for(let {o,s} of car.doors)o.position.z=car.doorZ+s*(.259+.455*door);
  if(car.brakes)car.brakes.visible=brake&&drive;bodyPose(chassis);
@@ -1049,17 +1218,21 @@ function visuals(){
   if(t.z<0)t.hub.rotation.y=(t.i<0?pi:0)+chassis.delta
  }
  U.hd.value.set(-sin(yaw),0,-cos(yaw));U.head.value.copy(playerPos).addScaledVector(U.hd.value,ride.len*.39);
- }else U.head.value.set(0,-100,0);
+ }
+ if(!drive||boating())U.head.value.set(0,-100,0);
+ dockside(p,clock,boating());
+ if(boating())U.wake.value.set(p.x,p.z,yaw,min(1,abs(speed)*.53));
+ else U.wake.value.set(berth.x,berth.z,0,0);
  U.time.value=clock;platform(boarding,playerPos,yaw,stage===2,car.doorZ);
  updateStreet();cameraUpdate();sportPose(match,clock,hero);bubbles();
  marker(waypoint,p,clock);
- tracks(drive&&!passenger?ride:null,chassis,p,yaw,clock,outside(p),fastMode());
+ tracks(drive&&!passenger&&!boating()?ride:null,chassis,p,yaw,clock,outside(p),fastMode());
  animateGates(p,dt,life.rush);seeBlocks(p,fastMode());setShadows(p);
- monsoon(scene,camera,U,clock,dt,fastMode(),hero.group,drive&&(ride.type<=2||!!passenger),peopleInView());
+ monsoon(scene,camera,U,clock,dt,fastMode(),hero.group,drive&&(ride.type<=2||boating()||!!passenger),peopleInView());
  drawCrowd(camera,clock,dt,fastMode(),weather===2,drive&&camMode===2);
- if(drive)updateCab(ride,camMode===2&&!passenger&&!act('KeyV'),steer,speed,chassis,clock,dt,outside(p),fastMode());
+ if(drive&&!boating())updateCab(ride,camMode===2&&!passenger&&!act('KeyV'),steer,speed,chassis,clock,dt,outside(p),fastMode());
  render(!fastMode(),p);
- if(drive)gauge(speed*3.6,brake,ride.type===3?null:chassis.gear);
+ if(drive)gauge(speed*3.6,brake,ride.type===3||boating()?null:chassis.gear);
  if(drive&&(touch||innerWidth<761))text('gear',pad.gear);
  if(clock-lastNavigation>(touch?.106:.071)||lastNavigation<0){navView();streetUI();lastNavigation=clock}
  $('tips').style.opacity=(stationary||clock-tipsAt<4.7&&abs(speed)<7)?1:0
@@ -1101,7 +1274,7 @@ function loop(t){
  simulateWorld(dt);
  mission();visuals();
  for(let k in pressed)pressed[k]=false;
- audio.updateAudio(speed,gas,drive&&chassis.slip>.52&&abs(speed)>4,drive&&ride.type!==3,weather,chassis.rpm,ride.type,weather===2&&(sheltered(point())||drive&&camMode===2&&(ride.type<=2||!!passenger)))
+ audio.updateAudio(speed,gas,drive&&chassis.slip>.52&&abs(speed)>4,drive&&ride.type!==3&&!boating(),weather,chassis.rpm,ride.type,weather===2&&(sheltered(point())||drive&&camMode===2&&(ride.type<=2||boating()||!!passenger)))
 }
 const paintFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 async function init(){

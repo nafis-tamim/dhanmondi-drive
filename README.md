@@ -11,21 +11,30 @@ Choose **Where to start** on the home screen, then **Start Game**. Pick **Scienc
 
 **Dhaka City College** starts you at the main entrance on Road No. 2 in a white Dhaka City College uniform with an ID card and a black Udvash backpack. Hold **W** to walk through the gate, across the courtyard and into Physics Room 101. Press **C** for a first-person view of the board.
 
-Walk up to any bus, sedan, CNG, motorbike or cycle rickshaw and press **F**. The vehicle stays where you leave it. Use **Space** to stop and **F** to get out. You can take over moving traffic when it comes within reach.
+Press **F** or tap the bus icon to **Choose a ride**. Nearby vehicles appear first. Pick one, press a listed number, or press **F** again for the first option. You can also jump to a parked vehicle. Stop with **Space** and use **F** to get out. The vehicle stays where you leave it.
+
+## Dhanmondi Lake
+
+Choose **Dhanmondi Lake • Swan boat** under **Where to start**, or use **Street Life → Swan boat**. Walk to the end of the jetty and use **E** or tap **Swan boat**. Hold **W** or the tall pedal, steer with **A/D** or the phone controls and press **C** for a new view. Reverse with **S** or stop and select **R** on the shifter. Use **E** or **F** to return to the jetty. The boat stays in the basin north of Road No. 2.
+
+The boat samples four travelling Gerstner waves at the bow, stern and sides. Its pedals turn, the hull pitches and rolls, and a wake spreads behind it. WebGL uses a mirrored camera, rippled reflections and procedurally instanced reeds. The software fallback approximates reflections from the screen.
+
+Meet couples walking by the lake or chatting on benches near the jetty. Try the stack of crates beside the benches. Move toward a crate, low ledge or parked vehicle and jump with **Space** or the jump button. Keep moving toward the edge to pull up when it is within reach. Large buildings, narrow poles and tall walls stay solid.
+
 
 ## Driving and graphics
 
-Each vehicle has its own mass, wheelbase, tyre grip and braking. Buses lean out of a turn and take longer to stop when full. Bikes lean into corners. Try the same bend in dry weather and in Monsoon. Braking and steering share traction, and standing water makes it easier to slide. Drive straight to slow down before a sharp turn. Watch for tyre marks after a hard stop on dry roads.
+Each vehicle has its own mass, wheelbase, tyre grip and braking. Wheel heights are sampled separately on curbs, so the body pitches and rolls with the ground. Buses lean out of a turn and take longer to stop when full. Bikes lean into corners. Try the same bend in dry weather and in Monsoon. Braking and steering share traction, and standing water makes it easier to slide. Drive straight to slow down before a sharp turn. Watch for tyre marks after a hard stop on dry roads.
 
 On a computer, press **C** twice from the chase camera to see the driver's view. Tap the camera control on mobile to cycle through the same views. The sedan and bus have steering wheels, working gauges and rear-view mirrors. The CNG has handlebars and a fare meter. The motorbike shows your gear and speed. You can see your hands and the bell while pedalling a rickshaw.
 
 Choose **Monsoon** and walk from the City College gate into the hall, across the open courtyard and into a classroom. Rain falls outside the roofline. Clothes, hair and vehicle paint get wet and dry gradually under cover. From the driver's seat, watch the wipers clear droplets from the windscreen of a bus, sedan or CNG.
 
-Press **P** and select **High** under **Graphics** to keep the most detailed lighting. WebGL 2 draws moving shadows, nearby reflections and softer shading where objects touch. **Auto** adjusts to the device, and **Medium** and **Low** reduce resolution and effects. For the highest resolution textures on mobile, select **High** before starting the game. Browsers without WebGL 2 use a simpler software renderer. The physics are tuned for play, with approximate dimensions, forces and damage.
+Press **P** and select **High** under **Graphics** to keep the most detailed lighting. WebGL 2 adds normal, roughness and occlusion detail with a procedural texture. High includes moving shadows, planar reflections, emissive bloom, volumetric sun shafts and colour grading. **Auto** adjusts to the device, and **Medium** and **Low** reduce resolution and effects. For the highest resolution textures on mobile, select **High** before starting the game. Browsers without WebGL 2 use a simpler software renderer. The physics are tuned for play, with approximate dimensions, forces and damage.
 
 The student has a modelled face, hair, glasses, uniform, shoes and a backpack that moves with each step. Drag to face the student, then use the mouse wheel or pinch with two fingers to zoom in third person.
 
-On phones, try **Auto** first. The game adjusts resolution as the frame time changes. Low keeps nearby faces, uniforms, bags, vehicle paint and weather effects. People further away use simpler meshes, and the game draws the visible crowd together. Desktop High retains the reflection, shadow and depth passes.
+On phones, try **Auto** first. The game adjusts resolution as the frame time changes. Low keeps nearby faces, uniforms, bags, vehicle paint and weather effects. The street crowd has 24 looks. People further away use simpler meshes, and the game draws the visible crowd together. Lake reflections update less often on lighter settings. Desktop High retains the reflection, shadow and depth passes.
 
 ## Street Life
 
@@ -50,7 +59,7 @@ The cross on the score panel ends a challenge. Pausing or opening a menu freezes
 - Select the footbridge and use **E** by the stairs for a guided crossing above the traffic.
 - A minute on the city clock takes five seconds. At 1 PM and 4 PM, 224 students leave City College and Dhaka College respectively in waves. The game draws fewer distant pedestrians on slower devices.
 - Watch for running pedestrians and sudden bus stops. Monsoon weather reduces speed, traction and braking. Select **Rain mode** to play in the rain until you clear it.
-- In **Science Lab Clash**, click or hold **J** to punch in front of you, or tap the fist on mobile. Dodge the bottles, brick pieces and paper packets. Watch the students trade quips while two police officers sit and drink tea. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.
+- In **Science Lab Clash**, click or hold **J** to punch, or press **K** to kick. The kick reaches further and takes longer to recover. Use the fist and boot buttons on mobile. Dodge the bottles, brick pieces and paper packets. Watch the students trade quips while two police officers sit and drink tea. Press **E** nearby to whistle. Stay nearby until the crowd stands down to earn 2,000 aura and ৳150.
 - Impacts knock people off balance and dent vehicle panels. Low HP limits speed and zero HP stops the vehicle. **R** repairs it. Each bus stop pays ৳100. Cash, clothes and aura last for the current session.
 - Sound starts on by default. **B** or the speaker button toggles it. Select **Start nostalgic music** in the pause menu, press **N** or tap the note to play or pause. Select **Next song** to switch between **Chaina Meye** and **Ekaki Mon**. Music loads only on request in the web version. Bangla dialogue appears as text only, even with sound on. Horns, rickshaw bells, whistles, crowd noise and engines use Web Audio.
 
@@ -87,7 +96,7 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Action | Keys |
 | --- | --- |
 | Street Life menu | G |
-| Punch | J or left click |
+| Punch or kick | J or left click to punch, K to kick |
 | Play or pause music | N |
 | Talk to a host, buy, hire, cross the bridge or whistle | E |
 | Choose bus | 1 to 7 |
@@ -97,14 +106,16 @@ Stop inside each yellow marker for about two seconds. The door opens automatical
 | Zoom in third person | Scroll wheel or pinch |
 | Look around or behind | Drag the view or hold V |
 | Open or close the door while stopped | O |
-| Enter or leave a nearby vehicle | F |
+| Choose a ride or get out | F |
 | Sprint on foot | Shift |
 | Horn and sound | H to honk, B to toggle audio |
 | Map and route options | M |
 | Pause, graphics and weather | P or Esc |
 | Return to the gate on foot or recover a vehicle | R · adds five seconds on a timed route |
 
-Hold a phone in landscape. On foot, move the left stick relative to your view. Push it fully to sprint. Use the right thumb to jump or punch. Cars, CNGs and buses open in driver view on phones. When driving, turn the wheel on the right while pressing the left pedals. The wider pedal brakes and the taller one accelerates. Stop to select **R** for reverse, **D** to drive, **P** to park or **N** to coast. Drag the scene to look around. Tap the bus or walking icon to enter or exit, the round arrow to repair, the camera to change view and the horn for a horn or rickshaw bell. Use **Pause** to select all seven buses.
+Hold a phone in landscape. **Pause → Controls** offers **Wheel**, **Arrows** and **Tilt**. For Tilt, allow motion on the HTTPS game page, hold the phone normally and tap **Centre**. Adjust tilt sensitivity and camera speed, increase the dead zone if steering drifts, or use **Invert** to reverse the tilt direction. The arrows stay available in Tilt mode. They take over when the browser cannot supply motion data.
+
+On foot, move the left stick relative to your view. Push it fully to sprint. Use the right thumb to jump or punch. Cars, CNGs and buses open in driver view on phones. When driving, turn the wheel on the right while pressing the left pedals. The wider pedal brakes and the taller one accelerates. Stop to select **R** for reverse, **D** to drive, **P** to park or **N** to coast. Drag the scene to look around. Tap the bus or walking icon to enter or exit, the round arrow to repair, the camera to change view and the horn for a horn or rickshaw bell. Use **Pause** to select all seven buses.
 
 ## Run locally
 

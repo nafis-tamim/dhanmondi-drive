@@ -96,3 +96,40 @@
  #fieldTrips{padding:6px 0;gap:4px}#fieldTrips button{min-height:47px;padding:5px 6px}
  #life .eyebrow{display:none}#life h1{font-size:27px}
 }
+
+.rideList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rideList button{text-align:left;gap:11px;justify-content:flex-start;background:#cfe9ef0b;padding:12px 10px;border:1px solid #b6ccd428;border-radius:9px;min-height:62px}
+.rideList button svg{color:#a6c9dd;width:25px}
+.rideList span{min-width:0;display:grid;gap:2px}
+.rideList small{font-size:13px;color:#b9cfdf}
+.rideList kbd{margin-left:auto}
+.rideList button[data-type="5"] svg{color:#41d9ee}
+#nearChoices button:first-child,.rideList button:hover,.rideList button:focus-visible{color:var(--accent);border-color:#f5bf4e66;background:#ffd34312}
+#nearChoices svg{color:var(--accent)}
+#overlay #chooseRide{width:min(760px,100%)}
+#chooseRide h3{letter-spacing:.06em;margin:18px 0 10px;font-size:14px}
+#pads #kickPad,#pads #rearPad{position:fixed;right:calc(var(--r) + var(--action)*1.49);bottom:calc(var(--foot) + var(--action)*1.78);width:var(--action);height:var(--action)}
+#pads #rearPad{left:calc(var(--l) + 24vw);bottom:calc(var(--foot) + var(--action)*1.42);width:var(--small);height:var(--small)}
+#hud[data-sport="sprint"] #kickPad{display:none}
+#arrowPad{display:none;position:fixed;right:calc(var(--r) + 2vw);bottom:var(--foot);gap:12px}
+#pads #arrowPad button{border-radius:15px;width:calc(var(--steer)*.45);height:calc(var(--steer)*.52)}
+#hud:is([data-steering="arrows"],[data-steering="tilt"]) #arrowPad{display:flex}
+#hud:is([data-steering="arrows"],[data-steering="tilt"]) #wheel{display:none}
+#pads #trimPad{position:fixed;right:calc(var(--r) + 5vw);bottom:calc(var(--foot) + var(--steer)*.61);width:calc(var(--steer)*.58);height:var(--small);font-size:13px;border-radius:8px}
+#steeringPrefs{display:none}
+#steeringPrefs button:disabled,#steeringPrefs input:disabled{opacity:.53}
+#steeringPrefs button[aria-pressed="true"]{color:#131c23;background:var(--accent)}
+#steeringPrefs label{display:grid;grid-template-columns:69px minmax(0,1fr) 38px;margin:8px 0;gap:6px;align-items:center;font-size:13px}
+#steeringPrefs input{width:100%;accent-color:var(--accent);touch-action:none}
+#tiltStatus{color:#8fecd1}#tiltStatus:empty{display:none}
+#hud.boating :is(#hand,[data-act="KeyH"],#health){display:none}
+#hud.boating #gasPedal:after{content:'Pedal';position:absolute;font-size:14px;background:#102638d9;padding:4px;border-radius:5px}
+@media(pointer:coarse),(any-pointer:coarse) and (max-width:1100px),(max-width:760px){
+ #overlay #controls,#steeringPrefs{display:block}
+ .rideList kbd{display:none}
+ .rideList button{min-height:48px;padding:6px 10px;font-size:14px}
+ #overlay #chooseRide{padding:12px 18px}
+ #chooseRide h3{font-size:12px;margin:9px 0 7px}
+ #chooseRide .eyebrow{display:none}#chooseRide h1{font-size:30px}
+}
+@media(max-width:575px){.rideList{grid-template-columns:repeat(2,1fr)}}

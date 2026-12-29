@@ -113,9 +113,9 @@ $('tipsToggle').onclick=()=>game.setTips(!game.tips);
 tiers.forEach((b,i)=>b.onclick=()=>{game.chooseTier(i);panel.close()});
 scenes.forEach((b,i)=>b.onclick=()=>{game.chooseScene(i-1);panel.close()});
 game.chooseTier(game.tier);game.chooseScene(game.environment);game.setSound(game.sound);game.setTips(game.tips);
-const locations=[0,5,3,15,16,...mapOrder.filter(i=>![0,5,3,15,16].includes(i))];
+const locations=[0,5,1,3,15,16,...mapOrder.filter(i=>![0,5,1,3,15,16].includes(i))];
 for(const i of locations){
- $('spawn').add(new Option(places[i].name,i));
+ $('spawn').add(new Option(places[i].name+(i===1?' • Swan boat':''),i));
  if(i===5)$('spawn').add(new Option('Science Lab • Clash','clash'))
 }
 $('retry').onclick=()=>location.reload();

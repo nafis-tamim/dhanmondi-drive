@@ -1,8 +1,10 @@
+import {benches} from './water.js';
+import {lakeMeshes,lakeView} from './lake.js';
 import {plaques,trainingGate,dhakaCollege,universityGate,jigatola,shops} from './gates.js';
 import {coast,dcZ,ttcZ,marketZ,labaidZ,bridgeZ,duGate} from './streets.js';
 import {campusArt,paving,curbDetails} from './details.js';
 import {bazaar} from './bazaar.js';
-import {parkHidden,T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white} from './render.js';
+import {parkHidden,T,V,scene,pi,tau,cos,sin,range,pick,rand,round,abs,floor,hypot,max,min,clamp,paint,texture,dark,Batch,white,U} from './render.js';
 import {edges,nodes,streets,snap,project,inLake} from './streets.js';
 import {campus,frontage,newMarket,initBoards,badge} from './landmarks.js';
 export {places,roadAt} from './streets.js';
@@ -257,15 +259,43 @@ function roadside(e){
  }
 }
 function lakeDistrict(){
- let b=new Batch();
+ let b=new Batch();lakeMeshes(sign);
+ b.box(-591,.061,-22.26,69,.119,6.5,0xab9880);
+ b.box(-591,.105,-25.53,69,.16,.17,0x81735e);
+ for(const [x,z,yaw] of benches){
+  b.frame(x,z,yaw);
+  for(let s of [-1,1]){
+   for(let a of [-1,1])b.box(s*.757,.325,a*.197,.078,.45,.075,0x164739);
+   b.box(s*.757,.716,.23,.068,.757,.093,0x153c38);
+   b.box(s*.76,.746,.0,.075,.07,.566,0x243b32)
+  }
+  for(let i=0;i<4;i++)b.box(0,.535,-.194+.135*i,1.96,.055,.129,i%2?0x894526:0xad6438);
+  for(let i=0;i<3;i++)b.box(0,.766+.121*i,.194,1.942,.107,.075,0x994d2c);
+  collider(x,z,1.926,.49,true,true,yaw);b.frame()
+ }
+ // Boat hire supplies form a short parkour line on the quay.
+ for(const [i,h] of [.81,1.57,2.35].entries()){
+  const x=-615.4-1.77*i,z=-22.24;
+  b.frame(x,z);b.box(0,.12+h*.5,0,1.47,h,1.55,0x945837);
+  for(let s of [-1,1]){
+   for(let a of [-1,1]){
+    b.box(s*.674,.12+h*.5,a*.79,.111,h+.02,.057,0xd29963);
+    b.box(s*.749,.12+h*.5,a*.707,.052,h+.02,.116,0xd1995f)
+   }
+   for(let i=0;i<2;i++)b.box(0,.18+i*(h-.12),s*.789,1.46,.115,.044,0xcf975e)
+  }
+  for(let j=-3;j<=3;j++)b.box(j*.207,.13+h,0,.202,.042,1.55,j%2?0xbb864e:0xcf9b66);
+  collider(x,z,1.51,1.6,true,true);b.frame()
+ }
  for(let j=1;j<coast.length;j++){
    const [z,a,c]=coast[j-1],[zz,d,f]=coast[j];
    if(z===-24)continue;
-   b.quad([a,.094,z],[d,.094,zz],[f,.094,zz],[c,.094,z],white,'lake');
+
    for(let s of [-1,1]){
     let x=s===1?c:a,X=s===1?f:d;
     const shore=s===-1&&z>=12?8:53;
     b.quad([x,.112,z],[X,.112,zz],[X+s*shore,.112,zz],[x+s*shore,.112,z],0x769456);
+    b.quad([x+s*.35,.121,z],[X+s*.35,.121,zz],[X+s*3.8,.121,zz],[x+s*3.8,.121,z],0xbba284);
     for(let h of [.27,1.11])b.rod([x,h,z],[X,h,zz],h<.4?.165:.051,0x606d6c,'base',5);
     for(let i=0;i<7;i++){
       let k=i/7;b.box(x+(X-x)*k,.65,z+(zz-z)*k,.103,1.13,.11,0x454d47);
@@ -324,6 +354,7 @@ export function initWorld(){
  }
 }
 export function seeBlocks(p,fast=false){
+ lakeView(p,fast,U.time.value);
  const radius=fast?184:266;
  for(let c of chunks)c.obj.visible=abs(c.x-p.x)<radius&&abs(c.z-p.z)<(c.span||radius)
 }

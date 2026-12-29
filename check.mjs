@@ -11,7 +11,7 @@ const {fleet}=await import('./src/buses.js');
 const {depots,addTraffic,animateTraffic,traffic,closest,take,gap}=await import('./src/vehicles.js');
 const {route,dist}=await import('./src/gps.js');
 const {cityX,ttcZ,dcZ,marketZ,places,edges,snap,geo,latlon,streets,gates,roadAt,inCampus,mapOrder}=await import('./src/streets.js');
-const {initPeople,crowd,drawCrowd,startPunch,cancelPunch}=await import('./src/people.js');
+const {initPeople,crowd,drawCrowd,startPunch,startKick,cancelPunch}=await import('./src/people.js');
 initWorld();addTraffic();const student=initPeople();scene.updateMatrixWorld();
 assert.equal(depots.length,7);
 assert.equal(new Set(traffic.map(v=>v.model.group)).size,traffic.length);
@@ -198,6 +198,65 @@ console.log('Monsoon, roof cover, wet surfaces, wipers and five driver views pas
  tickRound(late,85,.05,stops[0],0);assert(late.complete&&!late.won);
  console.log('Street crowd, race, batting timing, deliveries and rewards passed');
 }
+{
+ const {residents}=await import('./src/activities.js');
+ const {lookCount}=await import('./src/citizens.js');
+ const {optionsFor}=await import('./src/choice.js');
+ const {berth,level,isPier,afloat,wakeState,paddle,banks,benches,sampleWater}=await import('./src/water.js');
+ const {roofOf,topAt,carry}=await import('./src/footing.js');
+ const {terrain,motion}=await import('./src/dynamics.js');
+ const {microtexture}=await import('./src/materials.js');
+ const {motionReading,leanDegrees,center,controls,steerAxis}=await import('./src/steering.js');
+ const images=microtexture();
+ assert(images.generateMipmaps&&images.minFilter===T.LinearMipmapLinearFilter);
+ assert.equal(images.image.data.length,128*128*4);
+ assert(lookCount>=24);
+ const couples=[],messages=[];
+ residents(couples,messages,.45,{x:benches[0][0],z:benches[0][1]+1.2},null,false);
+ assert.equal(couples.filter(n=>n.bench).length,6);
+ assert.equal(messages.length,1);assert(couples.some(n=>n.pair&&!n.bench));
+ assert(topAt(-615.4,-22.24,1.2)>.94);
+ assert(topAt(-615.4,-22.24,.5)===0);
+ assert(roofOf(depots[0],depots[0].x,depots[0].z)>3.1);
+ let person={x:2,z:0};carry(person,{x:9,z:2,yaw:Math.PI/2},{x:0,z:0,yaw:0});
+ assert(Math.abs(person.x-9)<.001&&Math.abs(person.z)<.001);
+ const wheels=depots[0].model.tires,d=motion();
+ terrain(d,wheels,x=>x<0?.113:0);
+ assert(d.bank<0&&d.ground>.056&&d.ground<.057&&d.grade===0);
+ terrain(d,wheels,(x,z)=>z<0?.113:0);
+ assert(d.grade>0&&Math.abs(d.bank)<1e-6);
+ terrain(d,wheels,()=>0);
+ const start={x:-607.78,z:-30.84};
+ assert(isPier(start.x,start.z));assert(!afloat(start.x,start.z,0));
+ assert(afloat(berth.x,berth.z,0));
+ const offers=optionsFor(start);assert.equal(offers.choices[0].v.type,5);
+ const rides=optionsFor({x:cityX-.36,z:-11.42});
+ assert.equal(rides.choices[0].v,depots[0]);
+ assert.equal(new Set([...rides.choices,...rides.more].map(n=>n.v.type)).size,6);
+ assert(optionsFor(traffic.find(v=>v.type===3)).choices.some(n=>n.mode==='Passenger'));
+ const water=wakeState(),p={...berth,y:level};
+ let yaw=0;
+ for(let n=0;n<6800;n++){
+  const t=n*.01;
+  yaw=paddle(water,p,yaw,t,.01,n<510||n>830?0:.69,n<6600?1:0,n>=6600);
+  assert(afloat(p.x,p.z,yaw));
+  assert(Math.abs(p.y-level)<.079&&Math.abs(water.roll)<.15&&Number.isFinite(water.pitch));
+  if(n===501)assert(p.z<berth.z-6&&water.phase>12);
+  if(n===800)assert(yaw>.5)
+ }
+ assert(Math.abs(water.surge)<.06);
+ assert(Math.abs(sampleWater(berth.x,berth.z,1)-sampleWater(berth.x,berth.z,2))>.001);
+ assert(banks(-40)[0]<berth.x);
+ assert(Math.abs(leanDegrees(20,0,270)+20)<.001);
+ window.screen={orientation:{angle:90}};
+ controls.mode='tilt';motionReading({beta:5,gamma:-60});assert.equal(controls.target,0);
+ motionReading({beta:6,gamma:-60});assert.equal(controls.target,0);
+ motionReading({beta:29,gamma:-60});assert(steerAxis(.2,0,false,false)<-.72);
+ assert(steerAxis(.32,0,true,false)>.83);center();assert.equal(controls.roll,0);
+ window.screen.orientation.angle=270;motionReading({beta:31,gamma:30});assert.equal(controls.target,0);
+ controls.mode='wheel';delete window.screen;
+ console.log('Swan boat, lake boundaries, couples, ride choices, platforms, suspension and tilt passed');
+}
 const programs={},checked=new Set();
 let triangles=0;
 scene.traverse(o=>{
@@ -208,8 +267,10 @@ scene.traverse(o=>{
  if(m.fragmentShader)programs[m.name||'sky']=[m.fragmentShader,m.vertexShader,m.defines];
  triangles+=Math.min(o.geometry.drawRange.count,o.geometry.index.count)/3;
 });
-const {finishMaterial}=await import('./src/finish.js');
+const {finishMaterial,airMaterial}=await import('./src/finish.js');
+programs.air=[airMaterial.fragmentShader,airMaterial.vertexShader,{}];
 programs.finish=[finishMaterial.fragmentShader,finishMaterial.vertexShader,{}];
+programs.instanced=[programs.base[0],'attribute mat4 instanceMatrix;\n'+programs.base[1],{...programs.base[2],USE_INSTANCING:1}];
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(programs));
 const focus={x:cityX-.36,z:-11.42};
 for(let frame=0;frame<800;frame++)animateTraffic(.05,frame*.05,focus,null,focus);
@@ -333,6 +394,12 @@ crowd(.01,walker,false,80.13,true,sample);
 assert(victim.hit===80.13&&victim.dz<0);
 assert(!cop.hit&&!behind.hit&&!far.hit);
 assert(startPunch(80.5));cancelPunch();
+const kickTest={},kickSample=[...sample.slice(1),{w:kickTest,x:.17,z:97.96,yaw:0}];
+assert(startKick(82));assert(!startPunch(82.51));
+crowd(.01,walker,false,82.19,true,kickSample);assert(!kickTest.hit);
+crowd(.01,walker,false,82.26,true,kickSample);assert(kickTest.hit&&kickTest.dz<victim.dz);
+assert(!cop.hit&&!behind.hit&&!far.hit);cancelPunch();
+console.log('Kick timing, range and impact passed');
 
 const {pad,drivingInput}=await import('./src/controls.js');
 pad.wheel=-.4;pad.gear='R';

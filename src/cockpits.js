@@ -4,7 +4,7 @@ import {windshield} from './glass.js';
 import {fleet} from './buses.js';
 
 export function driverTilt(v,riding){
- return riding?.105:[.157,.169,.145,.224,.239][v.type]
+ return riding?.105:[.157,.169,.145,.224,.239,.087][v.type]
 }
 const cache=[],ink=0x10151a,coal=0x20262c,trim=0x67747f,steel=0xb6bfc3,gold=0xf1b44d;
 const C='cockpit';

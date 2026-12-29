@@ -21,8 +21,17 @@ const looks=[
  [0xffffff,0x20252f,0x752b40,'student book'],
  [0xf9fbff,0x273149,0x244b72,'student pony bag'],
  [0xf5f6f7,0x232a35,0x204b89,'student'],
- [0x6b4875,0x25344e,0xd9ae72,'kurta braid scarf phone']
+ [0x6b4875,0x25344e,0xd9ae72,'kurta braid scarf phone'],
+ [0x35736d,0x142135,0xe0e5ca,'kurta beard glasses'],
+ [0xf9a548,0x803042,0x9d2639,'kurta scarf braid flowers'],
+ [0x3c5273,0x252431,0xede7ce,'checks beard glasses'],
+ [0x7759a9,0xf4ddbb,0xf8b270,'kurta scarf pony earrings'],
+ [0xead6b0,0x29324a,0x9d4c29,'bag glasses'],
+ [0x951e37,0x492c47,0xffc997,'scarf braid earrings flowers'],
+ [0x97b2ab,0x34453a,0x103536,'checks cap phone'],
+ [0x29658e,0x132c38,0xd0ebdf,'kurta scarf pony book earrings']
 ];
+export const lookCount=looks.length;
 const M='folk',ink=0x141e2e,models=new Map();
 // WebGL normalizes packed colours automatically. The fallback rasterizer
 // reads floating-point colours directly. Both share the source models.
@@ -59,6 +68,16 @@ function model(id,lod){
     box(0,.94,-.153,.059,.032,.008,0x8a939c);
     box(0,.94,-.158,.046,.022,.009,ink);
     for(const s of [-1,1])rod([.149*s,.966,-.098],[.184*s,1.078,-.038],.0038,darker,4)
+  }
+  if(hi){
+   // Short seams following the folds across the back and waist.
+   for(const s of [-1,1])for(let i=0;i<3;i++){
+    rod([s*.089,.984+i*.039,.13],[s*.018,1.018+i*.034,.143],.0023,dark(shirt,.82),4,.0007)
+   }
+   if(has('flowers'))for(let j=0;j<7;j++)for(let side of [-1,1]){
+     const y=.62+j*.111,x=side*(j%2?.051:.085);
+     rod([x,y,-.169],[x+.012,y+.009,-.17],.007,accent,5,.004)
+   }
   }
   if(has('checks')){
     for(let j=0;j<5;j++)ring([[1+.074*j,.192+.007*j,.146],[1.013+.074*j,.192+.007*j,.146]],darker,9);
@@ -111,6 +130,8 @@ function model(id,lod){
     [[.006,.029+.004*(id%3),.061,-.043,.72],[.036,.052+.006*(id%4),.087,-.018,.88],[.086,.083,.105],
      [.127,.086,.108],[.149,.087,.113],[.207,.082,.101],[.236,.051,.069]],
     tone,hi?18:n,0,.91,hi?(p,a,i)=>{
+      p[0]*=1+.048*sin(id*1.624);
+      p[1]+=.006*(i-3)/3*cos(id*2.58);
       if(i===3&&cos(a)<-.58)p[2]+=.005*sin(4*a)**2
     }:null);
  ring([[.064,.085,.097,.014],[.139,.095,.12,.012],[.208,.099,.119],[.255,.074,.093,-.014],[.272,.002,.003,-.018]],
@@ -120,6 +141,17 @@ function model(id,lod){
     });
  if(!far){
    rod([0,.112,-.104],[0,.078,-.124],.009,tone,7,.015);
+   if(hi){
+    for(const s of [-1,1]){
+     rod([s*.087,.105,-.009],[s*.094,.071,-.023],.009,dark(tone,.74),5,.004);
+     if(has('earrings'))rod([s*.094,.075,-.021],[s*.097,.052,-.025],.003,0xf4ba53,6,.009);
+     rod([s*.031,.089,-.103],[s*.056,.095,-.086],.0025,dark(tone,.94),4,.001)
+    }
+    if(has('beard'))for(let j=-5;j<=5;j++){
+     const x=j*.009,z=-.109+.021*(j/5)**2;
+     rod([x,.038,z],[x,.01+.02*abs(j/5),z+.014],.004,dark(hair,1+.09*sin(j*45)),4,.002)
+    }
+   }
    const smile=has('jersey')||has('pony')?.057:.053;
    for(const s of [-1,1]){
      rod([0,.052,-.113],[.021*s,smile,-.105],.0032,0x733f34,5,.0016);
@@ -214,10 +246,10 @@ export function preparePeople(){
  let next=0;
  function prepare(deadline){
    do{
-     const id=next%16,lod=[1,0,2][Math.floor(next/16)];
+     const id=next%lookCount,lod=[1,0,2][Math.floor(next/lookCount)];
      next++;model(id,lod)
-   }while(next<48&&deadline.timeRemaining()>5);
-   if(next<48)window.requestIdleCallback(prepare)
+   }while(next<lookCount*3&&deadline.timeRemaining()>5);
+   if(next<lookCount*3)window.requestIdleCallback(prepare)
  }
  window.requestIdleCallback(prepare)
 }
@@ -308,6 +340,22 @@ export function gesture(rig,e,t,p){
  const speak=e.job&&d<8||w.chat>t;
  rig.neck.rotation.y=speak?clamp(angle(Math.atan2(x-p.x,z-p.z)-e.yaw),-.49,.49):.149*sin(phase);
  rig.neck.rotation.x=sin(phase*1.3)*.028+(tags.includes('phone')?.19:0);
+ if(e.pair){
+   const side=e.pair;
+   rig.neck.rotation.y=side*(.25+.27*sin(t*1.31+e.delay));
+   if(e.bench){
+    rig.body.position.y=-.344;rig.body.rotation.x=.035;
+    for(const a of rig.limbs){
+     a.thigh.rotation.x=1.52;a.calf.rotation.x=-1.49;
+     a.arm.rotation.x=.28;a.forearm.rotation.x=.93
+    }
+   }else if(!e.idle){
+    const a=side===1?other:arm;
+    a.arm.rotation.z=-side*.164;a.arm.rotation.x=.09+.092*sin(e.phase);
+    a.forearm.rotation.x=.14;a.forearm.rotation.z=0
+   }
+   return
+ }
  if(e.bowl!==undefined){
    other.arm.rotation.x=.26+e.bowl*5.74;
    other.forearm.rotation.x=.19;

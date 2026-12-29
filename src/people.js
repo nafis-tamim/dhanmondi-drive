@@ -1,8 +1,8 @@
-import {gesture,drawPeople,preparePeople} from './citizens.js';
+import {lookCount,gesture,drawPeople,preparePeople} from './citizens.js';
 import {watchRain} from './monsoon.js';
 import {punch} from './audio.js';
 import {head,uniform,satchel,detailedArms,leg,pedestrian} from './sculpt.js';
-import {T,scene,Batch,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
+import {T,scene,Batch,clamp,range,pick,rand,shadow,pi,cos,sin,abs,hypot,min,max,white} from './render.js';
 import {gap,traffic} from './vehicles.js';
 import {solid} from './world.js';
 import {edges,cityX} from './streets.js';
@@ -133,10 +133,10 @@ export function figure(top,trousers,tone,player=false,long=false){
  const step=walking(body,limbs,player,neck,pack,lids);
  return {group,body,limbs,wear(id,on){for(const o of outfit[id]||[])o.visible=on},
  sit(motor=false){
-   body.position.z=0;body.rotation.set(motor?-.164:.026,0,0);body.position.y=motor?-.12:.074;
+   body.position.x=0;body.position.z=0;body.rotation.set(motor?-.164:.026,0,0);body.position.y=motor?-.12:.074;
    for(let {thigh,calf,arm,forearm} of limbs){
     thigh.rotation.x=motor?1.01:1.42;calf.rotation.x=motor?-1.72:-1.48;
-    arm.rotation.x=motor?1.135:.49;forearm.rotation.x=motor?.445:.835
+    arm.rotation.z=forearm.rotation.z=0;arm.rotation.x=motor?1.135:.49;forearm.rotation.x=motor?.445:.835
    }
  },pedal(phase){
    body.position.set(0,.071,0);body.rotation.z=0;
@@ -156,6 +156,10 @@ function walking(body,limbs,player,neck,pack,lids){
    const sway=player?.015*sin(t*1.12)*idle:0;
    body.rotation.z=sway-.019*stride*cos(phase);
    body.rotation.x=-.039*stride-.076*run-.098*bounce-.085*jump;
+   // Transfer weight onto the planted leg and ease the shoulders in
+   // the opposite direction. Both effects fade during take-off.
+   const contact=stride*max(0,1-jump*2);
+   body.position.x=.021*contact*sin(phase-.52);
    body.position.z=-.85*body.rotation.x;
    body.position.y=jump+stride*(.024+.029*run)*(1-abs(cos(phase)))-.017*stride-.092*bounce+.004*breathe*idle;
    body.rotation.y=.084*stride*cos(phase)+sway*2;
@@ -163,7 +167,9 @@ function walking(body,limbs,player,neck,pack,lids){
      const blink=max(0,1-abs((t+.64)%3.91-1.94)*11);
      lids.visible=blink>0;lids.scale.y=blink;lids.position.y=.132-.007*blink;
      neck.rotation.y=-.68*body.rotation.y+.106*idle*sin(.81*t);
-     neck.rotation.x=-.57*body.rotation.x+.012*breathe;
+     neck.rotation.x=-.57*body.rotation.x+.012*breathe-.024*contact*cos(2*phase);
+     neck.rotation.z=-body.rotation.z*.75+.013*idle*sin(.56*t);
+     pack.rotation.z=.038*contact*sin(phase-.83);
      pack.position.x=.01*sin(phase-.47)*stride;
      pack.position.y=.006*breathe+.024*stride*sin(phase*2-.92)+.034*bounce;
      pack.rotation.y=-.034*sin(phase+.48)*stride
@@ -182,12 +188,17 @@ function walking(body,limbs,player,neck,pack,lids){
 const pool=[],pullers=[];
 export let driver;
 const officers=[];
-let swung=-1,side=1,pending=false;
+let swung=-1,side=1,pending=false,kicking=false;
+export function startKick(t){
+ if(t-swung<(kicking?.68:.39))return false;
+ swung=t;side=-side;pending=kicking=true;punch(false,1.22);return true
+}
 export function startPunch(t){
- if(t-swung<.39)return false;
+ if(t-swung<(kicking?.68:.39))return false;
+ kicking=false;
  swung=t;side=-side;pending=true;punch();return true
 }
-export function cancelPunch(){swung=-1;pending=false}
+export function cancelPunch(){swung=-1;pending=kicking=false}
 function strikePose(r,age,hand){
  if(!r.limbs||age<0||age>.39)return;
  const reach=Math.sin(pi*Math.min(1,age/.34)**.7),guard=Math.min(1,age*24,(.39-age)*10);
@@ -200,7 +211,25 @@ function strikePose(r,age,hand){
   a.forearm.rotation.x+=(1.94-a.forearm.rotation.x)*guard-f*1.85
  }
 }
-export function heroStrike(r,t){strikePose(r,t-swung,side)}
+export function heroStrike(r,t){
+ const age=t-swung;
+ if(!kicking)return strikePose(r,age,side);
+ if(age<0||age>.65)return;
+ // Lift the knee before extending the lower leg. Shift onto the supporting foot.
+ const lift=Math.sin(pi*(age/.65)**.76),reach=Math.sin(pi*clamp((age-.108)/.31));
+ r.body.rotation.y+=side*.24*lift;r.body.rotation.x+=.133*lift;
+ r.body.position.x=-side*.081*lift;r.body.position.z-=.105*lift;
+ for(const a of r.limbs){
+   if(a.s===side){
+    a.thigh.rotation.x+=(1.53-a.thigh.rotation.x)*lift;
+    a.calf.rotation.x+=(-1.49-a.calf.rotation.x)*lift+1.37*reach
+   }else{
+    a.thigh.rotation.x*=1-lift;a.calf.rotation.x*=1-lift
+   }
+   a.arm.rotation.x+=lift*(a.s===side?-.37:.6);
+   a.arm.rotation.z+=lift*a.s*.43;a.forearm.rotation.x+=lift*.61
+ }
+}
 function teaBreak(index){
  const officer=figure(0x176166,0x162e44,index?0xae7053:0x965c37);
  officer.group.visible=false;
@@ -279,7 +308,7 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0,game){
     if(w.h){w.fixed=cityX-w.fixed;w.h=false}
     else{const start=w.start;w.start=cityX-w.end;w.end=cityX-start;w.pos=cityX-w.pos;w.v*=-1;w.h=true}
    }
-   for(const e of edges)for(let i=0;i<Math.ceil(e.length/(e.width>8?13:39));i++){
+   for(const e of edges)for(let i=0;i<Math.ceil(e.length/(e.width>8?8.7:24));i++){
      let side=i%2===0?1:-1;
      walkers.push({e,start:8,end:e.length-8,fixed:side*(e.width+range(1.32,3.25)),v:pick([-1,1])*range(.74,1.37),pos:range(9,e.length-9),a:range(-pi,pi)})
    }
@@ -317,24 +346,24 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0,game){
    near.push({x,z,y:0,w:v.driver??={},look:11-i%2*4,d:hypot(x-p.x,z-p.z),yaw:v.yaw,idle:true,saddle:true})
  }
  near.sort(byDist);
- near.length=min(near.length,fast?33:52);
- school.sort(byDist);school.length=min(school.length,fast?62:105);
+ near.length=min(near.length,fast?43:77);
+ school.sort(byDist);school.length=min(school.length,fast?70:126);
  near.push(...school);near.sort(byDist);
  visiblePeople=near;
- if(pending&&t-swung>=.09){
+ if(pending&&t-swung>=(kicking?.235:.09)){
    pending=false;
-   if(!drive&&t-swung<.46){
+   if(!drive&&t-swung<(kicking?.57:.46)){
     let target,best=Infinity;
     for(const e of near){
      const dot=-(e.x-p.x)*sin(yaw)-(e.z-p.z)*cos(yaw);
-     if(e.saddle||e.d>1.88||dot<e.d*.48||t-e.w.hit<2.36)continue;
+     if(e.saddle||Math.abs((p.y||0)-(e.y||0))>.72||e.d>(kicking?2.12:1.88)||solid((p.x+e.x)*.5,(p.z+e.z)*.5,.03)||dot<e.d*.48||t-e.w.hit<2.36)continue;
      const score=e.d+(e.d-dot)*1.2;
      if(score<best){best=score;target=e}
     }
     if(target){
-     const {w,x,z}=target;
-     Object.assign(w,{hit:t,sign:side,power:1.18,px:x,pz:z,dx:-sin(yaw)*1.43,dz:-cos(yaw)*1.43});
-     punch(true)
+     const {w,x,z}=target,force=kicking?2.38:1.43;
+     Object.assign(w,{hit:t,sign:side,power:kicking?1.98:1.18,px:x,pz:z,dx:-sin(yaw)*force,dz:-cos(yaw)*force});
+     punch(true,kicking?1.19:1)
     }
    }
  }
@@ -342,7 +371,7 @@ export function crowd(dt,p,drive,t,fast=false,extra=[],ride,speed=0,yaw=0,game){
    const {w,x,z}=e,rig=pool[index]??=poseRig(),g=rig.group;
    e.rig=rig;
    w.code??=nextCode++;
-   e.look??=e.uniform?[0,1,14,12][w.code%4]:(w.code*7+3)%16;
+   e.look??=e.uniform?[0,1,14,12][w.code%4]:(w.code*7+3)%lookCount;
    g.scale.setScalar(e.height||(.93+.10*abs(sin(w.code*31.31))));
    if(!e.saddle&&abs(speed)>(drive?1.8:1.7)&&t>(w.hit??-10)+2.5&&e.d<6&&(drive?gap(ride,e)<.32:e.d<.55)){
     const lateral=(x-p.x)*cos(yaw)-(z-p.z)*sin(yaw)<0?-1:1;

@@ -1,3 +1,4 @@
+import {banks,benches,nearLake} from './water.js';
 import {Batch,scene,shadow,pi,clamp,abs,sin,cos,max,min} from './render.js';
 import {cityX as X,marketZ,dcZ,arcadeZ,ttcZ} from './streets.js';
 import {lanes,finish,stops} from './challenges.js';
@@ -40,6 +41,44 @@ for(const [x,z,look,who,line] of [
  local(x+(horizontal?.94:.7),z+(horizontal?.58:-.79),horizontal?.83:2.48,(look+5)%16)
 }
 for(const {x,z,a,id} of stalls)local(x-(a?1:0),z-(a?0:1.02),a?-pi/2:pi,[8,3,10,6,5,4,2][id]);
+const dates=[
+ [16,17,'আকাশ','আবার নৌকায় উঠবি?','তিথি','আরেক চক্কর চল!'],
+ [19,18,'রাইসা','চা খেয়ে বাসায় ফিরি?','আদিব','আগে সূর্যটা ডুবুক।'],
+ [20,21,'তানভীর','ছবিটা অনেক সুন্দর হইছে।','মীরা','দেখাও দেখি!']
+];
+const pairs=Array.from({length:18},()=>[{},{}]);
+function lakeside(out,bubbles,t,p,quiet){
+ if(!nearLake(p))return;
+ let active=false;
+ for(const [i,[x,z,yaw]] of benches.entries()){
+   if((p.x-x)**2+(p.z-z)**2>52**2)continue;
+   const people=dates[i];
+   for(const j of [0,1]){
+    const pair=j*2-1,w=pairs[i][j];
+    out.push({w,x:x+pair*.282,y:.12,z,yaw,pair,delay:i+1,look:people[j],bench:true,idle:true});
+    if(!active&&!quiet&&Math.hypot(p.x-x,p.z-z)<4.9&&t%15<8&&j===Math.floor(t%15/4)&&!(t-w.hit<2.4)){
+      bubbles.push({x:x+pair*.282,y:1.745,z,team:people[2+j*2],line:people[3+j*2]});active=true
+    }
+   }
+ }
+ // The two partners travel the same arc at matched cadence, with a
+ // small glance toward each other. Offset follows the tangent of the shore.
+ for(let i=3;i<pairs.length;i++){
+   const side=i%2,sign=side?1:-1,k=Math.floor((i-3)/2);
+   const base=[-44,-88,-135,-208,-307,-394,43,104][k];
+   const f=.074*t+i*1.74,z=base+Math.sin(f)*12;
+   if(abs(p.z-z)>54)continue;
+   const edge=banks(z)[side],x=edge+sign*2.08;
+   if(abs(p.x-x)>54)continue;
+   const slope=(banks(z+.4)[side]-banks(z-.4)[side])/.8;
+   const yaw=Math.atan(slope)+(cos(f)>0?pi:0);
+   for(const j of [0,1]){
+    const pair=j*2-1;
+    out.push({w:pairs[i][j],x:x+pair*.307*cos(yaw),z:z-pair*.307*sin(yaw),y:.128,
+     pair,delay:i,yaw,phase:sin(f)*48+i,look:dates[i%3][j],idle:abs(cos(f))<.085})
+   }
+ }
+}
 export function offer(p,t){
  let dist=3.78**2,host;
  for(const n of regulars){
@@ -50,6 +89,7 @@ export function offer(p,t){
  return host&&{type:'game',id:host.game,label:host.label}
 }
 export function residents(out,bubbles,t,p,a,quiet){
+ lakeside(out,bubbles,t,p,quiet);
  let nearest=6.5**2,speaker;
  for(const n of regulars){
    if(abs(p.x-n.x)>49||abs(p.z-n.z)>49||a&&n.game===a.kind)continue;
